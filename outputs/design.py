@@ -31,9 +31,16 @@ CONFIG = _TOKENS["config"]
 PLOTLY_VERSION = _TOKENS["plotlyVersion"]
 
 
-def template(appearance, colors=5):
+def _effective_chrome(appearance, chrome=None):
+    """Fill omitted chart surface colors from the selected Embla appearance."""
+    return {**CHROME[appearance], **(chrome or {})}
+
+
+def template(appearance, colors=5, *, chrome=None, sequence=None):
     """Clone native light/dark defaults and apply presentation colors and type."""
-    chrome = CHROME[appearance]
+    color_overrides = chrome is not None and bool(chrome)
+    chrome = _effective_chrome(appearance, chrome)
+    sequence = sequence if sequence is not None else SEQUENCES[appearance][colors]
     result = go.layout.Template(_TOKENS["nativeTemplates"][appearance])
     result.layout.update(
         paper_bgcolor=chrome["paper"],
@@ -45,7 +52,7 @@ def template(appearance, colors=5):
             "size": 16,
             "color": chrome["text"],
         },
-        colorway=SEQUENCES[appearance][colors],
+        colorway=sequence,
         xaxis={"gridcolor": chrome["grid"], "automargin": True,
                "tickfont": {"color": chrome["muted"]},
                "title": {"font": {"size": METRICS["axis"]}, "standoff": STANDOFF},
@@ -55,6 +62,18 @@ def template(appearance, colors=5):
                "title": {"font": {"size": METRICS["axis"]}, "standoff": STANDOFF},
                "linecolor": chrome["axis"], "zeroline": False},
     )
+    if color_overrides:
+        result.layout.update(
+            title={"font": {"color": chrome["text"]}},
+            legend={"font": {"color": chrome["text"]}},
+            hoverlabel={"bgcolor": chrome["plot"], "bordercolor": chrome["axis"],
+                        "font": {"family": FONT, "size": METRICS["tick"],
+                                 "color": chrome["text"]}},
+            xaxis={"tickcolor": chrome["axis"],
+                   "title": {"font": {"color": chrome["text"]}}},
+            yaxis={"tickcolor": chrome["axis"],
+                   "title": {"font": {"color": chrome["text"]}}},
+        )
     for trace in result.data.scatter:
         trace.update(_TOKENS["traceDefaults"]["scatter"])
     for trace in result.data.bar:
@@ -246,21 +265,26 @@ def _title_inside(fig: go.Figure, *, size: int, color: str | None = None) -> Non
 
 
 
-def apply_layout(fig, appearance="light", colors=5, kind="cartesian"):
+def apply_layout(fig, appearance="light", colors=5, kind="cartesian", *,
+                 chrome=None, sequence=None):
     """Apply one presentation layout after setting figure data, titles and geometry.
 
     Text-based margins differ by content so the intended outer ink padding stays
     16 px. Native automargin accommodates actual font metrics and wrapped legends.
     Pulse breakpoint layouts travel with the figure for the HTML observer.
     """
-    chrome = CHROME[appearance]
-    fig.update_layout(template=template(appearance, colors),
+    chrome_overrides = chrome
+    chrome = _effective_chrome(appearance, chrome_overrides)
+    color_sequence = sequence if sequence is not None else SEQUENCES[appearance][colors]
+    fig.update_layout(template=template(appearance, colors, chrome=chrome_overrides, sequence=sequence),
                       paper_bgcolor=chrome["paper"], plot_bgcolor=chrome["plot"],
                       font=dict(family=FONT, size=METRICS["tick"], color=chrome["text"]),
                       title_font=dict(family=FONT, size=METRICS["title"], color=chrome["text"]),
                       legend_font=dict(family=FONT, size=METRICS["legend"], color=chrome["text"]),
                       hoverlabel=dict(bgcolor=chrome["plot"], bordercolor=chrome["axis"],
                                       font=dict(family=FONT, size=METRICS["tick"], color=chrome["text"])))
+    if sequence is not None:
+        fig.update_layout(colorway=color_sequence)
     fig.update_xaxes(title_font=dict(family=FONT, size=METRICS["axis"], color=chrome["text"]),
                      tickfont=dict(size=METRICS["tick"], color=chrome["muted"]),
                      title_standoff=STANDOFF, gridcolor=chrome["grid"], linecolor=chrome["axis"],

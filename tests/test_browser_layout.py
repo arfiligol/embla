@@ -66,6 +66,45 @@ class BrowserLayoutParity(unittest.TestCase):
                     self.assertEqual(browser["yaxis"]["constrain"], "domain")
                     self.assertEqual(browser["yaxis"]["scaleanchor"], "x")
                     self.assertEqual(browser["yaxis"]["scaleratio"], 1)
+                if fixture["options"].get("sequence") is not None:
+                    self.assertEqual(browser["colorway"], fixture["options"]["sequence"])
+                    self.assertEqual(browser["template"]["layout"]["colorway"],
+                                     fixture["options"]["sequence"])
+                chrome = fixture["options"].get("chrome")
+                if chrome:
+                    expected = {**design.CHROME[fixture["options"]["appearance"]], **chrome}
+                    template_layout = browser["template"]["layout"]
+                    self.assertEqual(browser["paper_bgcolor"], expected["paper"])
+                    self.assertEqual(browser["plot_bgcolor"], expected["plot"])
+                    self.assertEqual(browser["font"]["color"], expected["text"])
+                    self.assertEqual(browser["title"]["font"]["color"], expected["text"])
+                    self.assertEqual(browser["legend"]["font"]["color"], expected["text"])
+                    self.assertEqual(browser["hoverlabel"]["bgcolor"], expected["plot"])
+                    self.assertEqual(browser["hoverlabel"]["bordercolor"], expected["axis"])
+                    self.assertEqual(browser["hoverlabel"]["font"]["color"], expected["text"])
+                    self.assertEqual(template_layout["paper_bgcolor"], expected["paper"])
+                    self.assertEqual(template_layout["plot_bgcolor"], expected["plot"])
+                    self.assertEqual(template_layout["font"]["color"], expected["text"])
+                    self.assertEqual(template_layout["title"]["font"]["color"], expected["text"])
+                    self.assertEqual(template_layout["legend"]["font"]["color"], expected["text"])
+                    self.assertEqual(template_layout["hoverlabel"]["bgcolor"], expected["plot"])
+                    self.assertEqual(template_layout["hoverlabel"]["bordercolor"], expected["axis"])
+                    self.assertEqual(template_layout["hoverlabel"]["font"]["color"], expected["text"])
+                    for axis_name in ("xaxis", "yaxis", "xaxis2", "yaxis2"):
+                        axis = browser[axis_name]
+                        self.assertEqual(axis["gridcolor"], expected["grid"])
+                        self.assertEqual(axis["linecolor"], expected["axis"])
+                        self.assertEqual(axis["tickcolor"], expected["axis"])
+                        self.assertEqual(axis["tickfont"]["color"], expected["muted"])
+                        self.assertEqual(axis["title"]["font"]["color"], expected["text"])
+                    for axis_name in ("xaxis", "yaxis"):
+                        axis = browser[axis_name]
+                        template_axis = template_layout[axis_name]
+                        self.assertEqual(template_axis["gridcolor"], expected["grid"])
+                        self.assertEqual(template_axis["linecolor"], expected["axis"])
+                        self.assertEqual(template_axis["tickcolor"], expected["axis"])
+                        self.assertEqual(template_axis["tickfont"]["color"], expected["muted"])
+                        self.assertEqual(template_axis["title"]["font"]["color"], expected["text"])
 
 
 def _fixtures():
@@ -103,10 +142,33 @@ def _fixtures():
           "yaxis2": {"range": [-1.5, 1.5], "overlaying": "y", "side": "right"}},
          "complex-plane"),
     ]
-    return [{"label": label, "data": data, "layout": layout,
-             "options": {"appearance": appearance, "colors": colors, "kind": kind}}
-            for label, data, layout, kind in examples
-            for appearance in ("light", "dark") for colors in (5, 10, 20)]
+    fixtures = [
+        {"label": label, "data": data, "layout": layout,
+         "options": {"appearance": appearance, "colors": colors, "kind": kind}}
+        for label, data, layout, kind in examples
+        for appearance in ("light", "dark") for colors in (5, 10, 20)
+    ]
+    overrides = [
+        ("full chart theme", {
+            "paper": "#101820", "plot": "#18222C", "text": "#E0E6EA",
+            "muted": "#A8B2BA", "grid": "#2A3642", "axis": "#56626E",
+        }, ["#E41A1C", "#377EB8", "#4DAF4A", "#984EA3", "#FF7F00"]),
+        ("partial chart theme", {"grid": "#123456"}, None),
+    ]
+    for label, chrome, sequence in overrides:
+        options = {"appearance": "dark", "colors": 5, "kind": "cartesian", "chrome": chrome}
+        if sequence is not None:
+            options["sequence"] = sequence
+        fixtures.append({
+            "label": label,
+            "data": [{"x": [0, 1], "y": [0, 1], "name": "Series", "mode": "lines"}],
+            "layout": {"xaxis": {"title": {"text": "x"}},
+                       "yaxis": {"title": {"text": "y"}},
+                       "xaxis2": {"title": {"text": "x2"}, "overlaying": "x"},
+                       "yaxis2": {"title": {"text": "y2"}, "overlaying": "y"}},
+            "options": options,
+        })
+    return fixtures
 
 
 _NODE_RUNNER = """
