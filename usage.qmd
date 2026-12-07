@@ -4,11 +4,11 @@ subtitle: "Copy the shared layout recipe and interaction config into your Plotly
 jupyter: python3
 ---
 
-Copy the recipe below into your own `design.py`, then call
+For Python, copy `design.py` and the adjacent `embla-tokens.json`, then call
 `apply_layout(fig, appearance="light", colors=5, kind="cartesian")` after setting
-the figure's title and axes. The recipe remains a **CONVERGING** candidate;
-it carries no package installation or stable API commitment. Each figure author
-owns data, units, axis ranges, geometry, and scientific meaning.
+the figure's title and axes. For figures computed in the browser, follow the
+[live complex-plane recipe](outputs/live.qmd). Both forms read the same
+presentation data. Each figure owns its data, units, axis ranges and geometry.
 
 ## Copy the recipe
 
@@ -19,7 +19,7 @@ defaults and controls actual figure layout, returning the same figure.
 
 Choose `appearance="light"` or `"dark"`, and `colors=5`, `10`, or `20`.
 The supported layout kinds are `cartesian`, `heatmap`, `three-d`, `diagram`,
-`table`, and `pulse`. Set titles and content before applying layout so the recipe
+`table`, `pulse`, and `complex-plane`. Set titles and content before applying layout so the recipe
 can account for them.
 
 The shared paper backgrounds are `#FAF8F8` and `#161618`; plot backgrounds are
@@ -27,8 +27,8 @@ The shared paper backgrounds are `#FAF8F8` and `#161618`; plot backgrounds are
 legends 16 px. Layout uses 16 px outer padding and 15 px axis-title standoff.
 Text estimates and native axis `automargin` help allocate consistent padding
 around visible ink. Exact figure margins can vary to accommodate legends,
-colorbars, and controls. Below a 540 px container width, the ordinary chart toolbar is vertical and
-positioned below the title; wider charts retain a horizontal toolbar.
+colorbars, and controls. Below a 540 px container width, the observer reserves a toolbar row above
+the title and plotted data.
 The default legend is horizontal below the plot;
 the pulse example uses its container-specific rule described below.
 
@@ -152,7 +152,9 @@ _ = apply_layout(paired_fig, appearance, colors=5, kind="cartesian")
 `apply_layout` sets figure layout; `CONFIG` contains display and HTML interaction
 options. Pass it at each display or export to use consistent toolbar and zoom
 behavior. `responsive` adapts the figure to its container; `scrollZoom=False`
-prevents wheel scrolling from zooming the chart while reading the page.
+prevents wheel scrolling from zooming the chart while reading the page. The
+modebar exports PNGs at 5× the on-screen dimensions. Copy
+`CONFIG["toImageButtonOptions"]` to set a filename for an individual figure.
 
 ```{python}
 #| eval: false
@@ -185,51 +187,38 @@ contains vector data and `layout=dict(sliders=[dict(active=i)])`, so the same
 native frame updates geometry and slider state. When adapting this example,
 align `active=i` with your step order and point each step to its named frame.
 
-The JavaScript handles container layout and resize/WebGL redraw when hidden
-panels become visible. An immediately invoked function initializes observation;
-`MutationObserver` discovers lazily initialized chart panels. Native animation
-frames manage the playback slider state.
+Import `observeFigure` from `embla-responsive.mjs` after the native Plotly
+chart is initialized. The observer uses the figure's layout metadata to size it
+and returns a cleanup function for use when removing the chart. Native frames
+continue to control animation.
 
-The following block reads the current `outputs/quantum-view.html`. Removing its
-HTML script wrapper makes the same maintained content available to `post_script`.
-
-```{python}
-#| echo: false
-#| output: asis
-interaction_source = Path("outputs/quantum-view.html").read_text(encoding="utf-8").strip()
-script = interaction_source.removeprefix("<script>").removesuffix("</script>").strip()
-print("```javascript\n" + script + "\n```")
-```
-
-For standalone HTML, use the example figure builders. `write_html` loads Plotly
-and completes `Plotly.newPlot` before running `post_script`. The observer recipe
-immediately discovers plots, then repeats discovery on relevant DOM changes
-and page load.
+To export a standalone HTML figure, keep `embla-responsive.mjs` beside the
+output file and serve them over HTTP. Set `post_script` to initialize the same
+observer after Plotly creates the figure.
 
 ```{python}
 #| eval: false
-from pathlib import Path
-from quantum import pulse, bloch
+from quantum import bloch
 
-interaction_source = Path("outputs/quantum-view.html").read_text(encoding="utf-8").strip()
-script = interaction_source.removeprefix("<script>").removesuffix("</script>").strip()
-
-for filename, example, kind in (("pulse.html", pulse, "pulse"),
-                                ("bloch.html", bloch, "three-d")):
-    figure = example(style="reference", dark=True)
-    apply_layout(figure, appearance="dark", kind=kind)
-    figure.write_html(filename, config=CONFIG, include_plotlyjs=True,
-                      full_html=True, post_script=script)
+figure = bloch(style="reference", dark=True)
+figure.write_html(
+    "bloch.html",
+    config=CONFIG,
+    include_plotlyjs=True,
+    full_html=True,
+    post_script="""
+      import("./embla-responsive.mjs").then(({ observeFigure }) => {
+        observeFigure(Plotly, document.getElementById("{plot_id}"));
+      });
+    """,
+)
 ```
-
-This export example does not write extra HTML files during tutorial rendering.
-See [Lines](outputs/lines.qmd) and [3D](outputs/three-d.qmd) for the browser-visible
-legend and animation behavior.
 
 ## Choose layout for the figure type
 
 Use `kind="heatmap"`, `"three-d"`, `"diagram"`, `"table"`, or `"pulse"` for those
-figure types; ordinary lines and bars use `"cartesian"`. The figure still owns
+figure types. Use `"complex-plane"` for equal real and imaginary axes and
+`"cartesian"` for ordinary lines and bars. The figure still owns
 camera choice, axis ranges, aspect ratios, shapes, and annotations. See
 [3D](outputs/three-d.qmd), [Diagrams](outputs/diagrams.qmd), and
 [Lines](outputs/lines.qmd) for complete examples.

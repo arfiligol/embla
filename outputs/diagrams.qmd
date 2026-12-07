@@ -20,11 +20,12 @@ examples use editable Plotly traces, shapes, and labels.
 
 ```{python}
 #| include: false
+from design import CONFIG
 from schematics import control_sequence, photon_diagram
 from review import display_figure, for_renderings
 def show_diagram(fig):
     fig.update_layout(width=800, autosize=False)
-    display_figure(fig, config={"displayModeBar": False, "responsive": False})
+    display_figure(fig, config={**CONFIG, "responsive": False})
 ```
 
 ## Control timeline

@@ -7,6 +7,7 @@ Each page collects applications of one chart type. The page appearance switches
 between matching light and dark figures.
 
 - [Lines](lines.qmd): Ramsey fringes, dense lines, pulse sequences, and decay envelopes
+  · [Live complex-plane example](live.qmd)
 - [Bars and markers](bars.qmd): bars and markers
 - [Heatmaps](heatmaps.qmd): continuous and diverging scales
 - [Table](table.qmd): headers and cells
