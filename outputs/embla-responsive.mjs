@@ -93,6 +93,22 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
   };
 }
 
+/** Carry the observer's current dimensions into the next Plotly.react layout. */
+export function preserveFigureSize(plot, layout) {
+  const drawn = plot.layout;
+  const previous = drawn?.meta?.embla_sizing;
+  const incoming = layout.meta?.embla_sizing;
+  if (!previous || !incoming) return layout;
+
+  const next = {...layout};
+  if (layout.autosize !== false && Number.isFinite(drawn.width)) next.width = drawn.width;
+  if (Number.isFinite(drawn.height)) next.height = incoming.height + drawn.height - previous.height;
+  if (Number.isFinite(drawn.margin?.t)) {
+    next.margin = {...layout.margin, t: incoming.toolbarTop + drawn.margin.t - previous.toolbarTop};
+  }
+  return next;
+}
+
 function configureToolbar(toolbar, reserve, width, left = false) {
   if (!toolbar) return 0;
   if (!reserve) {

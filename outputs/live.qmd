@@ -39,8 +39,9 @@ viewof offset = Inputs.range([-0.2, 0.2], {value: 0, step: 0.01, label: "Real-ax
 ## Redraw one container
 
 Create the container in a cell with no slider or appearance dependencies. Read
-Askr's current theme and listen for `askr:theme-change`. Removing the listener
-when the cell is invalidated keeps the example safe to reuse.
+the current appearance and the six chart colors from Askr's CSS custom
+properties. Read them again on `askr:theme-change` so both are passed into the
+same redraw. The cleanup removes the listener when the cell is invalidated.
 
 ::: {#chart}
 ```{ojs}
@@ -50,8 +51,17 @@ figure = html`<div data-embla-managed></div>`
 
 ```{ojs}
 //| output: false
-appearance = Generators.observe(notify => {
-  const update = () => notify(document.documentElement.dataset.askrTheme ?? "light");
+chartTheme = Generators.observe(notify => {
+  const root = document.documentElement;
+  const update = () => {
+    const style = getComputedStyle(root);
+    const chrome = {};
+    for (const name of ["paper", "plot", "text", "muted", "grid", "axis"]) {
+      const value = style.getPropertyValue(`--askr-chart-${name}`).trim();
+      if (value) chrome[name] = value;
+    }
+    notify({appearance: root.dataset.askrTheme ?? "light", chrome});
+  };
   document.addEventListener("askr:theme-change", update);
   update();
   return () => document.removeEventListener("askr:theme-change", update);
@@ -61,8 +71,10 @@ appearance = Generators.observe(notify => {
 For each change, compute the data, apply the new appearance, and pass the same
 node to `Plotly.react`. This example traces a circle $z(\theta)=c+r\exp[i(\theta+\phi)]$. The offset $c$ moves the circle
 along the real axis, and a dot marks the start angle $\phi$. The axis ranges
-stay fixed. The shared observer reserves
-space for the toolbar and wrapped legends when the container narrows.
+stay fixed. Pass the new layout through `preserveFigureSize` before
+`Plotly.react` so slider updates keep the toolbar and legend space already
+allocated by the observer. The observer adjusts that space when the container
+or the legend changes.
 
 ```{ojs}
 //| output: false
@@ -76,7 +88,8 @@ plotController = {
     while (pending && !disposed) {
       const {data, layout} = pending;
       pending = undefined;
-      await Plotly.react(figure, data, layout, embla.config);
+      const sizedLayout = responsive.preserveFigureSize(figure, layout);
+      await Plotly.react(figure, data, sizedLayout, embla.config);
       if (!disposed) stopObserving ??= responsive.observeFigure(Plotly, figure);
     }
   }
@@ -115,7 +128,7 @@ plotController = {
     height: 360,
     xaxis: {title: {text: "Real"}, range: [-1.25, 1.25]},
     yaxis: {title: {text: "Imaginary"}, range: [-1.1, 1.1]},
-  }, {appearance, kind: "complex-plane"});
+  }, {...chartTheme, kind: "complex-plane"});
   await plotController(data, layout);
 }
 ```

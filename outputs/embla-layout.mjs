@@ -12,12 +12,17 @@ const {font, metrics, spacing} = tokens;
 
 /** Return a new layout, preserving authored geometry and coordinate ranges. */
 export function applyLayout(data, layout = {}, {
-  appearance = 'light', colors = 5, kind = 'cartesian',
+  appearance = 'light', colors = 5, kind = 'cartesian', chrome: chromeOverrides, sequence,
 } = {}) {
   if (!['cartesian', 'complex-plane'].includes(kind)) {
     throw new RangeError(`Unsupported Embla browser layout kind: ${kind}`);
   }
-  const chrome = tokens.chrome[appearance];
+  const overrides = Object.fromEntries(
+    Object.entries(chromeOverrides ?? {}).filter(([, value]) => value != null),
+  );
+  const chrome = {...tokens.chrome[appearance], ...overrides};
+  const colorSequence = sequence ?? tokens.sequences[appearance][colors];
+  if (!colorSequence) throw new RangeError(`Unsupported Embla color count: ${colors}`);
   const result = structuredClone(layout);
   result.title = normalizeTitle(result.title);
   merge(result, {
@@ -29,7 +34,8 @@ export function applyLayout(data, layout = {}, {
       font: {family: font, size: metrics.tick, color: chrome.text}},
   });
   // Replace an authored template, just as Python apply_layout does.
-  result.template = template(appearance, colors);
+  result.template = template(appearance, chrome, colorSequence, Object.keys(overrides).length > 0);
+  applySequence(result, sequence);
   for (const axisName of new Set(['xaxis', 'yaxis', ...Object.keys(result).filter(key => /^[xy]axis\d*$/.test(key))])) {
     const axis = result[axisName] ??= {};
     axis.title = normalizeTitle(axis.title);
@@ -52,23 +58,50 @@ function normalizeTitle(title) {
   return typeof title === 'string' ? {text: title} : title ?? {};
 }
 
-function template(appearance, colors) {
-  const chrome = tokens.chrome[appearance];
-  const sequence = tokens.sequences[appearance][colors];
-  if (!sequence) throw new RangeError(`Unsupported Embla color count: ${colors}`);
+function applySequence(layout, sequence) {
+  const previous = layout.meta?.embla_sequence;
+  if (sequence == null && !previous) return;
+  const meta = {...layout.meta};
+  let authored = layout.colorway;
+  if (previous && authored?.length === previous.applied.length &&
+      authored.every((color, index) => color === previous.applied[index])) {
+    authored = previous.authored;
+  }
+  if (sequence != null) {
+    meta.embla_sequence = {authored: authored ?? null, applied: structuredClone(sequence)};
+    layout.colorway = structuredClone(sequence);
+  } else {
+    delete meta.embla_sequence;
+    if (authored == null) delete layout.colorway;
+    else layout.colorway = authored;
+  }
+  layout.meta = meta;
+}
+
+function template(appearance, effectiveChrome, sequence, colorOverrides) {
   const result = structuredClone(tokens.nativeTemplates[appearance]);
   const axis = {
-    gridcolor: chrome.grid, automargin: true,
-    tickfont: {color: chrome.muted},
+    gridcolor: effectiveChrome.grid, automargin: true,
+    tickfont: {color: effectiveChrome.muted},
     title: {font: {size: metrics.axis}, standoff: spacing.standoff},
-    linecolor: chrome.axis, zeroline: false,
+    linecolor: effectiveChrome.axis, zeroline: false,
   };
+  if (colorOverrides) merge(axis, {
+    tickcolor: effectiveChrome.axis,
+    title: {font: {color: effectiveChrome.text}},
+  });
   merge(result.layout, {
-    paper_bgcolor: chrome.paper, plot_bgcolor: chrome.plot,
+    paper_bgcolor: effectiveChrome.paper, plot_bgcolor: effectiveChrome.plot,
     title: {font: {family: font, size: metrics.title}},
     legend: {font: {family: font, size: metrics.legend}},
-    font: {family: font, size: metrics.tick, color: chrome.text},
+    font: {family: font, size: metrics.tick, color: effectiveChrome.text},
     colorway: sequence, xaxis: axis, yaxis: axis,
+  });
+  if (colorOverrides) merge(result.layout, {
+    title: {font: {color: effectiveChrome.text}},
+    legend: {font: {color: effectiveChrome.text}},
+    hoverlabel: {bgcolor: effectiveChrome.plot, bordercolor: effectiveChrome.axis,
+      font: {family: font, size: metrics.tick, color: effectiveChrome.text}},
   });
   for (const trace of result.data.scatter ?? []) merge(trace, tokens.traceDefaults.scatter);
   for (const trace of result.data.bar ?? []) merge(trace, tokens.traceDefaults.bar);
