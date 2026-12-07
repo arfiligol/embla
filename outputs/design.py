@@ -4,70 +4,37 @@ Only appearance defaults belong here. Figures own data, units, geometry,
 axis ranges, and any figure-specific layout. Invalid inputs use native errors.
 """
 
+import json
 import math
+from pathlib import Path
 import re
 
 import plotly.graph_objects as go
-import plotly.io as pio
 
-_SPECTRUM_ANCHORS = {
-    "light": ["#7770E7", "#22B8D0", "#59D47A", "#DED849", "#FFAC4A", "#F26B52"],
-    "dark": ["#7977DD", "#43BDDC", "#76D878", "#DADD5D", "#F4A14B", "#DF633B"],
-}
-
-def _spectrum(anchors, count):
-    """Sample the indigo-to-red family at equally spaced RGB positions."""
-    rgb = [tuple(int(color[index:index + 2], 16) for index in (1, 3, 5))
-           for color in anchors]
-    result = []
-    for index in range(count):
-        position = index * (len(rgb) - 1) / (count - 1)
-        left = min(int(position), len(rgb) - 2)
-        fraction = position - left
-        channels = [round(a + fraction * (b - a))
-                    for a, b in zip(rgb[left], rgb[left + 1])]
-        result.append("#" + "".join(f"{value:02X}" for value in channels))
-    return result
-
-
-# Three presentation sequences, not a limit on the number of figure traces.
+# This file and the browser recipe consume one checked-in presentation source.
+_TOKENS = json.loads(Path(__file__).with_name("embla-tokens.json").read_text())
 SEQUENCES = {
-    appearance: {size: _spectrum(anchors, size) for size in (5, 10, 20)}
-    for appearance, anchors in _SPECTRUM_ANCHORS.items()
+    appearance: {int(size): colors for size, colors in sequences.items()}
+    for appearance, sequences in _TOKENS["sequences"].items()
 }
-CHROME = {
-    "light": {
-        "paper": "#FAF8F8", "plot": "#FFFFFF", "text": "#2B2B2B",
-        "muted": "#5E5E5E", "grid": "#E5E5E5", "axis": "#C8C8C8",
-    },
-    "dark": {
-        "paper": "#161618", "plot": "#202023", "text": "#EBEBEC",
-        "muted": "#B8B8B8", "grid": "#393639", "axis": "#4A4A4E",
-    },
-}
-
-FONT = '"Source Sans 3", sans-serif'
-METRICS = {"tick": 16, "axis": 18, "legend": 16, "title": 22}
-OUTER = 16
-STANDOFF = 15
-TITLE_LEADING = 8
-TITLE_DESCENT = 5
-COLORBAR_XPAD = 10
-COLORBAR_BEFORE_TICKS = 53
-
-CONFIG = {
-    "responsive": True,
-    "displaylogo": False,
-    "scrollZoom": False,
-    "modeBarButtonsToRemove": ["sendDataToCloud"],
-}
+CHROME = _TOKENS["chrome"]
+FONT = _TOKENS["font"]
+METRICS = _TOKENS["metrics"]
+_SPACING = _TOKENS["spacing"]
+OUTER = _SPACING["outer"]
+STANDOFF = _SPACING["standoff"]
+TITLE_LEADING = _SPACING["titleLeading"]
+TITLE_DESCENT = _SPACING["titleDescent"]
+COLORBAR_XPAD = _SPACING["colorbarXpad"]
+COLORBAR_BEFORE_TICKS = _SPACING["colorbarBeforeTicks"]
+CONFIG = _TOKENS["config"]
+PLOTLY_VERSION = _TOKENS["plotlyVersion"]
 
 
 def template(appearance, colors=5):
     """Clone native light/dark defaults and apply presentation colors and type."""
     chrome = CHROME[appearance]
-    base = {"light": "plotly_white", "dark": "plotly_dark"}[appearance]
-    result = go.layout.Template(pio.templates[base].to_plotly_json())
+    result = go.layout.Template(_TOKENS["nativeTemplates"][appearance])
     result.layout.update(
         paper_bgcolor=chrome["paper"],
         plot_bgcolor=chrome["plot"],
@@ -89,9 +56,9 @@ def template(appearance, colors=5):
                "linecolor": chrome["axis"], "zeroline": False},
     )
     for trace in result.data.scatter:
-        trace.update(line={"width": 2}, marker={"size": 6})
+        trace.update(_TOKENS["traceDefaults"]["scatter"])
     for trace in result.data.bar:
-        trace.update(marker={"line": {"width": 0}})
+        trace.update(_TOKENS["traceDefaults"]["bar"])
     return result
 
 
@@ -175,18 +142,18 @@ def _left_ink(fig: go.Figure, metrics: dict) -> int:
     # 4px axis-to-tick, then the tick label, standoff, then the rotated title box.
     if fig.layout.yaxis.visible is False:
         return 0
-    ink = 4 + (_tick_width(fig, "yaxis", metrics["tick"]) if fig.layout.yaxis.showticklabels is not False else 0)
+    ink = _SPACING["axisTickGap"] + (_tick_width(fig, "yaxis", metrics["tick"]) if fig.layout.yaxis.showticklabels is not False else 0)
     if fig.layout.yaxis.title and fig.layout.yaxis.title.text:
-        ink += STANDOFF + (metrics["axis"] + 6)
+        ink += STANDOFF + (metrics["axis"] + _SPACING["axisTitleHeightExtra"])
     return ink
 
 
 def _bottom_ink(fig: go.Figure, metrics: dict) -> int:
     if fig.layout.xaxis.visible is False:
         return 0
-    ink = 4 + (metrics["tick"] + 5)
+    ink = _SPACING["axisTickGap"] + (metrics["tick"] + _SPACING["xTickHeightExtra"])
     if fig.layout.xaxis.title and fig.layout.xaxis.title.text:
-        ink += 9 + (metrics["axis"] + 6)
+        ink += _SPACING["xTitleGap"] + (metrics["axis"] + _SPACING["axisTitleHeightExtra"])
     return ink
 
 
@@ -224,17 +191,7 @@ def _place_legend(fig: go.Figure) -> None:
     """Horizontal legend under the plot. Plotly grows the bottom margin when it wraps."""
     if not _legend_names(fig):
         return
-    fig.update_layout(legend={
-        "orientation": "h",
-        "yanchor": "top",
-        "y": -0.28,
-        "xanchor": "left",
-        "x": 0,
-        "xref": "paper",
-        "yref": "paper",
-        "bgcolor": "rgba(0,0,0,0)",
-        "borderwidth": 0,
-    })
+    fig.update_layout(legend=_TOKENS["legend"])
 
 
 def _right_margin(fig: go.Figure, metrics: dict) -> int:
@@ -313,7 +270,8 @@ def apply_layout(fig, appearance="light", colors=5, kind="cartesian"):
                      title_standoff=STANDOFF, gridcolor=chrome["grid"], linecolor=chrome["axis"],
                      tickcolor=chrome["axis"], zeroline=False, automargin=True)
     # Layout profiles reserve content space without owning data or coordinate ranges.
-    {"cartesian": _cartesian_layout, "heatmap": _cartesian_layout,
+    {"cartesian": _cartesian_layout, "complex-plane": _complex_plane_layout,
+     "heatmap": _cartesian_layout,
      "pulse": _pulse_layout, "three-d": _three_d_layout,
      "diagram": _diagram_layout, "table": _table_layout}[kind](fig, chrome)
     return fig
@@ -327,14 +285,29 @@ def _cartesian_layout(fig, chrome):
                             xpad=COLORBAR_XPAD, thickness=30,
                             title_font=dict(size=METRICS["axis"], color=chrome["text"]))
     _frame(fig, METRICS)
+    legend_widths = [_SPACING["legendSymbolWidth"] + _text_px(name, METRICS["legend"])
+                     for name in _legend_names(fig)]
+    _figure_sizing(fig, legend_widths=legend_widths)
+
+
+def _figure_sizing(fig, *, legend_widths=(), reserve_toolbar=False):
     # Let HTML containers grow for wrapped legends instead of shrinking the axes.
     meta = dict(fig.layout.meta or {})
-    meta["embla_sizing"] = dict(height=fig.layout.height or 450,
-        itemWidths=[30 + _text_px(name, METRICS["legend"]) for name in _legend_names(fig)],
-        rowHeight=METRICS["legend"] + 8,
+    meta["embla_sizing"] = dict(height=fig.layout.height or _SPACING["defaultHeight"],
+        itemWidths=list(legend_widths),
+        rowHeight=METRICS["legend"] + _SPACING["legendRowGap"],
         sideMargins=fig.layout.margin.l + fig.layout.margin.r,
-        toolbarBreakpoint=540, toolbarTop=fig.layout.margin.t)
+        toolbarBreakpoint=_SPACING["toolbarBreakpoint"], toolbarTop=fig.layout.margin.t)
+    if reserve_toolbar:
+        meta["embla_sizing"]["reserveToolbar"] = True
     fig.update_layout(meta=meta)
+
+
+def _complex_plane_layout(fig, chrome):
+    """Keep real and imaginary units equal while preserving authored ranges."""
+    _cartesian_layout(fig, chrome)
+    fig.update_xaxes(constrain="domain")
+    fig.update_yaxes(scaleanchor="x", scaleratio=1, constrain="domain")
 
 
 def _pulse_layout(fig, chrome):
@@ -348,8 +321,8 @@ def _pulse_layout(fig, chrome):
     narrow = {"legend.orientation": "h", "legend.x": 0, "legend.y": -0.28,
               "legend.xanchor": "left", "legend.yanchor": "top",
               "margin.r": base["r"], "margin.b": base["b"] + 2 * (METRICS["legend"] + 8)}
+    _figure_sizing(fig)
     meta = dict(fig.layout.meta or {})
-    meta.pop("embla_sizing", None)
     meta["embla_responsive"] = dict(breakpoint=540, narrow=narrow, wide=wide)
     fig.update_layout(meta=meta)
     fig.update_layout(wide)
@@ -369,6 +342,7 @@ def _three_d_layout(fig, chrome):
 
 def _diagram_layout(fig, chrome):
     fig.update_layout(margin=dict(l=OUTER, r=OUTER, t=OUTER, b=OUTER))
+    _figure_sizing(fig, reserve_toolbar=True)
     # Figure annotations own their semantic colors and positions.
 
 
@@ -377,3 +351,4 @@ def _table_layout(fig, chrome):
     table = next(trace for trace in fig.data if trace.type == "table")
     row_count = len(table.cells.values[0])
     fig.update_layout(height=2 * OUTER + (table.header.height or 32) + row_count * (table.cells.height or 30))
+    _figure_sizing(fig, reserve_toolbar=True)

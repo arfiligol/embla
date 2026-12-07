@@ -1,6 +1,10 @@
 project:
   type: website
   output-dir: _site
+  resources:
+    - outputs/embla-layout.mjs
+    - outputs/embla-responsive.mjs
+    - outputs/embla-tokens.json
   render:
     - "*.qmd"
     - "outputs/*.qmd"

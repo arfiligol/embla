@@ -1,0 +1,125 @@
+---
+title: "Live complex-plane figure"
+subtitle: "Three sliders, one chart"
+execute:
+  enabled: false
+---
+
+Change the radius, start angle, or real-axis offset to redraw this analytical curve in
+place. The real and imaginary axes use the same pixels per unit, so the circle
+keeps its shape when the viewport narrows. Switch the site's appearance to
+compare the same figure in light and dark.
+
+## Import the layout and controls
+
+Keep `embla-layout.mjs`, `embla-responsive.mjs`, and `embla-tokens.json` beside
+this page and serve them over HTTP. The layout module declares the Plotly.js
+version. Load the pinned `+esm` distribution with `import()` and take its
+default export. Observable's `require()` expects an AMD module and cannot
+load the Plotly 4 browser bundle directly.
+
+```{ojs}
+//| output: false
+embla = import(new URL("./embla-layout.mjs", document.baseURI).href)
+responsive = import(new URL("./embla-responsive.mjs", document.baseURI).href)
+Plotly = import(
+  `https://cdn.jsdelivr.net/npm/plotly.js-dist-min@${embla.plotlyVersion}/+esm`
+).then(module => module.default)
+```
+
+Use a logarithmic slider when multiplicative changes matter. Here
+`transform: Math.log` gives each decade of radius the same slider distance.
+
+```{ojs}
+viewof radius = Inputs.range([0.001, 1], {value: 0.8, transform: Math.log, label: "Radius"})
+viewof phase = Inputs.range([0, 360], {value: 30, step: 1, label: "Start angle (°)"})
+viewof offset = Inputs.range([-0.2, 0.2], {value: 0, step: 0.01, label: "Real-axis offset"})
+```
+
+## Redraw one container
+
+Create the container in a cell with no slider or appearance dependencies. Read
+Askr's current theme and listen for `askr:theme-change`. Removing the listener
+when the cell is invalidated keeps the example safe to reuse.
+
+::: {#chart}
+```{ojs}
+figure = html`<div data-embla-managed></div>`
+```
+:::
+
+```{ojs}
+//| output: false
+appearance = Generators.observe(notify => {
+  const update = () => notify(document.documentElement.dataset.askrTheme ?? "light");
+  document.addEventListener("askr:theme-change", update);
+  update();
+  return () => document.removeEventListener("askr:theme-change", update);
+})
+```
+
+For each change, compute the data, apply the new appearance, and pass the same
+node to `Plotly.react`. This example traces a circle $z(\theta)=c+r\exp[i(\theta+\phi)]$. The offset $c$ moves the circle
+along the real axis, and a dot marks the start angle $\phi$. The axis ranges
+stay fixed. The shared observer reserves
+space for the toolbar and wrapped legends when the container narrows.
+
+```{ojs}
+//| output: false
+plotController = {
+  let stopObserving;
+  let pending;
+  let drawing;
+  let disposed = false;
+
+  async function update() {
+    while (pending && !disposed) {
+      const {data, layout} = pending;
+      pending = undefined;
+      await Plotly.react(figure, data, layout, embla.config);
+      if (!disposed) stopObserving ??= responsive.observeFigure(Plotly, figure);
+    }
+  }
+
+  invalidation.then(async () => {
+    disposed = true;
+    stopObserving?.();
+    try {
+      await drawing;
+    } finally {
+      Plotly.purge(figure);
+    }
+  });
+
+  return (data, layout) => {
+    // Keep only the newest slider state while Plotly draws the previous one.
+    pending = {data, layout};
+    drawing ??= update().finally(() => { drawing = undefined; });
+    return drawing;
+  };
+}
+```
+
+```{ojs}
+//| output: false
+{
+  const fraction = Array.from({length: 181}, (_, index) => index / 180);
+  const angle = fraction.map(turn => 2 * Math.PI * (turn + phase / 360));
+  const x = angle.map(value => offset + radius * Math.cos(value));
+  const y = angle.map(value => radius * Math.sin(value));
+  const data = [
+    {x, y, type: "scatter", mode: "lines", name: "Circle"},
+    {x: [x[0]], y: [y[0]], type: "scatter", mode: "markers", name: "Start"},
+  ];
+  const layout = embla.applyLayout(data, {
+    height: 360,
+    xaxis: {title: {text: "Real"}, range: [-1.25, 1.25]},
+    yaxis: {title: {text: "Imaginary"}, range: [-1.1, 1.1]},
+  }, {appearance, kind: "complex-plane"});
+  await plotController(data, layout);
+}
+```
+
+Use the modebar's download button to save a PNG with five times the displayed
+width and height in pixels. Set `toImageButtonOptions.filename` in a copy of
+`embla.config` to name the file.
