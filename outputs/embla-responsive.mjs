@@ -96,13 +96,15 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
 /** Carry the observer's current dimensions into the next Plotly.react layout. */
 export function preserveFigureSize(plot, layout) {
   const drawn = plot.layout;
-  if (!drawn?.meta?.embla_sizing || !layout.meta?.embla_sizing) return layout;
+  const previous = drawn?.meta?.embla_sizing;
+  const incoming = layout.meta?.embla_sizing;
+  if (!previous || !incoming) return layout;
 
   const next = {...layout};
-  if (Number.isFinite(drawn.width)) next.width = drawn.width;
-  if (Number.isFinite(drawn.height)) next.height = drawn.height;
+  if (layout.autosize !== false && Number.isFinite(drawn.width)) next.width = drawn.width;
+  if (Number.isFinite(drawn.height)) next.height = incoming.height + drawn.height - previous.height;
   if (Number.isFinite(drawn.margin?.t)) {
-    next.margin = {...layout.margin, t: drawn.margin.t};
+    next.margin = {...layout.margin, t: incoming.toolbarTop + drawn.margin.t - previous.toolbarTop};
   }
   return next;
 }

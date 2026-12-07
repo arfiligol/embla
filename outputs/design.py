@@ -33,12 +33,16 @@ PLOTLY_VERSION = _TOKENS["plotlyVersion"]
 
 def _effective_chrome(appearance, chrome=None):
     """Fill omitted chart surface colors from the selected Embla appearance."""
-    return {**CHROME[appearance], **(chrome or {})}
+    return {**CHROME[appearance], **_chrome_overrides(chrome)}
+
+
+def _chrome_overrides(chrome):
+    return {key: value for key, value in (chrome or {}).items() if value is not None}
 
 
 def template(appearance, colors=5, *, chrome=None, sequence=None):
     """Clone native light/dark defaults and apply presentation colors and type."""
-    color_overrides = chrome is not None and bool(chrome)
+    color_overrides = bool(_chrome_overrides(chrome))
     chrome = _effective_chrome(appearance, chrome)
     sequence = sequence if sequence is not None else SEQUENCES[appearance][colors]
     result = go.layout.Template(_TOKENS["nativeTemplates"][appearance])
@@ -275,7 +279,6 @@ def apply_layout(fig, appearance="light", colors=5, kind="cartesian", *,
     """
     chrome_overrides = chrome
     chrome = _effective_chrome(appearance, chrome_overrides)
-    color_sequence = sequence if sequence is not None else SEQUENCES[appearance][colors]
     fig.update_layout(template=template(appearance, colors, chrome=chrome_overrides, sequence=sequence),
                       paper_bgcolor=chrome["paper"], plot_bgcolor=chrome["plot"],
                       font=dict(family=FONT, size=METRICS["tick"], color=chrome["text"]),
@@ -283,8 +286,7 @@ def apply_layout(fig, appearance="light", colors=5, kind="cartesian", *,
                       legend_font=dict(family=FONT, size=METRICS["legend"], color=chrome["text"]),
                       hoverlabel=dict(bgcolor=chrome["plot"], bordercolor=chrome["axis"],
                                       font=dict(family=FONT, size=METRICS["tick"], color=chrome["text"])))
-    if sequence is not None:
-        fig.update_layout(colorway=color_sequence)
+    _apply_sequence(fig, sequence)
     fig.update_xaxes(title_font=dict(family=FONT, size=METRICS["axis"], color=chrome["text"]),
                      tickfont=dict(size=METRICS["tick"], color=chrome["muted"]),
                      title_standoff=STANDOFF, gridcolor=chrome["grid"], linecolor=chrome["axis"],
@@ -299,6 +301,22 @@ def apply_layout(fig, appearance="light", colors=5, kind="cartesian", *,
      "pulse": _pulse_layout, "three-d": _three_d_layout,
      "diagram": _diagram_layout, "table": _table_layout}[kind](fig, chrome)
     return fig
+
+
+def _apply_sequence(fig, sequence):
+    """Restore the caller's colorway when an explicit Embla override ends."""
+    meta = dict(fig.layout.meta or {})
+    previous = meta.pop("embla_sequence", None)
+    authored = fig.layout.colorway
+    if previous and authored == tuple(previous["applied"]):
+        authored = previous["authored"]
+    if sequence is not None:
+        meta["embla_sequence"] = {"authored": authored, "applied": sequence}
+        fig.layout.colorway = sequence
+    elif previous:
+        fig.layout.colorway = authored
+    if previous or sequence is not None:
+        fig.layout.meta = meta or None
 
 
 def _cartesian_layout(fig, chrome):

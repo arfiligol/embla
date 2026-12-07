@@ -17,7 +17,10 @@ export function applyLayout(data, layout = {}, {
   if (!['cartesian', 'complex-plane'].includes(kind)) {
     throw new RangeError(`Unsupported Embla browser layout kind: ${kind}`);
   }
-  const chrome = {...tokens.chrome[appearance], ...chromeOverrides};
+  const overrides = Object.fromEntries(
+    Object.entries(chromeOverrides ?? {}).filter(([, value]) => value != null),
+  );
+  const chrome = {...tokens.chrome[appearance], ...overrides};
   const colorSequence = sequence ?? tokens.sequences[appearance][colors];
   if (!colorSequence) throw new RangeError(`Unsupported Embla color count: ${colors}`);
   const result = structuredClone(layout);
@@ -31,8 +34,8 @@ export function applyLayout(data, layout = {}, {
       font: {family: font, size: metrics.tick, color: chrome.text}},
   });
   // Replace an authored template, just as Python apply_layout does.
-  result.template = template(appearance, chromeOverrides, colorSequence);
-  if (sequence != null) result.colorway = structuredClone(sequence);
+  result.template = template(appearance, chrome, colorSequence, Object.keys(overrides).length > 0);
+  applySequence(result, sequence);
   for (const axisName of new Set(['xaxis', 'yaxis', ...Object.keys(result).filter(key => /^[xy]axis\d*$/.test(key))])) {
     const axis = result[axisName] ??= {};
     axis.title = normalizeTitle(axis.title);
@@ -55,9 +58,27 @@ function normalizeTitle(title) {
   return typeof title === 'string' ? {text: title} : title ?? {};
 }
 
-function template(appearance, chrome, sequence) {
-  const colorOverrides = chrome && Object.keys(chrome).length ? chrome : null;
-  const effectiveChrome = {...tokens.chrome[appearance], ...colorOverrides};
+function applySequence(layout, sequence) {
+  const previous = layout.meta?.embla_sequence;
+  if (sequence == null && !previous) return;
+  const meta = {...layout.meta};
+  let authored = layout.colorway;
+  if (previous && authored?.length === previous.applied.length &&
+      authored.every((color, index) => color === previous.applied[index])) {
+    authored = previous.authored;
+  }
+  if (sequence != null) {
+    meta.embla_sequence = {authored: authored ?? null, applied: structuredClone(sequence)};
+    layout.colorway = structuredClone(sequence);
+  } else {
+    delete meta.embla_sequence;
+    if (authored == null) delete layout.colorway;
+    else layout.colorway = authored;
+  }
+  layout.meta = meta;
+}
+
+function template(appearance, effectiveChrome, sequence, colorOverrides) {
   const result = structuredClone(tokens.nativeTemplates[appearance]);
   const axis = {
     gridcolor: effectiveChrome.grid, automargin: true,

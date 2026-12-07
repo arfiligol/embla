@@ -72,7 +72,8 @@ class BrowserLayoutParity(unittest.TestCase):
                                      fixture["options"]["sequence"])
                 chrome = fixture["options"].get("chrome")
                 if chrome:
-                    expected = {**design.CHROME[fixture["options"]["appearance"]], **chrome}
+                    overrides = {name: color for name, color in chrome.items() if color is not None}
+                    expected = {**design.CHROME[fixture["options"]["appearance"]], **overrides}
                     template_layout = browser["template"]["layout"]
                     self.assertEqual(browser["paper_bgcolor"], expected["paper"])
                     self.assertEqual(browser["plot_bgcolor"], expected["plot"])
@@ -105,6 +106,23 @@ class BrowserLayoutParity(unittest.TestCase):
                         self.assertEqual(template_axis["tickcolor"], expected["axis"])
                         self.assertEqual(template_axis["tickfont"]["color"], expected["muted"])
                         self.assertEqual(template_axis["title"]["font"]["color"], expected["text"])
+        self.assertEqual(actual["restoredColorways"], [["black", "white"], None, ["green", "cyan"]])
+
+        for original, changed, restored in (
+            (["black", "white"], None, ("black", "white")),
+            (None, None, None),
+            (["black", "white"], ["green", "cyan"], ("green", "cyan")),
+        ):
+            with self.subTest(original=original, changed=changed):
+                figure = go.Figure(layout={"colorway": original, "meta": {"caller": "kept"}})
+                design.apply_layout(figure, sequence=["red", "blue"])
+                design.apply_layout(figure, sequence=["orange", "purple"])
+                if changed is not None:
+                    figure.layout.colorway = changed
+                design.apply_layout(figure, appearance="dark", colors=10)
+                self.assertEqual(figure.layout.colorway, restored)
+                self.assertEqual(figure.layout.meta["caller"], "kept")
+                self.assertNotIn("embla_sequence", figure.layout.meta)
 
 
 def _fixtures():
@@ -153,7 +171,7 @@ def _fixtures():
             "paper": "#101820", "plot": "#18222C", "text": "#E0E6EA",
             "muted": "#A8B2BA", "grid": "#2A3642", "axis": "#56626E",
         }, ["#E41A1C", "#377EB8", "#4DAF4A", "#984EA3", "#FF7F00"]),
-        ("partial chart theme", {"grid": "#123456"}, None),
+        ("partial chart theme", {"grid": "#123456", "plot": None}, None),
     ]
     for label, chrome, sequence in overrides:
         options = {"appearance": "dark", "colors": 5, "kind": "cartesian", "chrome": chrome}
@@ -179,8 +197,21 @@ globalThis.fetch = url => fetchHttp(new URL(new URL(url).pathname.split('/').pop
 const recipe = await import(request.module);
 const before = JSON.stringify(request.fixtures);
 const layouts = request.fixtures.map(f => recipe.applyLayout(f.data, f.layout, f.options));
+const restoredColorways = [
+  [['black', 'white'], undefined],
+  [undefined, undefined],
+  [['black', 'white'], ['green', 'cyan']],
+].map(([original, changed]) => {
+  let layout = recipe.applyLayout([], {colorway: original, meta: {caller: 'kept'}}, {sequence: ['red', 'blue']});
+  layout = recipe.applyLayout([], layout, {sequence: ['orange', 'purple']});
+  if (changed) layout.colorway = changed;
+  layout = recipe.applyLayout([], layout, {appearance: 'dark', colors: 10});
+  if (layout.meta.embla_sequence || layout.meta.caller !== 'kept') throw Error('Sequence metadata leaked or lost caller metadata');
+  return layout.colorway ?? null;
+});
 console.log(JSON.stringify({layouts, config: recipe.config, tokens: recipe.tokens,
-  version: recipe.plotlyVersion, inputsUnchanged: JSON.stringify(request.fixtures) === before}));
+  version: recipe.plotlyVersion, inputsUnchanged: JSON.stringify(request.fixtures) === before,
+  restoredColorways}));
 """
 
 
