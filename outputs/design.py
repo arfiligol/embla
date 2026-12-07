@@ -285,13 +285,21 @@ def _cartesian_layout(fig, chrome):
                             xpad=COLORBAR_XPAD, thickness=30,
                             title_font=dict(size=METRICS["axis"], color=chrome["text"]))
     _frame(fig, METRICS)
+    legend_widths = [_SPACING["legendSymbolWidth"] + _text_px(name, METRICS["legend"])
+                     for name in _legend_names(fig)]
+    _figure_sizing(fig, legend_widths=legend_widths)
+
+
+def _figure_sizing(fig, *, legend_widths=(), reserve_toolbar=False):
     # Let HTML containers grow for wrapped legends instead of shrinking the axes.
     meta = dict(fig.layout.meta or {})
     meta["embla_sizing"] = dict(height=fig.layout.height or _SPACING["defaultHeight"],
-        itemWidths=[_SPACING["legendSymbolWidth"] + _text_px(name, METRICS["legend"]) for name in _legend_names(fig)],
+        itemWidths=list(legend_widths),
         rowHeight=METRICS["legend"] + _SPACING["legendRowGap"],
         sideMargins=fig.layout.margin.l + fig.layout.margin.r,
         toolbarBreakpoint=_SPACING["toolbarBreakpoint"], toolbarTop=fig.layout.margin.t)
+    if reserve_toolbar:
+        meta["embla_sizing"]["reserveToolbar"] = True
     fig.update_layout(meta=meta)
 
 
@@ -313,8 +321,8 @@ def _pulse_layout(fig, chrome):
     narrow = {"legend.orientation": "h", "legend.x": 0, "legend.y": -0.28,
               "legend.xanchor": "left", "legend.yanchor": "top",
               "margin.r": base["r"], "margin.b": base["b"] + 2 * (METRICS["legend"] + 8)}
+    _figure_sizing(fig)
     meta = dict(fig.layout.meta or {})
-    meta.pop("embla_sizing", None)
     meta["embla_responsive"] = dict(breakpoint=540, narrow=narrow, wide=wide)
     fig.update_layout(meta=meta)
     fig.update_layout(wide)
@@ -334,6 +342,7 @@ def _three_d_layout(fig, chrome):
 
 def _diagram_layout(fig, chrome):
     fig.update_layout(margin=dict(l=OUTER, r=OUTER, t=OUTER, b=OUTER))
+    _figure_sizing(fig, reserve_toolbar=True)
     # Figure annotations own their semantic colors and positions.
 
 
@@ -342,3 +351,4 @@ def _table_layout(fig, chrome):
     table = next(trace for trace in fig.data if trace.type == "table")
     row_count = len(table.cells.values[0])
     fig.update_layout(height=2 * OUTER + (table.header.height or 32) + row_count * (table.cells.height or 30))
+    _figure_sizing(fig, reserve_toolbar=True)

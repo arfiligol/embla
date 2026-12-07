@@ -7,17 +7,20 @@ const boundPlots = new WeakMap();
 function discoverPlots() {
   for (const plot of document.querySelectorAll(".js-plotly-plot:not([data-embla-managed])")) {
     if (!boundPlots.has(plot) && plot.layout && plot.on && window.Plotly && !plot._context?.staticPlot) {
-      boundPlots.set(plot, observeFigure(window.Plotly, plot));
+      // Plotly's fixed-width wrapper can be wider than the diagram's scroll viewport.
+      const container = plot.layout.autosize === false
+        ? plot.closest(".cell-output-display") ?? plot.parentElement
+        : plot.parentElement;
+      boundPlots.set(plot, observeFigure(window.Plotly, plot, container));
     }
   }
 }
 const panels = new MutationObserver((changes) => {
-  if (changes.some((change) =>
-    (change.type === "attributes" && change.target.matches(".js-plotly-plot") &&
-      !boundPlots.has(change.target)) ||
-    [...change.addedNodes].some((node) =>
-      node.matches?.(".js-plotly-plot") || node.querySelector?.(".js-plotly-plot"))
-  )) requestAnimationFrame(discoverPlots);
+  if (changes.some((change) => {
+    const plot = change.target.closest?.(".js-plotly-plot:not([data-embla-managed])");
+    return (plot && !boundPlots.has(plot)) || [...change.addedNodes].some((node) =>
+      node.matches?.(".js-plotly-plot") || node.querySelector?.(".js-plotly-plot"));
+  })) requestAnimationFrame(discoverPlots);
 });
 panels.observe(document.body, {
   subtree: true, childList: true, attributes: true, attributeFilter: ["class"],

@@ -1,12 +1,18 @@
 // Consume sizing carried by the figure so rendered and live charts behave alike.
-export function observeFigure(Plotly, plot) {
+export function observeFigure(Plotly, plot, container = plot.parentElement) {
   let frame;
   let busy = false;
+  let pending = false;
   let disposed = false;
   let previousWidth = 0;
 
   function schedule() {
-    if (!disposed && !busy && frame === undefined) frame = requestAnimationFrame(resize);
+    if (disposed) return;
+    if (busy) {
+      pending = true;
+    } else if (frame === undefined) {
+      frame = requestAnimationFrame(resize);
+    }
   }
 
   async function resize() {
@@ -17,7 +23,7 @@ export function observeFigure(Plotly, plot) {
     }
     // Plotly may set an explicit chart width. Observe its container to allow
     // the same chart to grow or shrink on the next resize.
-    const width = Math.floor(plot.parentElement.clientWidth);
+    const width = Math.floor(container.clientWidth);
     if (!width) return;
     const widthChanged = width !== previousWidth;
     previousWidth = width;
@@ -37,19 +43,20 @@ export function observeFigure(Plotly, plot) {
       }
 
       if (sizing) {
-        const narrow = width < sizing.toolbarBreakpoint;
+        const figureWidth = plot.layout.autosize === false ? plot.layout.width ?? width : width;
+        const reserve = sizing.reserveToolbar || width < sizing.toolbarBreakpoint;
+        const left = figureWidth > width;
         const toolbar = plot.querySelector(".modebar");
-        const stripHeight = configureToolbar(toolbar, narrow, width);
+        const stripHeight = configureToolbar(toolbar, reserve, width, left);
         const marginTop = sizing.toolbarTop + stripHeight;
-        const height = sizing.height + stripHeight + legendOverflow(sizing, width);
+        const height = sizing.height + stripHeight + legendOverflow(sizing, figureWidth);
         if (plot.layout.height !== height) patch.height = height;
-        if (plot.layout.width !== width) patch.width = width;
+        if (plot.layout.width !== figureWidth) patch.width = figureWidth;
         if (plot.layout.margin?.t !== marginTop) patch["margin.t"] = marginTop;
       }
 
       if (Object.keys(patch).length) {
         await Plotly.relayout(plot, patch);
-        if (sizing) configureToolbar(plot.querySelector(".modebar"), width < sizing.toolbarBreakpoint, width);
       }
       if (!sizing && widthChanged) {
         await Plotly.Plots.resize(plot);
@@ -58,6 +65,11 @@ export function observeFigure(Plotly, plot) {
       }
     } finally {
       busy = false;
+      // Relayout can redraw the toolbar while a newer container size arrives.
+      if (pending) {
+        pending = false;
+        schedule();
+      }
     }
   }
 
@@ -68,7 +80,7 @@ export function observeFigure(Plotly, plot) {
     schedule();
   });
   observer.observe(plot);
-  if (plot.parentElement) observer.observe(plot.parentElement);
+  if (container) observer.observe(container);
   plot.on("plotly_afterplot", schedule);
   schedule();
 
@@ -81,10 +93,10 @@ export function observeFigure(Plotly, plot) {
   };
 }
 
-function configureToolbar(toolbar, narrow, width) {
+function configureToolbar(toolbar, reserve, width, left = false) {
   if (!toolbar) return 0;
-  if (!narrow) {
-    for (const property of ["display", "flex-wrap", "justify-content", "max-width"]) {
+  if (!reserve) {
+    for (const property of ["display", "flex-wrap", "justify-content", "max-width", "left", "right"]) {
       toolbar.style.removeProperty(property);
     }
     return 0;
@@ -92,8 +104,10 @@ function configureToolbar(toolbar, narrow, width) {
 
   toolbar.style.display = "flex";
   toolbar.style.flexWrap = "wrap";
-  toolbar.style.justifyContent = "flex-end";
+  toolbar.style.justifyContent = left ? "flex-start" : "flex-end";
   toolbar.style.maxWidth = `${width}px`;
+  toolbar.style.left = left ? "2px" : "";
+  toolbar.style.right = left ? "auto" : "";
   return Math.ceil(toolbar.getBoundingClientRect().height);
 }
 

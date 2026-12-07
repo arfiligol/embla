@@ -21,7 +21,6 @@ export function applyLayout(data, layout = {}, {
   const result = structuredClone(layout);
   result.title = normalizeTitle(result.title);
   merge(result, {
-    template: template(appearance, colors),
     paper_bgcolor: chrome.paper, plot_bgcolor: chrome.plot,
     font: {family: font, size: metrics.tick, color: chrome.text},
     title: {font: {family: font, size: metrics.title, color: chrome.text}},
@@ -40,12 +39,12 @@ export function applyLayout(data, layout = {}, {
       gridcolor: chrome.grid, linecolor: chrome.axis, tickcolor: chrome.axis,
       zeroline: false, automargin: true,
     });
+    if (kind === 'complex-plane') {
+      axis.constrain = 'domain';
+      if (axisName.startsWith('y')) merge(axis, {scaleanchor: 'x', scaleratio: 1});
+    }
   }
   frame(data, result);
-  if (kind === 'complex-plane') {
-    result.xaxis.constrain = 'domain';
-    merge(result.yaxis, {scaleanchor: 'x', scaleratio: 1, constrain: 'domain'});
-  }
   return result;
 }
 

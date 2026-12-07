@@ -96,6 +96,12 @@ def _fixtures():
           "yaxis": {"range": [-1.25, 1.25], "title": {"text": "Im"}},
           "annotations": [{"text": "Resonance", "x": 1, "y": 0, "showarrow": False}]},
          "complex-plane"),
+        ("complex plane with secondary axes",
+         [{"x": [0, 1], "y": [0, 1]}, {"x": [-1, 1], "y": [-1, 1], "xaxis": "x2", "yaxis": "y2"}],
+         {"xaxis": {"range": [-2, 2]}, "yaxis": {"range": [-1.5, 1.5]},
+          "xaxis2": {"range": [-2, 2], "overlaying": "x", "side": "top"},
+          "yaxis2": {"range": [-1.5, 1.5], "overlaying": "y", "side": "right"}},
+         "complex-plane"),
     ]
     return [{"label": label, "data": data, "layout": layout,
              "options": {"appearance": appearance, "colors": colors, "kind": kind}}
