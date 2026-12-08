@@ -170,7 +170,7 @@ def _field(appearance: str, slides: bool) -> go.Figure:
     figure.update_layout(scene=dict(
         xaxis_title="x", yaxis_title="y", zaxis_title="z",
         xaxis_range=[-2.2, 2.2], yaxis_range=[-2.2, 2.2], zaxis_range=[-.35, .8],
-        camera=dict(eye=dict(x=2.1, y=2.2, z=1.8)),
+        camera=dict(eye=dict(x=2.35, y=2.4, z=2.0), center=dict(x=0, y=0, z=-0.18)),
     ))
     return figure
 
