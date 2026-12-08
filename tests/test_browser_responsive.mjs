@@ -97,3 +97,100 @@ test('reserves the same toolbar strip at each CSS scale', async () => {
     globalThis.requestAnimationFrame = originalRequestAnimationFrame;
   }
 });
+
+test('keeps the authored width and grows a Plotly.py pixel-height wrapper', async () => {
+  const originalResizeObserver = globalThis.ResizeObserver;
+  const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
+  let frame;
+  let resize;
+  globalThis.requestAnimationFrame = callback => { frame = callback; return 1; };
+  globalThis.ResizeObserver = class {
+    constructor(callback) { resize = callback; }
+    observe() {}
+    disconnect() {}
+  };
+
+  try {
+    const wrapper = {style: {height: '440px'}};
+    const toolbar = {style: {removeProperty() {}}, offsetHeight: 26};
+    const container = {clientWidth: 323};
+    const plot = {
+      parentElement: wrapper,
+      style: {height: '100%'},
+      isConnected: true,
+      getClientRects: () => [{}],
+      querySelector: () => toolbar,
+      on() {},
+      layout: {width: 800, autosize: false, height: 440, margin: {t: 16},
+        meta: {embla_sizing: {height: 440, toolbarTop: 16,
+          toolbarBreakpoint: 540, itemWidths: [], sideMargins: 32, rowHeight: 24}}},
+    };
+    const Plotly = {async relayout(target, patch) {
+      delete target.layout.autosize;
+      Object.assign(target.layout, patch);
+      target.layout.margin.t = patch['margin.t'];
+    }};
+    const stop = observeFigure(Plotly, plot, container);
+    try {
+      await frame();
+      assert.equal(wrapper.style.height, '466px');
+      resize([]);
+      await frame();
+      assert.equal(plot.layout.width, 800);
+      container.clientWidth = 600;
+      resize([]);
+      await frame();
+      assert.equal(wrapper.style.height, '440px');
+    } finally {
+      stop();
+    }
+  } finally {
+    globalThis.ResizeObserver = originalResizeObserver;
+    globalThis.requestAnimationFrame = originalRequestAnimationFrame;
+  }
+});
+
+test('table height uses wrapped header geometry and ignores tall body cells', async () => {
+  const originalResizeObserver = globalThis.ResizeObserver;
+  const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
+  let frame;
+  globalThis.requestAnimationFrame = callback => { frame = callback; return 1; };
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    for (const actualHeaderHeight of [36, 63.4]) {
+      const container = {clientWidth: 323};
+      const toolbar = {style: {removeProperty() {}}, offsetHeight: 26};
+      const header = {getBBox: () => ({height: actualHeaderHeight})};
+      const body = {getBBox: () => ({height: 80})};
+      const plot = {
+        parentElement: container,
+        style: {height: '148px'},
+        data: [{type: 'table', header: {height: 36}, cells: {height: 80}}],
+        isConnected: true,
+        getClientRects: () => [{}],
+        querySelector(selector) {
+          if (selector === '.modebar') return toolbar;
+          if (selector === ".table-control-view .column-block[id='header'] .cell-rect") return header;
+          return body;
+        },
+        on() {},
+        layout: {height: 148, margin: {t: 16},
+          meta: {embla_sizing: {height: 148, toolbarTop: 16, toolbarBreakpoint: 540,
+            itemWidths: [], sideMargins: 32, rowHeight: 24}}},
+      };
+      const stop = observeFigure({async relayout(target, patch) { target.layout.height = patch.height; }}, plot);
+      try {
+        await frame();
+        assert.equal(plot.style.height, `${148 + 26 + Math.ceil(actualHeaderHeight - 36)}px`);
+      } finally {
+        stop();
+      }
+    }
+  } finally {
+    globalThis.ResizeObserver = originalResizeObserver;
+    globalThis.requestAnimationFrame = originalRequestAnimationFrame;
+  }
+});
