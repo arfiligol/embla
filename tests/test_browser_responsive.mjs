@@ -98,6 +98,113 @@ test('reserves the same toolbar strip at each CSS scale', async () => {
   }
 });
 
+test('reserves a toolbar row only when it meets figure content', async () => {
+  const originalResizeObserver = globalThis.ResizeObserver;
+  const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
+  let frame;
+  globalThis.requestAnimationFrame = callback => { frame = callback; return 1; };
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    const toolbarBounds = {left: 100, top: 16, right: 292, bottom: 43,
+      width: 192, height: 27};
+    const cases = [
+      {
+        name: 'untitled plot area',
+        content: [{left: 0, top: 30, right: 600, bottom: 300}],
+        reserve: true,
+      },
+      {
+        name: 'title beside toolbar',
+        content: [
+          {left: 12, top: 20, right: 84, bottom: 49},
+          {left: 40, top: 65, right: 560, bottom: 300},
+        ],
+        reserve: false,
+      },
+      {
+        name: 'long title',
+        content: [
+          {left: 90, top: 20, right: 360, bottom: 49},
+          {left: 40, top: 65, right: 560, bottom: 300},
+        ],
+        reserve: true,
+      },
+      {
+        name: 'legend beside plot',
+        content: [
+          {left: 20, top: 65, right: 80, bottom: 300},
+          {left: 250, top: 20, right: 380, bottom: 92},
+        ],
+        reserve: true,
+      },
+      {
+        name: 'three-dimensional scene',
+        content: [{left: 70, top: 20, right: 400, bottom: 300}],
+        reserve: true,
+      },
+    ];
+
+    for (const {name, content, reserve} of cases) {
+      for (const scale of [0.67, 1, 1.33]) {
+        const rectAtScale = (bounds, previousRow = 0) => ({
+          left: bounds.left * scale,
+          top: (bounds.top + previousRow) * scale,
+          right: bounds.right * scale,
+          bottom: (bounds.bottom + previousRow) * scale,
+          width: bounds.width ? bounds.width * scale : (bounds.right - bounds.left) * scale,
+          height: bounds.height ? bounds.height * scale : (bounds.bottom - bounds.top) * scale,
+        });
+        const toolbar = {
+          style: {removeProperty() {}},
+          offsetHeight: 27,
+          getClientRects: () => [toolbarBounds],
+          getBoundingClientRect: () => rectAtScale(toolbarBounds),
+        };
+        const elements = content.map(bounds => ({
+          getClientRects: () => [bounds],
+          getBoundingClientRect: () => rectAtScale(bounds,
+            Math.max(0, plot.layout.margin.t - 16)),
+        }));
+        const container = {clientWidth: 1280};
+        const plot = {
+          parentElement: container,
+          get offsetHeight() { return plot.layout.height; },
+          getBoundingClientRect: () => ({height: plot.layout.height * scale}),
+          isConnected: true,
+          getClientRects: () => [{}],
+          querySelector: () => toolbar,
+          querySelectorAll: () => elements,
+          on() {},
+          layout: {height: 360, margin: {t: 16},
+            meta: {embla_sizing: {height: 360, toolbarTop: 16,
+              toolbarBreakpoint: 540, itemWidths: [], sideMargins: 32, rowHeight: 24}}},
+        };
+        const stop = observeFigure({async relayout(target, patch) {
+          Object.assign(target.layout, patch);
+          if (patch['margin.t'] !== undefined) {
+            target.layout.margin.t = patch['margin.t'];
+          }
+        }}, plot, container);
+        try {
+          for (let frameCount = 0; frameCount < 3; frameCount += 1) {
+            await frame();
+          }
+          assert.equal(plot.layout.height, 360 + (reserve ? 27 : 0), `${name} at ${scale}x`);
+          assert.equal(plot.layout.margin.t, 16 + (reserve ? 27 : 0), `${name} at ${scale}x`);
+        } finally {
+          stop();
+        }
+      }
+    }
+  } finally {
+    globalThis.ResizeObserver = originalResizeObserver;
+    globalThis.requestAnimationFrame = originalRequestAnimationFrame;
+  }
+});
+
 test('keeps the authored width and grows a Plotly.py pixel-height wrapper', async () => {
   const originalResizeObserver = globalThis.ResizeObserver;
   const originalRequestAnimationFrame = globalThis.requestAnimationFrame;

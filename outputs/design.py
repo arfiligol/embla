@@ -380,6 +380,7 @@ def _three_d_layout(fig, chrome):
         getattr(fig.layout.scene, name).update(backgroundcolor=chrome["plot"], gridcolor=chrome["grid"],
             linecolor=chrome["axis"], tickfont=dict(size=METRICS["tick"], color=chrome["muted"]),
             title_font=dict(size=METRICS["axis"], color=chrome["text"]))
+    _figure_sizing(fig)
 
 
 def _diagram_layout(fig, chrome):
