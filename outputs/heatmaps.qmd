@@ -68,8 +68,10 @@ in the signed figure. Both exports use the same samples and value ranges.
 from chart_contexts import heatmap_example
 from review import show
 
-for example in ("rabi-population", "signed-chevrons"):
+print_examples = (("rabi-population", "Rabi population"), ("signed-chevrons", "⟨Z⟩ chevron"))
+for example, title in print_examples:
     figure = heatmap_example(example, "light")
+    figure.update_layout(title_text=title)
     _ = show(figure, reading="print", appearance="light", print_color=True)
 ```
 
@@ -77,8 +79,9 @@ for example in ("rabi-population", "signed-chevrons"):
 
 ```{python}
 #| echo: false
-for example in ("rabi-population", "signed-chevrons"):
+for example, title in print_examples:
     figure = heatmap_example(example, "light")
+    figure.update_layout(title_text=title)
     _ = show(figure, reading="print", appearance="light")
 ```
 :::
