@@ -12,7 +12,7 @@ P(t)=\frac{\Omega^2}{\Omega_R^2}\sin^2\!\left(\frac{\Omega_R t}{2}\right)
 $$
 
 with $\Omega/(2\pi)=20\,\mathrm{MHz}$ and shot noise.
-$\langle Z\rangle=1-2P$ uses a diverging scale.
+$\langle Z\rangle=1-2P$ uses a diverging scale centered at zero.
 Synthetic example, not a measurement. The page mode selects the matching figure.
 
 ## Screen
@@ -54,8 +54,8 @@ for_renderings(lambda appearance: show(heatmap("⟨Z⟩ chevron"), reading="prin
 
 ## Analytical diverging field
 
-The analytical function sin(x) cos(y) uses Plotly's native RdBu scale, centered
-at the function's zero value.
+The analytical function sin(x) cos(y) uses the same Embla diverging scale,
+centered at zero.
 
 ```{python}
 #| echo: false
