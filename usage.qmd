@@ -82,6 +82,11 @@ print("```python\n" + recipe_path.read_text(encoding="utf-8") + "\n```")
 This example computes six sine and cosine curves to illustrate appearance.
 They are not device measurements. `x` is a phase parameter; sampling is specific
 to this plotting example. Switch the page appearance to compare matching figures.
+The six series are distinct categories. This example passes an explicit six-color
+`sequence` and alternates solid and dashed lines for overlapping curves. Each
+color reaches at least 3:1 against its plot background. The nearest pair exceeds
+6 on the OKLab distance scale (×100) under normal vision and simulated
+red–green color vision deficiency.
 
 The executed documentation uses `review.display_figure`, a small HTML display
 adapter that disables Plotly's MathJax injection and leaves Quarto as the page's
@@ -102,6 +107,10 @@ from design import CONFIG, SEQUENCES, apply_layout
 from review import display_figure
 
 x = [2 * math.pi * index / 240 for index in range(241)]
+example_colors = {
+    "light": ["#1F77B4", "#E36A00", "#2CA02C", "#8C564B", "#7F7F7F", "#149AAB"],
+    "dark": ["#4477AA", "#E36A00", "#70CB72", "#B67167", "#C0C0C0", "#54ACBF"],
+}
 series = [
     ("cos(x)", [math.cos(value) for value in x]),
     ("sin(x)", [math.sin(value) for value in x]),
@@ -116,14 +125,17 @@ series = [
 #| renderings: [light, dark]
 for appearance in ("light", "dark"):
     fig = go.Figure()
-    for name, values in series:
-        fig.add_trace(go.Scatter(x=x, y=values, name=name, mode="lines"))
+    for index, (name, values) in enumerate(series):
+        fig.add_trace(go.Scatter(
+            x=x, y=values, name=name, mode="lines",
+            line={"dash": "solid" if index % 2 == 0 else "dash"},
+        ))
     fig.update_layout(
         title="Analytical trigonometric curves",
         xaxis_title="Phase parameter x (rad)",
         yaxis_title="Amplitude (dimensionless)",
     )
-    apply_layout(fig, appearance, colors=10, kind="cartesian")
+    apply_layout(fig, appearance, sequence=example_colors[appearance])
     display_figure(fig, config=CONFIG)
 ```
 
