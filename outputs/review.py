@@ -627,6 +627,8 @@ def display_figure(fig, *, config=CONFIG, print_svg=False):
     from uuid import uuid4
 
     graph_id = f"embla-plot-{uuid4().hex}"
+    if print_svg and fig.layout.legend.orientation == "h":
+        config = {**config, "responsive": False}
     html = fig.to_html(full_html=False, include_plotlyjs="cdn", div_id=graph_id,
                        include_mathjax=False, auto_play=False, config=config)
     if print_svg:
@@ -641,7 +643,11 @@ document.getElementById("{button_id}").addEventListener("click", async (event) =
   const status = button.nextElementSibling;
   try {{
     const graph = document.getElementById("{graph_id}");
-    const url = await Plotly.toImage(graph, {{format: "svg", width: {width}, height: {height}}});
+    const quarto = document.querySelector('script[src$="site_libs/quarto-html/quarto.js"]');
+    const renderer = quarto && new URL("../../outputs/embla-responsive.mjs", quarto.src);
+    const url = renderer
+      ? await (await import(renderer)).toPrintSvg(Plotly, graph, {width}, {height})
+      : await Plotly.toImage(graph, {{format: "svg", width: {width}, height: {height}}});
     const source = await (await fetch(url)).text();
     const xml = new DOMParser().parseFromString(source, "image/svg+xml");
     const svg = xml.documentElement;
