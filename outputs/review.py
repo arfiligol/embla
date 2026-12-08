@@ -8,9 +8,11 @@ an accepted Kit API.
 from __future__ import annotations
 
 import math
+import inspect
 import random
 
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 from design import SEQUENCES
 
 from design import (CHROME, CONFIG, FONT, METRICS, OUTER, STANDOFF,
@@ -56,7 +58,10 @@ def _share_origin(fig: go.Figure) -> None:
     fig.update_yaxes(zeroline=False)
     if xs and min(xs) >= 0:
         fig.update_xaxes(range=[0, max(xs)])
-    if ys and min(ys) >= 0:
+    y_axes = [name for name in fig.layout.to_plotly_json()
+              if name == "yaxis" or (name.startswith("yaxis") and name[5:].isdigit())]
+    has_log_axis = any(fig.layout[name].type == "log" for name in y_axes)
+    if ys and min(ys) >= 0 and not has_log_axis and len(y_axes) <= 1:
         hi = max(ys)
         hi = 1 if hi <= 1 else hi * 1.08
         fig.update_yaxes(range=[0, hi])
@@ -586,6 +591,21 @@ def show(fig: go.Figure, *, reading: str, appearance: str) -> go.Figure:
     return fig
 
 
+def copyable_source(function, imports: str) -> None:
+    """Expose the exact rendered figure builder as a collapsed, copyable block."""
+    from html import escape
+    from IPython.display import HTML, display
+
+    source = imports.rstrip() + "\n\n" + inspect.getsource(function)
+    source += (f"\n\nfigure = {function.__name__}()"
+               "\napply_layout(figure, appearance=\"light\", colors=5)"
+               "\nfigure.show(config=CONFIG)")
+    display(HTML(
+        "<details class='embla-copyable-source'><summary>Copyable Plotly recipe</summary>"
+        f"<pre><code>{escape(source)}</code></pre></details>"
+    ))
+
+
 def lines() -> go.Figure:
     """Ramsey fringes. P = 1/2 + 1/2 exp(-t/T2*) cos(2π δ t), plus shot noise."""
     rng = random.Random(7)
@@ -606,6 +626,119 @@ def lines() -> go.Figure:
     fig.update_layout(hoverlabel_namelength=-1)
     fig.update_xaxes(title_text="t (µs)", unifiedhovertitle_text="t = %{x:.2f} µs")
     fig.update_yaxes(title_text="P(|1⟩)")
+    return fig
+
+
+def uncertainty_example(appearance: str = "light") -> go.Figure:
+    """Synthetic exponential samples, a log-linear least-squares fit, and guide band."""
+    rng = random.Random(18)
+    ts = [i * 0.5 for i in range(25)]
+    relative_sigma = 0.075
+    ideal = [0.82 * math.exp(-t / 5.5) for t in ts]
+    observed = [value * math.exp(rng.gauss(0, relative_sigma)) for value in ideal]
+    # Ordinary least squares on ln(y) = intercept + slope * t. All generated
+    # observations are positive by construction, so no values are discarded.
+    mean_t = sum(ts) / len(ts)
+    log_values = [math.log(value) for value in observed]
+    mean_log_y = sum(log_values) / len(log_values)
+    slope = sum((t - mean_t) * (value - mean_log_y)
+                for t, value in zip(ts, log_values)) / sum((t - mean_t) ** 2 for t in ts)
+    intercept = mean_log_y - slope * mean_t
+    fitted = lambda t: math.exp(intercept + slope * t)
+    color = SEQUENCES[appearance][5][0]
+    rgb = tuple(int(color[index:index + 2], 16) for index in (1, 3, 5))
+    band_color = f"rgba({rgb[0]}, {rgb[1]}, {rgb[2]}, 0.15)"
+    curve_t = [i * 0.1 for i in range(121)]
+    curve = [fitted(t) for t in curve_t]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(
+        x=curve_t, y=[value * (1 + relative_sigma) for value in curve], mode="lines",
+        line={"width": 0}, showlegend=False, hoverinfo="skip",
+    ))
+    fig.add_trace(go.Scatter(
+        x=curve_t, y=[value * (1 - relative_sigma) for value in curve], mode="lines",
+        line={"width": 0}, fill="tonexty", fillcolor=band_color,
+        name="Illustrative ±7.5% band", hoverinfo="skip",
+    ))
+    fig.add_trace(go.Scatter(
+        x=curve_t, y=curve, mode="lines", name="Log-linear least-squares fit",
+        line={"width": 2.5, "color": color},
+    ))
+    fig.add_trace(go.Scatter(
+        x=ts, y=observed, mode="markers", name="Synthetic samples",
+        marker={"size": 8, "color": color}, error_y={"type": "data", "array": [value * relative_sigma for value in observed],
+                                     "color": color, "visible": True, "thickness": 1.5, "width": 4},
+        customdata=[[value * relative_sigma] for value in observed],
+        hovertemplate="t = %{x:.1f} s<br>value = %{y:.3f}<br>assigned σ = %{customdata[0]:.3f}<extra></extra>",
+    ))
+    fig.update_layout(title_text="Uncertainty and model")
+    fig.update_xaxes(title_text="Time (s)")
+    fig.update_yaxes(title_text="Normalized response")
+    return fig
+
+
+def log_axis_example() -> go.Figure:
+    """Positive exponential decay illustrating a logarithmic response axis."""
+    ts = [i * 0.5 for i in range(25)]
+    taus = (2.0, 4.0, 8.0)
+    fig = go.Figure()
+    for tau in taus:
+        fig.add_trace(go.Scatter(
+            x=ts, y=[math.exp(-t / tau) for t in ts], mode="lines+markers",
+            name=f"τ = {tau:g} s", line={"width": 2}, marker={"size": 5},
+        ))
+    fig.update_layout(title_text="Exponential decay on a log axis")
+    fig.update_xaxes(title_text="Time (s)")
+    fig.update_yaxes(title_text="Normalized response", type="log",
+                     range=[-2.7, 0], tickmode="array",
+                     tickvals=[1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005, 0.002],
+                     ticktext=["1", "0.5", "0.2", "0.1", "0.05", "0.02", "0.01", "0.005", "0.002"])
+    return fig
+
+
+def shared_axis_subplots() -> go.Figure:
+    """Four analytic decay examples with one shared time axis."""
+    amplitudes_and_taus = ((0.08, 0.8), (0.03, 1.6), (0.012, 3.2), (0.004, 6.4))
+    fig = make_subplots(
+        rows=2, cols=2, shared_xaxes=True,
+        vertical_spacing=0.18, horizontal_spacing=0.18,
+    )
+    ts = [i * 0.2 for i in range(101)]
+    for (row, col), (amplitude, tau) in zip(((1, 1), (1, 2), (2, 1), (2, 2)), amplitudes_and_taus):
+        fig.add_trace(go.Scatter(
+            x=ts, y=[amplitude * math.exp(-t / tau) for t in ts],
+            mode="lines", name=f"A = {amplitude:g}, τ = {tau:g} s", line={"width": 2},
+        ), row=row, col=col)
+    for axis_name in ("xaxis", "xaxis2", "xaxis4"):
+        fig.layout[axis_name].matches = "x3"
+    fig.update_layout(title_text="Shared-axis decay comparison", height=600)
+    fig.update_yaxes(title_text="Response (a.u.)", row=1, col=1)
+    responsive = {
+        "breakpoint": 560,
+        "wide": {
+            "height": 600,
+            "xaxis.domain": [0, 0.44], "xaxis2.domain": [0.56, 1],
+            "xaxis3.domain": [0, 0.44], "xaxis4.domain": [0.56, 1],
+            "yaxis.domain": [0.56, 1], "yaxis2.domain": [0.56, 1],
+            "yaxis3.domain": [0, 0.44], "yaxis4.domain": [0, 0.44],
+            "xaxis.showticklabels": False, "xaxis2.showticklabels": False,
+            "xaxis3.showticklabels": True, "xaxis4.showticklabels": True,
+            "xaxis3.title.text": "Time (s)", "xaxis4.title.text": "",
+        },
+        "narrow": {
+            "height": 960,
+            "xaxis.domain": [0, 1], "xaxis2.domain": [0, 1],
+            "xaxis3.domain": [0, 1], "xaxis4.domain": [0, 1],
+            "yaxis.domain": [0.77, 1], "yaxis2.domain": [0.52, 0.75],
+            "yaxis3.domain": [0.27, 0.50], "yaxis4.domain": [0, 0.25],
+            "xaxis.showticklabels": False, "xaxis2.showticklabels": False,
+            "xaxis3.showticklabels": False, "xaxis4.showticklabels": True,
+            "xaxis3.title.text": "", "xaxis4.title.text": "Time (s)",
+        },
+    }
+    meta = dict(fig.layout.meta or {})
+    meta["embla_responsive"] = responsive
+    fig.update_layout(meta=meta)
     return fig
 
 
