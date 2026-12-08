@@ -413,6 +413,7 @@ test('uses tick bounds when native automargin keeps the bottom legend too far aw
     const tick = {
       getClientRects: () => [{}],
       getBoundingClientRect: () => ({bottom: tickBottom}),
+      getAttribute: () => 'x2tick',
     };
     const legendText = {
       getClientRects: () => [{}],
@@ -424,10 +425,10 @@ test('uses tick bounds when native automargin keeps the bottom legend too far aw
     };
     const layout = {
       width: 630, height: 360, margin: {t: 16, b: 83},
-      xaxis: {automargin: true},
+      xaxis2: {automargin: true},
       legend: {orientation: 'h', yref: 'container'},
       meta: {embla_sizing: {height: 360, toolbarTop: 16, toolbarBreakpoint: 540,
-        itemWidths: [80], sideMargins: 32, rowHeight: 24, legendGap: 18}},
+        itemWidths: [80], sideMargins: 32, rowHeight: 24, legendGap: 18, marginBottom: 83}},
     };
     const plot = {
       parentElement: {clientWidth: 630},
@@ -443,22 +444,24 @@ test('uses tick bounds when native automargin keeps the bottom legend too far aw
     const stop = observeFigure({async relayout(target, patch) {
       patches.push(patch);
       target.layout.margin.b = patch['margin.b'];
-      target.layout.xaxis.automargin = patch['xaxis.automargin'];
+      target.layout.xaxis2.automargin = patch['xaxis2.automargin'];
       target._fullLayout._size.b = patch['margin.b'];
       tickBottom = 281;
     }}, plot);
     try {
       await frame();
       await frame();
-      assert.deepEqual(patches, [{'margin.b': 67, 'xaxis.automargin': 'left+right+top'}]);
+      assert.deepEqual(patches, [{'margin.b': 67, 'xaxis2.automargin': 'left+right+top'}]);
 
-      const updated = {...layout, xaxis: {automargin: true}};
-      assert.equal(preserveFigureSize(plot, updated).xaxis.automargin, 'left+right+top');
-      assert.equal(updated.xaxis.automargin, true);
-      const titled = {...updated, xaxis: {automargin: true, title: {text: 'Time'}}};
-      assert.deepEqual(preserveFigureSize(plot, titled).xaxis, titled.xaxis);
-      const manual = {...updated, xaxis: {automargin: false}};
-      assert.equal(preserveFigureSize(plot, manual).xaxis.automargin, false);
+      const updated = {...layout, margin: {...layout.margin, b: 83}, xaxis2: {automargin: true}};
+      assert.equal(preserveFigureSize(plot, updated).xaxis2.automargin, 'left+right+top');
+      assert.equal(updated.xaxis2.automargin, true);
+      const custom = {...updated, margin: {...updated.margin, b: 110}};
+      assert.equal(preserveFigureSize(plot, custom).margin.b, 110);
+      const titled = {...updated, xaxis2: {automargin: true, title: {text: 'Time'}}};
+      assert.deepEqual(preserveFigureSize(plot, titled).xaxis2, titled.xaxis2);
+      const manual = {...updated, xaxis2: {automargin: false}};
+      assert.equal(preserveFigureSize(plot, manual).xaxis2.automargin, false);
     } finally {
       stop();
     }

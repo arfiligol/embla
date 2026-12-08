@@ -1,4 +1,4 @@
-const legendManagedAxes = new WeakSet();
+const legendManagedAxes = new WeakMap();
 const autoMarginWithoutBottom = "left+right+top";
 
 // Consume sizing carried by the figure so rendered and live charts behave alike.
@@ -37,6 +37,7 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
     const sizing = meta?.embla_sizing;
     const patch = {};
 
+    let adjustedAxis;
     busy = true;
     try {
       const profile = responsive && (width < responsive.breakpoint ? responsive.narrow : responsive.wide);
@@ -80,16 +81,17 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
         const horizontalLegend = plot.layout.legend?.orientation === "h" &&
           plot.layout.legend?.yref === "container" && sizing.itemWidths?.length;
         if (horizontalLegend) {
-          const gapCorrection = legendGapCorrection(plot, sizing);
+          const {correction: gapCorrection, axis} = legendGapCorrection(plot, sizing);
           if (gapCorrection !== 0) {
             const authored = plot.layout.margin?.b ?? 0;
             const effective = plot._fullLayout?._size?.b ?? authored;
             const bottom = Math.max(0, effective + gapCorrection);
             if (gapCorrection < 0 && effective > authored + 1 &&
-                plot.layout.xaxis?.automargin === true) {
+                plot.layout[axis]?.automargin === true) {
               // Native bottom automargin can reserve the same space as the legend.
               // The measured tick and title bounds already account for bottom ink.
-              patch["xaxis.automargin"] = autoMarginWithoutBottom;
+              patch[`${axis}.automargin`] = autoMarginWithoutBottom;
+              adjustedAxis = axis;
             }
             if (Math.abs(bottom - authored) >= 1) patch["margin.b"] = bottom;
           }
@@ -98,9 +100,7 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
 
       if (Object.keys(patch).length) {
         await Plotly.relayout(plot, patch);
-        if (patch["xaxis.automargin"] === autoMarginWithoutBottom) {
-          legendManagedAxes.add(plot);
-        }
+        if (adjustedAxis) legendManagedAxes.set(plot, adjustedAxis);
       }
       if (heightElement && sizing && heightElement.style.height !== `${plot.layout.height}px`) {
         heightElement.style.height = `${plot.layout.height}px`;
@@ -201,7 +201,7 @@ export function preserveFigureSize(plot, layout) {
   if (Number.isFinite(drawn.height)) {
     const toolbarHeight = Number.isFinite(drawn.margin?.t)
       ? Math.max(0, drawn.margin.t - previous.toolbarTop) : 0;
-    const width = drawn.width ?? incoming.width ?? 0;
+    const width = next.width ?? plot.clientWidth ?? 0;
     const hasBottomLegend = layout.legend?.orientation === "h" &&
       layout.legend?.yref === "container" && incoming.itemWidths?.length;
     if (hasBottomLegend) {
@@ -211,13 +211,17 @@ export function preserveFigureSize(plot, layout) {
       // Keep prior observer-added geometry for legacy, 3D, diagram and table figures.
       next.height = incoming.height + drawn.height - previous.height;
     }
-    if (hasBottomLegend &&
-        Number.isFinite(drawn.margin?.b)) {
-      next.margin = {...layout.margin, b: drawn.margin.b};
-      if (legendManagedAxes.has(plot) &&
-          drawn.xaxis?.automargin === autoMarginWithoutBottom && layout.xaxis?.automargin === true &&
-          drawn.xaxis.title?.text === layout.xaxis.title?.text) {
-        next.xaxis = {...layout.xaxis, automargin: autoMarginWithoutBottom};
+    if (hasBottomLegend && drawn.legend?.orientation === "h" &&
+        drawn.legend?.yref === "container" && previous.itemWidths?.length &&
+        Number.isFinite(drawn.margin?.b) && Number.isFinite(previous.marginBottom) &&
+        Number.isFinite(layout.margin?.b) && layout.margin.b === incoming.marginBottom) {
+      // Carry the measured correction, rather than replacing the incoming margin.
+      next.margin = {...layout.margin,
+        b: Math.max(0, layout.margin.b + drawn.margin.b - previous.marginBottom)};
+      const axis = legendManagedAxes.get(plot);
+      if (axis && drawn[axis]?.automargin === autoMarginWithoutBottom &&
+          layout[axis]?.automargin === true && drawn[axis].title?.text === layout[axis].title?.text) {
+        next[axis] = {...layout[axis], automargin: autoMarginWithoutBottom};
       }
     }
   }
@@ -268,19 +272,29 @@ function horizontalLegendOverflow(layout, sizing, width) {
 
 function legendGapCorrection(plot, sizing) {
   const legend = plot.querySelector?.(".legend");
-  if (!legend?.getClientRects?.().length) return 0;
+  if (!legend?.getClientRects?.().length) return {correction: 0};
   const legendTexts = [...(legend.querySelectorAll?.(".legendtext") ?? [])]
     .filter(element => element.getClientRects().length);
-  if (!legendTexts.length) return 0;
+  if (!legendTexts.length) return {correction: 0};
   const legendTop = Math.min(...legendTexts.map(element => element.getBoundingClientRect().top));
   const axisInk = [...(plot.querySelectorAll?.(
     ".xtitle, .xtick, .infolayer > g[class^='g-x'][class$='title'] > text, " +
     ".xaxislayer-above > g[class$='tick'], .xaxislayer-below > g[class$='tick']",
   ) ?? [])].filter(element => element.getClientRects().length);
-  if (!axisInk.length) return 0;
-  const axisBottom = Math.max(...axisInk.map(element => element.getBoundingClientRect().bottom));
+  if (!axisInk.length) return {correction: 0};
+  let axisBottom = -Infinity;
+  let axis = "xaxis";
+  for (const element of axisInk) {
+    const bottom = element.getBoundingClientRect().bottom;
+    if (bottom <= axisBottom) continue;
+    axisBottom = bottom;
+    const className = element.getAttribute?.("class") ?? "";
+    const axisNumber = className.match(/^x(\d*)(?:title|tick)$/)?.[1] ?? "";
+    axis = `xaxis${axisNumber}`;
+  }
   const scale = figureScale(plot);
   const gap = (legendTop - axisBottom) / scale;
   const correction = sizing.legendGap - gap;
-  return Math.abs(correction) >= 1.5 ? Math.round(correction * 10) / 10 : 0;
+  return {correction: Math.abs(correction) >= 1.5 ? Math.round(correction * 10) / 10 : 0,
+    axis};
 }
