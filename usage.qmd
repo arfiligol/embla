@@ -78,12 +78,11 @@ the incoming legend metadata, so the observer can still respond to changes
 in legend entries or container width. A new base height, title margin or
 explicit fixed width takes effect on the next draw.
 
-The three categorical sequences follow an indigo-to-red family. Light mode uses
-bright purple, cyan, green, yellow, and warm orange-red. The recipe samples linear
-RGB interpolation between six reference colors at equal intervals. A sequence
-need not include every reference color: the five-color midpoint falls between
-green and yellow. See [Colors](outputs/themes.qmd) for swatches and cycling
-examples with 7, 12, and 22 curves.
+The categorical sequences put five broadly separated colors first, then
+fill the 10- and 20-color sets with the remaining hues. For a parameter sweep
+whose series have a meaningful order, use a dedicated gradient sampled to the
+number of traces, as in [Decay envelopes](outputs/lines.qmd#decay-envelopes).
+See [Colors](outputs/themes.qmd) for swatches and examples of cycling.
 
 ```{python}
 #| echo: false

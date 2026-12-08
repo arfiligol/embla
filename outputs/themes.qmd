@@ -4,11 +4,9 @@ subtitle: "5-, 10-, and 20-color sequences, native cycling, and backgrounds"
 jupyter: python3
 ---
 
-Three sequences follow the same indigo, cyan, green, yellow, orange, and red
-family in light and dark appearances. Light mode keeps bright greens and yellows
-and warm orange-reds. The recipe samples linear RGB interpolation between six
-reference colors at equal intervals. The five-color midpoint falls between green
-and yellow; the longer sequences include more neighboring transitions.
+The first five entries in each categorical sequence span the palette. The 10-
+and 20-color sequences put the remaining colors after those five. The swatch
+measurements use the selected appearance and plot surface.
 
 Switch the page appearance to compare treatments. Choose the sequence with
 `apply_layout(fig, appearance, colors=5)`. Plotly cycles from the first color
