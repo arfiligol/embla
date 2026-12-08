@@ -203,8 +203,9 @@ function rightMargin(data, layout) {
   const scales = data.filter(trace => trace.type === 'heatmap' && trace.showscale !== false);
   if (!scales.length) return Math.floor(tickWidth(data, layout, 'xaxis') / 2) + spacing.outer;
   return Math.max(...scales.map(trace => {
-    const values = Array.from(trace.z ?? []).flatMap(row => Array.from(row ?? []))
-      .filter(Number.isFinite);
+    const cells = Array.from(trace.z ?? []).flatMap(row =>
+      Array.isArray(row) || ArrayBuffer.isView(row) ? Array.from(row) : [row]);
+    const values = cells.filter(value => value != null).map(Number).filter(Number.isFinite);
     const span = values.reduce(([low, high], value) => [Math.min(low, value), Math.max(high, value)], [Infinity, -Infinity]);
     return (values.length ? numericTickWidth(...span) : 0) + spacing.colorbarBeforeTicks + spacing.outer;
   }));

@@ -194,8 +194,15 @@ def _legend_names(fig: go.Figure) -> list[str]:
 
 
 def _z_tick_width(trace, size: int) -> int:
-    values = [value for row in (trace.z if trace.z is not None else ()) if row is not None
-              for value in _numbers(row) if math.isfinite(value)]
+    values = []
+    for row in trace.z if trace.z is not None else ():
+        cells = row if hasattr(row, "__iter__") and not isinstance(row, str) else (row,)
+        for cell in cells:
+            if cell is None:
+                continue
+            value = float(cell)
+            if math.isfinite(value):
+                values.append(value)
     if not values:
         return 0
     lo, hi = min(values), max(values)

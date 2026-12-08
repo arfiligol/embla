@@ -327,7 +327,14 @@ For a heatmap, use `kind="heatmap"` in Python or `{kind: "heatmap"}` in
 `applyLayout`. Embla supplies an appearance-specific sequential scale.
 Set a trace's `zmid` to use the diverging scale around a meaningful reference
 value. An explicit trace `colorscale` takes precedence. The figure owns its
-colorbar units and numerical range. [Heatmap examples](outputs/heatmaps.qmd)
+colorbar units and numerical range. Write an explicit scale as a list of stops
+when the Python and browser figures must match. Plotly's named scales can
+resolve differently in the two runtimes.
+
+The recipe assigns template defaults to the heatmap traces in their current
+order. Reapply the layout after adding, removing, or reordering those traces.
+For a shared `coloraxis`, set the color stops and colorbar on the shared axis
+itself. [Heatmap examples](outputs/heatmaps.qmd)
 
 See Plotly's official [template documentation](https://plotly.com/python/templates/)
 and [configuration documentation](https://plotly.com/python/configuration-options/)

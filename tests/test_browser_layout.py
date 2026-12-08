@@ -205,6 +205,7 @@ def _fixtures():
                 {"type": "heatmap", "z": [[0, 1], [None, .4]], "x": [0, 1], "y": [0, 1]},
                 {"type": "heatmap", "z": [[-1, 0], [.4, 1]], "zmid": 0},
                 {"type": "heatmap", "z": [[0, 1]], "colorscale": [[0, "black"], [1, "white"]]},
+                {"type": "heatmap", "z": ["500", "999"], "x": [0, 1], "y": [0, 1]},
             ],
             "layout": {"showlegend": False, "height": 400},
             "options": {"kind": "heatmap", "appearance": appearance},
