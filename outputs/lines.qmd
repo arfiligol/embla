@@ -21,7 +21,12 @@ use the Embla palette for five or fewer series.
 #| renderings: [light, dark]
 from review import display_figure, for_renderings, lines, show
 
-for_renderings(lambda appearance: show(lines(), reading="screen", appearance=appearance))
+def screen_ramsey(appearance):
+    figure = lines()
+    figure.update_layout(height=434)
+    return show(figure, reading="screen", appearance=appearance)
+
+for_renderings(screen_ramsey)
 ```
 
 ## Print
@@ -59,8 +64,9 @@ for_renderings(lambda mode: display_figure(pulse(dark=mode == "dark"), config=CO
 
 ## Decay envelopes
 
-A family of analytical decay envelopes illustrates the color sequence. These
-are illustrative curves, not measurements from the report.
+The six decay envelopes sample the full Embla gradient in descending order of
+$\tau$. The first and last traces use opposite ends of the gradient. These curves
+are analytical examples.
 
 ```{python}
 #| echo: false

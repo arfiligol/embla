@@ -8,14 +8,18 @@ test('preserves observer dimensions while keeping refreshed legend sizing', () =
     layout: {
       width: 323,
       height: 410,
+      legend: {orientation: 'h', yref: 'container'},
       margin: {l: 59, r: 28, t: 42, b: 122},
-      meta: {embla_sizing: {height: 360, toolbarTop: 16, itemWidths: [70, 90]}},
+      meta: {embla_sizing: {height: 360, toolbarTop: 16, itemWidths: [70, 90],
+        sideMargins: 87, rowHeight: 24}},
     },
   };
   const layout = {
     height: 360,
+    legend: {orientation: 'h', yref: 'container'},
     margin: {l: 59, r: 28, t: 16, b: 122},
-    meta: {embla_sizing: {height: 360, toolbarTop: 16, itemWidths: [70, 90, 110]}},
+    meta: {embla_sizing: {height: 360, toolbarTop: 16, itemWidths: [70, 90, 110],
+      sideMargins: 87, rowHeight: 24}},
   };
 
   const next = preserveFigureSize(plot, layout);
@@ -46,6 +50,67 @@ test('does not add Embla dimensions to figures without sizing metadata', () => {
 
   const plot = {layout: {width: 323, height: 386, meta: {embla_sizing: {}}}};
   assert.equal(preserveFigureSize(plot, layout), layout);
+});
+
+test('reserves wrapped horizontal legend rows and keeps the measured ink gap', async () => {
+  const originalResizeObserver = globalThis.ResizeObserver;
+  const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
+  let frame;
+  let afterplot;
+  let gap = 10;
+  globalThis.requestAnimationFrame = callback => { frame = callback; return 1; };
+  globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+  try {
+    const toolbar = {
+      style: {removeProperty() {}}, offsetHeight: 27,
+      getClientRects: () => [{}],
+      getBoundingClientRect: () => ({left: 0, top: 0, right: 30, bottom: 27, width: 30, height: 27}),
+    };
+    const text = {
+      getClientRects: () => [{}],
+      getBoundingClientRect: () => ({top: 100 + gap, bottom: 116 + gap}),
+    };
+    const legend = {getClientRects: () => [{}], querySelectorAll: () => [text]};
+    const axisInk = [{getClientRects: () => [{}], getBoundingClientRect: () => ({top: 80, bottom: 100})}];
+    const container = {clientWidth: 300};
+    const plot = {
+      parentElement: container,
+      get offsetHeight() { return plot.layout.height; },
+      getBoundingClientRect: () => ({height: plot.layout.height}),
+      isConnected: true, getClientRects: () => [{}],
+      querySelector: selector => selector === '.legend' ? legend : toolbar,
+      querySelectorAll: selector => selector.includes('.xaxislayer-above') ? axisInk : [],
+      on(_event, callback) { afterplot = callback; }, removeListener() {},
+      _fullLayout: {_size: {b: 110}},
+      layout: {width: 300, height: 260, margin: {t: 16, b: 84},
+        legend: {orientation: 'h', yref: 'container'},
+        meta: {embla_sizing: {height: 260, toolbarTop: 16, toolbarBreakpoint: 540,
+          itemWidths: [110, 110, 110], sideMargins: 32, rowHeight: 24,
+          legendGap: 18, marginBottom: 84}}},
+    };
+    const patches = [];
+    const stop = observeFigure({async relayout(target, patch) {
+      patches.push(patch);
+      Object.assign(target.layout, patch);
+      if (patch['margin.t'] !== undefined) target.layout.margin.t = patch['margin.t'];
+      if (patch['margin.b'] !== undefined) target.layout.margin.b = patch['margin.b'];
+      gap = 18;
+      afterplot();
+    }}, plot, container);
+    try {
+      await frame();
+      await frame();
+      assert.equal(plot.layout.height, 311);
+      assert.equal(plot.layout.margin.t, 43);
+      assert.equal(plot.layout.margin.b, 118);
+      assert.equal(patches.length, 1, 'the observer settles after one corrected relayout');
+    } finally {
+      stop();
+    }
+  } finally {
+    globalThis.ResizeObserver = originalResizeObserver;
+    globalThis.requestAnimationFrame = originalRequestAnimationFrame;
+  }
 });
 
 test('reserves the same toolbar strip at each CSS scale', async () => {
@@ -327,6 +392,101 @@ test('table height uses wrapped header geometry and ignores tall body cells', as
       } finally {
         stop();
       }
+    }
+  } finally {
+    globalThis.ResizeObserver = originalResizeObserver;
+    globalThis.requestAnimationFrame = originalRequestAnimationFrame;
+  }
+});
+
+test('uses tick bounds when native automargin keeps the bottom legend too far away', async () => {
+  const originalResizeObserver = globalThis.ResizeObserver;
+  const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
+  let frame;
+  globalThis.requestAnimationFrame = callback => { frame = callback; return 1; };
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    let tickBottom = 250;
+    let afterplot;
+    const tick = {
+      getClientRects: () => [{}],
+      getBoundingClientRect: () => ({bottom: tickBottom}),
+      getAttribute: () => 'x2tick',
+    };
+    const upperTick = {
+      getClientRects: () => [{}],
+      getBoundingClientRect: () => ({bottom: 180}),
+      getAttribute: () => 'xtick',
+    };
+    const legendText = {
+      getClientRects: () => [{}],
+      getBoundingClientRect: () => ({top: 299}),
+    };
+    const legend = {
+      getClientRects: () => [{}],
+      querySelectorAll: () => [legendText],
+    };
+    const layout = {
+      width: 630, height: 360, margin: {t: 16, b: 83},
+      xaxis: {automargin: true}, xaxis2: {automargin: true},
+      legend: {orientation: 'h', yref: 'container'},
+      meta: {embla_sizing: {height: 360, toolbarTop: 16, toolbarBreakpoint: 540,
+        itemWidths: [80], sideMargins: 32, rowHeight: 24, legendGap: 18, marginBottom: 83}},
+    };
+    const plot = {
+      parentElement: {clientWidth: 630},
+      isConnected: true,
+      getClientRects: () => [{}],
+      querySelector: selector => selector === '.legend' ? legend : null,
+      querySelectorAll: selector => selector.includes('.xaxislayer-above') ? [upperTick, tick] : [],
+      on(_event, callback) { afterplot = callback; },
+      layout,
+      _fullLayout: {_size: {b: 98}},
+    };
+    const patches = [];
+    const stop = observeFigure({async relayout(target, patch) {
+      patches.push(patch);
+      target.layout.margin.b = patch['margin.b'];
+      target.layout.xaxis.automargin = patch['xaxis.automargin'];
+      target.layout.xaxis2.automargin = patch['xaxis2.automargin'];
+      target._fullLayout._size.b = patch['margin.b'];
+      tickBottom = 281;
+    }}, plot);
+    try {
+      await frame();
+      await frame();
+      assert.deepEqual(patches, [{
+        'margin.b': 67,
+        'xaxis.automargin': 'left+right+top',
+        'xaxis2.automargin': 'left+right+top',
+      }]);
+
+      const updated = {...layout, margin: {...layout.margin, b: 83},
+        xaxis: {automargin: true}, xaxis2: {automargin: true}};
+      assert.equal(preserveFigureSize(plot, updated).xaxis.automargin, 'left+right+top');
+      assert.equal(preserveFigureSize(plot, updated).xaxis2.automargin, 'left+right+top');
+      assert.equal(updated.xaxis2.automargin, true);
+      const custom = {...updated, margin: {...updated.margin, b: 110}};
+      assert.equal(preserveFigureSize(plot, custom).margin.b, 110);
+      const titled = {...updated, xaxis2: {automargin: true, title: {text: 'Time'}}};
+      assert.deepEqual(preserveFigureSize(plot, titled).xaxis2, titled.xaxis2);
+      const manual = {...updated, xaxis2: {automargin: false}};
+      assert.equal(preserveFigureSize(plot, manual).xaxis2.automargin, false);
+
+      plot.layout = preserveFigureSize(plot, custom);
+      plot._fullLayout._size.b = 110;
+      tickBottom = 240;
+      const next = preserveFigureSize(plot, updated);
+      assert.equal(next.margin.b, 83, 'a caller margin is not reused as an observer correction');
+      afterplot();
+      await frame();
+      assert.equal(plot.layout.margin.b, 110, 'live redraw respects an explicit bottom margin');
+      assert.equal(patches.length, 1);
+    } finally {
+      stop();
     }
   } finally {
     globalThis.ResizeObserver = originalResizeObserver;

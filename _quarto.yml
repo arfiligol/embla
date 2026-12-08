@@ -56,7 +56,7 @@ lang: en
 
 format:
   askr-html:
-    include-after-body: outputs/quantum-view.html
+    include-in-header: outputs/quantum-view.html
     toc: true
     toc-title: "Sections"
     toc-location: right

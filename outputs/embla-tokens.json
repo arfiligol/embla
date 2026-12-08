@@ -133,6 +133,7 @@
     "xTitleGap": 9,
     "legendSymbolWidth": 30,
     "legendRowGap": 8,
+    "legendGap": 18,
     "toolbarBreakpoint": 540,
     "defaultHeight": 450
   },
@@ -1687,12 +1688,12 @@
   },
   "legend": {
     "orientation": "h",
-    "yanchor": "top",
-    "y": -0.28,
+    "yanchor": "bottom",
+    "y": 0,
     "xanchor": "left",
     "x": 0,
-    "xref": "paper",
-    "yref": "paper",
+    "xref": "container",
+    "yref": "container",
     "bgcolor": "rgba(0,0,0,0)",
     "borderwidth": 0
   },
