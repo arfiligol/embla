@@ -1,6 +1,7 @@
 """Color recipes and shared figure data for the bar and table gallery pages."""
 
 import inspect
+import json
 from html import escape
 from pprint import pformat
 
@@ -258,6 +259,12 @@ def heatmap_example(example, appearance, *, slides=False, colorful=False):
     return apply_layout(figure, appearance, kind="heatmap")
 
 
+THREE_D_EXAMPLES = (
+    "chip-geometry", "tetrahedral-mesh", "electric-field", "packaging-assembly",
+    "bloch-no-axes", "bloch-axes",
+)
+
+
 def show_chart(example, context, *, colorful=False):
     """Embed the two figure appearances for one live Askr chart."""
     def figure(appearance):
@@ -267,7 +274,11 @@ def show_chart(example, context, *, colorful=False):
             return bar_example(example, appearance, slides=context == "slides")
         elif example in ("rabi-population", "signed-chevrons", "analytical-field"):
             return heatmap_example(example, appearance, slides=context == "slides", colorful=colorful)
-        elif example in ("chip-geometry", "tetrahedral-mesh", "electric-field", "packaging-assembly"):
+        elif example in ("bloch-no-axes", "bloch-axes"):
+            from quantum import bloch
+
+            return bloch(dark=appearance == "dark", axes=example == "bloch-axes")
+        elif example in THREE_D_EXAMPLES:
             from three_d_examples import three_d_example
 
             return three_d_example(example, appearance, slides=context == "slides")
@@ -280,11 +291,25 @@ def show_chart(example, context, *, colorful=False):
         return builder(appearance, slides=context == "slides")
 
     light, dark = (figure(appearance).to_json() for appearance in ("light", "dark"))
+    frames = ""
+    deferred = ""
+    if example in THREE_D_EXAMPLES:
+        light_spec, dark_spec = json.loads(light), json.loads(dark)
+        if example in ("bloch-no-axes", "bloch-axes"):
+            frames_json = json.dumps(light_spec.pop("frames"), separators=(",", ":"))
+            dark_spec.pop("frames")
+            frames = f'<script type="application/json" data-animation-frames>{frames_json}</script>'
+        if dark_spec["data"] == light_spec["data"]:
+            dark_spec.pop("data")
+        deferred = f' data-embla-3d style="min-height:{light_spec["layout"]["height"]}px"'
+        light, dark = (json.dumps(spec, separators=(",", ":")) for spec in (light_spec, dark_spec))
+    table = " data-embla-table" if example in ("coherence-table", "status", "delta-table", "yield-table") else ""
     print(
         f'<div data-embla-chart="{context}" data-example="{example}" '
-        f'data-color-scale="{"colorful" if colorful else "shared"}" data-embla-managed>'
+        f'data-color-scale="{"colorful" if colorful else "shared"}" data-embla-managed{deferred}{table}>'
         f'<script type="application/json" data-appearance="light">{light}</script>'
         f'<script type="application/json" data-appearance="dark">{dark}</script>'
+        f'{frames}'
         '</div>'
     )
 
