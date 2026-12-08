@@ -345,6 +345,30 @@ mark { background: var(--qdk-mark); border-radius: var(--qdk-inline-radius); col
   accent-color: var(--qdk-link);
   border-radius: var(--qdk-control-radius);
 }
+#quarto-document-content .observablehq button.btn.btn-quarto {
+  background-color: var(--qdk-link);
+  border-color: var(--qdk-link);
+  border-radius: var(--qdk-control-radius);
+  color: var(--qdk-canvas);
+  font-size: inherit;
+  font-weight: var(--qdk-strong-weight);
+}
+#quarto-document-content .observablehq button.btn.btn-quarto:is(:hover, :active):not(:disabled) {
+  background-color: var(--qdk-link-hover);
+  border-color: var(--qdk-link-hover);
+  color: var(--qdk-canvas);
+}
+#quarto-document-content .observablehq button.btn.btn-quarto:focus-visible {
+  box-shadow: none;
+  outline: var(--qdk-focus-width) solid var(--qdk-focus);
+  outline-offset: var(--qdk-focus-offset);
+}
+#quarto-document-content .observablehq button.btn.btn-quarto:disabled {
+  background-color: var(--qdk-link-background);
+  border-color: transparent;
+  color: var(--qdk-muted);
+  opacity: 1;
+}
 #quarto-document-content .observablehq :is(input[type="number"], input[type="range"], select):focus-visible {
   outline: var(--qdk-focus-width) solid var(--qdk-focus);
   outline-offset: var(--qdk-focus-offset);
