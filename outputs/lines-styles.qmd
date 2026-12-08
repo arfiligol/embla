@@ -248,9 +248,10 @@ for appearance in ("light", "dark"):
 
 ### 20 colors {#20-colors}
 
-Twenty-two curves: series 21 and 22 reuse colors 1 and 2. Neighboring colors
-are closer in dense figures; use native hover and legend toggles to identify
-series. The figure author should explicitly define any semantic line styles.
+The cycling stress test draws 22 curves to show that series 21 and 22 reuse
+colors 1 and 2. For a busy figure, use the
+[focus and context example](lines.qmd#dense-lines-and-markers) or add
+[distinct line dashes](#line-dashes) for series that need to stand apart.
 
 ```{python}
 #| echo: false
