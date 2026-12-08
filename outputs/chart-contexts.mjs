@@ -73,6 +73,7 @@ function redraw() {
 }
 
 document.addEventListener("askr:theme-change", redraw);
+document.addEventListener("shown.bs.tab", redraw);
 if (window.Reveal) {
   window.Reveal.on("ready", redraw);
   window.Reveal.on("slidechanged", redraw);

@@ -3,13 +3,16 @@ title: "Heatmap colors"
 jupyter: python3
 ---
 
-Embla keeps one sequential and one diverging scale for both appearances. Theme
-changes affect the figure paper around a plot; the plot surface and heatmap
-scale remain consistent so values keep the same visual meaning.
+Light and Dark use the same color scales. Compare the default ramps with
+multicolor alternatives on the same data. The colorbar bounds and tick values
+stay fixed within each pair.
 
 ## Sequential scale
 
-Population values are nonnegative, so the ramp runs from 0 to 1.
+Population values are nonnegative, so both ramps run from 0 to 1.
+
+::: {.panel-tabset}
+### Blue
 
 ```{python}
 #| echo: false
@@ -19,9 +22,21 @@ from chart_contexts import show_chart
 show_chart("rabi-population", "colors")
 ```
 
+### Violet to yellow
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("rabi-population", "colors", colorful=True)
+```
+:::
+
 ## Diverging scale
 
-Signed values use a balanced ramp with a neutral midpoint at zero.
+Signed values run from −1 to +1, with zero at the neutral midpoint of both ramps.
+
+::: {.panel-tabset}
+### Red to blue
 
 ```{python}
 #| echo: false
@@ -29,22 +44,30 @@ Signed values use a balanced ramp with a neutral midpoint at zero.
 show_chart("signed-chevrons", "colors")
 ```
 
-## Continuous analytical field
-
-The analytical field uses the same zero-centered diverging scale as the signed
-chevrons.
+### Purple to green
 
 ```{python}
 #| echo: false
 #| output: asis
-show_chart("analytical-field", "colors")
+show_chart("signed-chevrons", "colors", colorful=True)
+```
+:::
+
+## Continuous analytical field
+
+The same multicolor diverging ramp can also show a continuous analytical field.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("analytical-field", "colors", colorful=True)
 ```
 
 ## Embla scale stops
 
 These ramps show the scale stops used in the figures above. Copy the values
-from [embla-tokens.json](embla-tokens.json) using the appearance and scale kind
-that match your figure.
+from [embla-tokens.json](embla-tokens.json) using the palette and scale kind that
+match your figure.
 
 ```{python}
 #| echo: false
