@@ -7,9 +7,9 @@ jupyter: python3
 Illustrative mean T1 and T2* values for four example qubits, with synthetic
 cooldown scatter. In Screen, squares show a slightly lower illustrative
 simulation series and diamonds mark the 2 T1 coherence limit. Print encodes
-those series as monochrome diamonds and triangles, and uses patterned bars.
-These are not device measurements. Screen keeps hover; Print is static on
-paper white.
+the simulation and limit with diamonds and triangles, and distinguishes the
+measured bars by hatch direction. Color uses pale fills with colored outlines.
+Grayscale uses the same shapes on white. The data are synthetic.
 
 ## Screen
 
@@ -27,9 +27,21 @@ for_renderings(screen_coherence)
 
 ## Print profile {#print}
 
+::: {.panel-tabset}
+### Color
+
 ```{python}
+#| echo: false
+_ = show(bars(), reading="print", appearance="light", print_color=True)
+```
+
+### Grayscale
+
+```{python}
+#| echo: false
 _ = show(bars(), reading="print", appearance="light")
 ```
+:::
 
 ## Grouped bars
 

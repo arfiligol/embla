@@ -26,39 +26,47 @@ PRINT_CHROME = {
 }
 PRINT_SVG_WIDTH = 704
 _PRINT_GREYS = ("#171717", "#444444", "#737373", "#a1a1a1")
+_PRINT_COLORS = ("#244D91", "#0B746A", "#884582", "#914416")
+_PRINT_BAR_FILLS = ("#E2EAF8", "#D9EFE9")
+_PRINT_TABLE_HEADER = "#E4EEF6"
 
 
-def apply(fig: go.Figure, *, reading: str, appearance: str) -> go.Figure:
+def apply(fig: go.Figure, *, reading: str, appearance: str,
+          print_color: bool = False) -> go.Figure:
     _share_origin(fig)
     kind = "heatmap" if any(trace.type == "heatmap" for trace in fig.data) else "cartesian"
-    apply_layout(fig, appearance, kind=kind,
+    print_appearance = "light" if reading == "print" and print_color else appearance
+    apply_layout(fig, print_appearance, kind=kind,
                  chrome=PRINT_CHROME if reading == "print" else None)
     if reading == "print":
-        _apply_print_encoding(fig)
+        _apply_print_encoding(fig, use_color=print_color)
     fig.update_layout(hovermode="x unified" if reading == "screen" else False)
     return fig
 
 
-def _apply_print_encoding(fig: go.Figure) -> None:
-    """Use line and marker form as well as luminance on the paper profile."""
+def _apply_print_encoding(fig: go.Figure, *, use_color: bool = False) -> None:
+    """Use line and marker form as well as color on the paper profile."""
     dashes = ("solid", "dash", "dot", "dashdot", "longdash", "longdashdot")
     marker_symbols = ("circle", "square", "diamond", "triangle-up", "x", "cross")
+    series_colors = _PRINT_COLORS if use_color else _PRINT_GREYS
     for index, trace in enumerate(fig.data):
-        grey = _PRINT_GREYS[index % len(_PRINT_GREYS)]
+        color = series_colors[index % len(series_colors)]
         if trace.type == "scatter":
             if trace.mode and "lines" in trace.mode:
-                trace.line.color = grey
+                trace.line.color = color
                 trace.line.dash = dashes[index % len(dashes)]
             if trace.mode and "markers" in trace.mode:
-                trace.marker.color = grey
+                trace.marker.color = color
                 trace.marker.symbol = marker_symbols[index % len(marker_symbols)]
         elif trace.type == "bar":
-            trace.marker.color = "#ffffff"
-            trace.marker.line = {"color": "#252525", "width": 1}
+            fill = _PRINT_BAR_FILLS[index % len(_PRINT_BAR_FILLS)] if use_color else "#ffffff"
+            ink = color if use_color else "#252525"
+            trace.marker.color = fill
+            trace.marker.line = {"color": ink, "width": 1}
             trace.marker.pattern.shape = ("/", "\\", "x", ".")[index % 4]
-            trace.marker.pattern.fgcolor = "#252525"
-            trace.marker.pattern.bgcolor = "#ffffff"
-        elif trace.type == "heatmap":
+            trace.marker.pattern.fgcolor = ink
+            trace.marker.pattern.bgcolor = fill
+        elif trace.type == "heatmap" and not use_color:
             if trace.zmid is not None:
                 # Keep the authored z values and zmid. Grey stops encode the
                 # negative, neutral, and positive sides around the same zero.
@@ -66,7 +74,7 @@ def _apply_print_encoding(fig: go.Figure) -> None:
             else:
                 trace.colorscale = [[0, "#ffffff"], [1, "#171717"]]
         elif trace.type == "table":
-            trace.header.fill.color = "#e6e6e6"
+            trace.header.fill.color = _PRINT_TABLE_HEADER if use_color else "#e6e6e6"
             trace.header.font.color = "#171717"
             trace.header.line.color = "#777777"
             trace.cells.fill.color = "#ffffff"
@@ -673,11 +681,20 @@ def for_renderings(draw) -> None:
         draw(appearance)
 
 
-def show(fig: go.Figure, *, reading: str, appearance: str) -> go.Figure:
-    apply(fig, reading=reading, appearance=appearance)
-    config = {"staticPlot": True, "displayModeBar": False} if reading == "print" else CONFIG
-    display_figure(fig, config=config, print_svg=(reading == "print"))
+def show(fig: go.Figure, *, reading: str, appearance: str,
+         print_color: bool = False) -> go.Figure:
+    apply(fig, reading=reading, appearance=appearance, print_color=print_color)
+    if reading == "print":
+        show_print(fig)
+    else:
+        display_figure(fig, config=CONFIG)
     return fig
+
+
+def show_print(fig: go.Figure) -> None:
+    """Display a paper-ready figure and its physical-size SVG download."""
+    config = {"staticPlot": True, "displayModeBar": False}
+    display_figure(fig, config=config, print_svg=True)
 
 
 def copyable_source(function, imports: str) -> None:
@@ -888,7 +905,7 @@ def heatmaps() -> list[go.Figure]:
     return figures
 
 
-def table(appearance: str, reading: str = "screen") -> go.Figure:
+def table(appearance: str, reading: str = "screen", *, print_color: bool = False) -> go.Figure:
     colors = {"light": LIGHT, "dark": DARK}[appearance]
     metrics = {"screen": SCREEN, "print": PRINT}[reading]
     header_fill = colors["text"]
@@ -905,7 +922,7 @@ def table(appearance: str, reading: str = "screen") -> go.Figure:
     apply_layout(fig, appearance, kind="table",
                  chrome=PRINT_CHROME if reading == "print" else None)
     if reading == "print":
-        _apply_print_encoding(fig)
+        _apply_print_encoding(fig, use_color=print_color)
     return fig
 
 
@@ -964,7 +981,8 @@ def _check() -> None:
     assert fig.layout.font.size == 16
     assert fig.layout.title.font.size == 22
     assert fig.layout.legend.orientation == "h"
-    assert fig.layout.legend.y == -0.28
+    assert fig.layout.legend.yref == "container"
+    assert fig.layout.legend.y == 0
     assert fig.layout.title.pad.b == OUTER + TITLE_LEADING + TITLE_DESCENT
     assert fig.layout.title.pad.l == OUTER
     assert _text_px("0.8", 16) == 20
@@ -974,7 +992,7 @@ def _check() -> None:
     heat = heatmaps()[0]
     apply(heat, reading="screen", appearance="light")
     assert heat.data[0].colorbar.len is None
-    assert heat.layout.margin.b == fig.layout.margin.b
+    assert heat.layout.margin.b < fig.layout.margin.b
     assert fig.layout.margin.r < heat.layout.margin.r
     assert heat.layout.yaxis.range is None
     anchor = anchors("light")[0]

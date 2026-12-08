@@ -12,9 +12,9 @@ $$
 
 with $T_2^{*}=3\,\mu\mathrm{s}$ and shot noise for 2000 repetitions. These are synthetic
 examples, not a device measurement. The screen figure is interactive. The
-print profile is static, uses a white page and plot surface, and separates the
-four traces with grayscale and line dashes. SVG export uses CSS's 96 px per
-inch conversion.
+Print uses a white surface and distinct line dashes. Choose Color for
+paper-ready hues or Grayscale for a monochrome copy. Both SVGs have the same
+physical dimensions.
 
 ## Screen
 
@@ -32,9 +32,21 @@ for_renderings(screen_ramsey)
 
 ## Print profile {#print}
 
+::: {.panel-tabset}
+### Color
+
 ```{python}
+#| echo: false
+_ = show(lines(), reading="print", appearance="light", print_color=True)
+```
+
+### Grayscale
+
+```{python}
+#| echo: false
 _ = show(lines(), reading="print", appearance="light")
 ```
+:::
 
 ## Dense series: focus and context {#dense-lines-and-markers}
 

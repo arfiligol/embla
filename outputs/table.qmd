@@ -5,23 +5,33 @@ jupyter: python3
 ---
 
 Example coherence numbers used by the other diagrams: f01, T1, and T2*.
-Not a measured device. The print profile uses black text, grey rules, and a
-white page independently of the current site appearance.
+The data are synthetic. Both print profiles use dark text, light rules, and
+white cells. Color adds a pale blue header.
 
 ## Screen
 
 ```{python}
 #| renderings: [light, dark]
 from design import CONFIG
-from review import display_figure, for_renderings, table
+from review import display_figure, for_renderings, show_print, table
 
 for_renderings(lambda appearance: display_figure(table(appearance, "screen"), config=CONFIG))
 ```
 
 ## Print profile {#print}
 
+::: {.panel-tabset}
+### Color
+
 ```{python}
-display_figure(table("light", "print"),
-               config={"staticPlot": True, "displayModeBar": False},
-               print_svg=True)
+#| echo: false
+show_print(table("light", "print", print_color=True))
 ```
+
+### Grayscale
+
+```{python}
+#| echo: false
+show_print(table("light", "print"))
+```
+:::

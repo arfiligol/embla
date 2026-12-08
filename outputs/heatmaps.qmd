@@ -12,11 +12,11 @@ P(t)=\frac{\Omega^2}{\Omega_R^2}\sin^2\!\left(\frac{\Omega_R t}{2}\right)
 $$
 
 with $\Omega/(2\pi)=20\,\mathrm{MHz}$ and shot noise.
-$\langle Z\rangle=1-2P$ uses a diverging scale.
-Synthetic example, not a measurement. The screen examples preserve Plotly's
-sequential and diverging scales. Print uses grayscale while retaining the
-original z arrays and zero midpoint. The diverging colorbar documents negative
-values in dark grey, zero in white, and positive values in medium grey.
+$\langle Z\rangle=1-2P$ uses a diverging scale centered at zero.
+Color Print uses a sequential or diverging scale on white paper. Grayscale Print uses
+lightness to represent population and distinguishes the two signs of ⟨Z⟩
+around a white zero. Both profiles use the same data and zero midpoint.
+The data are synthetic.
 
 ## Screen
 
@@ -41,17 +41,23 @@ for_renderings(lambda appearance: show(heatmap("⟨Z⟩ chevron"), reading="scre
 
 ## Print profile {#print}
 
-### Rabi chevron
+::: {.panel-tabset}
+### Color
 
 ```{python}
-_ = show(heatmap("Rabi chevron"), reading="print", appearance="light")
+#| echo: false
+for name in ("Rabi chevron", "⟨Z⟩ chevron"):
+    _ = show(heatmap(name), reading="print", appearance="light", print_color=True)
 ```
 
-### ⟨Z⟩ chevron
+### Grayscale
 
 ```{python}
-_ = show(heatmap("⟨Z⟩ chevron"), reading="print", appearance="light")
+#| echo: false
+for name in ("Rabi chevron", "⟨Z⟩ chevron"):
+    _ = show(heatmap(name), reading="print", appearance="light")
 ```
+:::
 
 ## Analytical diverging field
 
