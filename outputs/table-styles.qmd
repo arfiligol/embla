@@ -95,7 +95,7 @@ for theme, appearances in slide_palettes.items():
     color: var(--table-text);
     background: var(--table-row);
   }
-  .embla-table-style-mode > h3 { margin: 0 0 0.7rem; font-size: 1rem; }
+  .embla-table-style-mode > h3 { margin: 0 0 0.7rem; font-size: 1rem; color: var(--table-text); }
   .embla-table-style-samples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
   .embla-table-style-sample {
     min-width: 0;
@@ -104,7 +104,7 @@ for theme, appearances in slide_palettes.items():
     border-radius: 0.5rem;
     background: var(--table-stripe);
   }
-  .embla-table-style-sample h4 { margin: 0 0 0.4rem; font-size: 0.82rem; }
+  .embla-table-style-sample h4 { margin: 0 0 0.4rem; font-size: 0.82rem; color: var(--table-text); }
   .embla-style-mini-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
   .embla-style-mini-table th,
   .embla-style-mini-table td { padding: 0.22rem 0.3rem; border: 1px solid var(--table-rule); text-align: center; }
