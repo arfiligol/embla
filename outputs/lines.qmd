@@ -58,7 +58,8 @@ _ = show(lines(), reading="print", appearance="light")
 The six traces reuse the same illustrative data at every width. One series is
 highlighted with markers and the other five become thin grey context lines.
 This gives a dense figure a clear focal series without hiding any data. The
-22-series color cycle stress test is on the Colors page.
+22-series [color cycling stress test](lines-styles.qmd#20-colors) is on the
+Styles page.
 
 ```{python}
 #| echo: false
