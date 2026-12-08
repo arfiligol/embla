@@ -2,6 +2,7 @@
 
 import inspect
 import json
+import math
 from html import escape
 from pprint import pformat
 
@@ -240,23 +241,77 @@ def _signed(value):
 
 
 def heatmap_example(example, appearance, *, slides=False, colorful=False):
-    """Apply the shared sequential or zero-centered scale to the same data."""
+    """Build a heatmap example with a fixed Embla scale and domain."""
     if example == "analytical-field":
         figure = analytical_field()
+    elif example == "readout-matrix":
+        figure = _readout_matrix()
+    elif example == "frequency-bias-map":
+        figure = _frequency_bias_map()
     else:
         sequential, signed = heatmaps()
         figure = sequential if example == "rabi-population" else signed
     trace = figure.data[0]
-    scale = "sequential" if trace.zmid is None else "diverging"
+    scale = "sequential" if example in ("rabi-population", "readout-matrix") else "diverging"
     stops = SCALES["colorful" if colorful else "shared"][scale]
+    limits = {
+        "rabi-population": (0, 1), "readout-matrix": (0, 1),
+        "signed-chevrons": (-1, 1), "analytical-field": (-1, 1),
+        "frequency-bias-map": (-1.2, 1.2),
+    }[example]
+    labels = {
+        "rabi-population": "P(|1⟩)", "signed-chevrons": "⟨Z⟩",
+        "analytical-field": "sin x cos y", "readout-matrix": "Assignment probability",
+        "frequency-bias-map": "Δf₀₁ (MHz)",
+    }
     trace.update(colorscale=stops, autocolorscale=False,
-                 zmin=0 if scale == "sequential" else -1, zmax=1,
-                 colorbar=dict(title_text={
-                     "rabi-population": "P(|1⟩)", "signed-chevrons": "⟨Z⟩",
-                     "analytical-field": "sin x cos y",
-                 }[example], len=0.92))
+                 zmin=limits[0], zmax=limits[1],
+                 zmid=0 if scale == "diverging" else None,
+                 colorbar=dict(title_text=labels[example], len=0.92))
     figure.update_layout(height=446 if slides else 416, title_text=None)
     return apply_layout(figure, appearance, kind="heatmap")
+
+
+def _readout_matrix():
+    """Illustrative assignment probabilities with explicit cell labels."""
+    states = ("|0⟩", "|1⟩", "|2⟩")
+    probabilities = [
+        [0.972, 0.024, 0.004],
+        [0.031, 0.951, 0.018],
+        [0.009, 0.037, 0.954],
+    ]
+    figure = go.Figure(go.Heatmap(
+        x=states, y=states, z=probabilities, zmin=0, zmax=1,
+        showscale=True, hovertemplate="prepared %{y}, assigned %{x}<br>%{z:.1%}<extra></extra>",
+    ))
+    for row, prepared in zip(probabilities, states):
+        for value, assigned in zip(row, states):
+            figure.add_annotation(x=assigned, y=prepared, text=f"{value:.1%}",
+                                  showarrow=False, font=dict(color="#FFFFFF" if value > .65 else "#15253D"))
+    figure.update_layout(height=420, showlegend=False)
+    figure.update_xaxes(title_text="Assigned state", type="category", side="bottom")
+    figure.update_yaxes(title_text="Prepared state", type="category", autorange="reversed")
+    return figure
+
+
+def _frequency_bias_map():
+    """Synthetic signed response surface over bias and frequency offset."""
+    offsets = [round(-2 + index * 0.1, 1) for index in range(41)]
+    biases = [round(-0.5 + index * 0.025, 3) for index in range(41)]
+    values = [
+        [0.88 * math.sin(math.pi * bias) * math.exp(-0.12 * offset**2) - 0.12 * offset
+         for offset in offsets]
+        for bias in biases
+    ]
+    figure = go.Figure(go.Heatmap(
+        x=offsets, y=biases, z=values, zmin=-1.2, zmax=1.2, zmid=0,
+        colorbar=dict(title_text="Δf₀₁ (MHz)"),
+        hovertemplate="Δf = %{z:.2f} MHz<br>offset = %{x:.1f} MHz<br>bias = %{y:.3f} Φ₀<extra></extra>",
+    ))
+    figure.update_layout(height=416)
+    figure.update_xaxes(title_text="Drive frequency offset (MHz)")
+    figure.update_yaxes(title_text="Normalized bias offset (Φ₀)")
+    return figure
 
 
 THREE_D_EXAMPLES = (
@@ -272,7 +327,10 @@ def show_chart(example, context, *, colorful=False):
             builder = table_example
         elif example in ("coherence", "grouped"):
             return bar_example(example, appearance, slides=context == "slides")
-        elif example in ("rabi-population", "signed-chevrons", "analytical-field"):
+        elif example in (
+            "rabi-population", "signed-chevrons", "analytical-field",
+            "readout-matrix", "frequency-bias-map",
+        ):
             return heatmap_example(example, appearance, slides=context == "slides", colorful=colorful)
         elif example in ("bloch-no-axes", "bloch-axes"):
             from quantum import bloch
@@ -342,7 +400,9 @@ def show_color_swatches(example):
         palette = TABLE_COLORS
     else:
         columns = {
-            "Blue bar": ("fills", 0), "Teal bar": ("fills", 1), "Amber bar": ("fills", 2),
+            "Blue fill": ("fills", 0), "Blue outline": ("outlines", 0),
+            "Teal fill": ("fills", 1), "Teal outline": ("outlines", 1),
+            "Amber fill": ("fills", 2), "Amber outline": ("outlines", 2),
             "Model": ("model",), "Reference": ("reference",),
             "Increase": ("increase",), "Decrease": ("decrease",), "Interval": ("interval",),
         }
@@ -369,17 +429,52 @@ def show_color_swatches(example):
 
 
 def show_heatmap_scales():
-    """Show the same ordered ramp stops that the figures use."""
-    for palette, kinds in SCALES.items():
-        for kind, stops in kinds.items():
-            name = f"{palette.capitalize()} · {kind.capitalize()}"
-            gradient = ", ".join(f"{color} {position * 100:g}%" for position, color in stops)
-            keys = ("0", "1") if kind == "sequential" else ("−1", "0", "+1")
-            labels = " &nbsp; · &nbsp; ".join(keys)
-            print(
-                f'<div role="group" aria-label="{name}">'
-                f'<p><strong>{name}</strong></p>'
-                f'<div aria-hidden="true" style="height:1.25rem;'
-                f'background:linear-gradient(to right,{gradient});border-radius:4px"></div>'
-                f'<p>{labels}</p></div>'
-            )
+    """Render scale swatches and directly copyable Plotly stop lists."""
+    from pathlib import Path
+
+    tokens = json.loads(Path(__file__).with_name("embla-tokens.json").read_text())
+    alternatives = tokens["heatmapAlternatives"]
+    groups = (
+        ("Shared · Sequential", "shared", "sequential", "Values from 0 to 1.",
+         (("Mint", alternatives["sequential"]["Mint"]),)),
+        ("Colorful · Sequential", "colorful", "sequential", "Values from 0 to 1.",
+         (("Sunset", alternatives["sequential"]["Sunset"]),)),
+        ("Shared · Diverging", "shared", "diverging", "Negative to positive, centered at 0.",
+         (("Blue–orange", alternatives["diverging"]["Blue–orange"]),)),
+        ("Colorful · Diverging", "colorful", "diverging", "Negative to positive, centered at 0.",
+         (("Plum–teal", alternatives["diverging"]["Plum–teal"]),)),
+    )
+
+    def card(name, stops, domain, role):
+        gradient = ", ".join(f"{color} {position * 100:g}%" for position, color in stops)
+        labels = domain
+        code = "colorscale = " + pformat(stops, width=78, sort_dicts=False)
+        escaped = escape(code)
+        endpoints = "".join(f"<span>{label}</span>" for label in labels)
+        return (
+            '<article class="embla-scale-card">'
+            f'<h4>{escape(name)} <small>{role}</small></h4>'
+            f'<div class="embla-scale-swatch" role="img" aria-label="{escape(name)} gradient, {", ".join(labels)}" '
+            f'style="background:linear-gradient(to right,{gradient})"></div>'
+            f'<p>{endpoints}</p>'
+            '<details><summary>Plotly colorscale</summary>'
+            f'<div class="embla-scale-source"><pre><code>{escaped}</code></pre>'
+            '<button type="button" data-copy-scale>Copy</button></div></details>'
+            '</article>'
+        )
+
+    for heading, palette, kind, domain_note, extras in groups:
+        stops = SCALES[palette][kind]
+        domain = ("0", "1") if kind == "sequential" else ("−1", "0", "+1")
+        primary_name = "Blue" if palette == "shared" and kind == "sequential" else {
+            ("colorful", "sequential"): "Viridis",
+            ("shared", "diverging"): "Red–blue",
+            ("colorful", "diverging"): "Purple–green",
+        }.get((palette, kind), "Blue")
+        cards = [card(primary_name, stops, domain, "Embla palette")]
+        cards.extend(card(name, colors, domain, "Alternative") for name, colors in extras)
+        print(
+            f'<section class="embla-scale-group" aria-label="{escape(heading)}">'
+            f'<h3>{escape(heading)}</h3><p>{domain_note}</p>'
+            f'<div class="embla-scale-grid">{"".join(cards)}</div></section>'
+        )
