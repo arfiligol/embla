@@ -162,6 +162,16 @@ def _fixtures():
         ("secondary axis", [{"x": [1, 2], "y": [3, 5]}],
          {"yaxis2": {"title": {"text": "Secondary"}, "overlaying": "y", "side": "right"}},
          "cartesian"),
+        ("subplot y-axis margin uses widest tick labels", [
+            {"x": [0, 1], "y": [0, 1], "name": "Small scale"},
+            {"x": [0, 1], "y": [-12000, 12000], "name": "Large scale",
+             "xaxis": "x2", "yaxis": "y2"},
+         ], {
+            "xaxis": {"domain": [0, .44]}, "yaxis": {"domain": [0, 1]},
+            "xaxis2": {"domain": [.56, 1], "anchor": "y2"},
+            "yaxis2": {"domain": [0, 1], "anchor": "x2", "side": "left",
+                       "title": {"text": "Wide tick labels"}},
+         }, "cartesian"),
         ("cartesian heatmap margin", [{"type": "heatmap", "x": [0, 1], "y": [0, 1],
                                         "z": [[-.2, .1], [.5, 1.2]]}],
          {"xaxis": {"title": {"text": "x"}}, "yaxis": {"title": {"text": "y"}}},
@@ -205,6 +215,15 @@ def _fixtures():
                        "yaxis2": {"title": {"text": "y2"}, "overlaying": "y"}},
             "options": options,
         })
+    fixtures.append({
+        "label": "implicit trace axis belongs only to the primary axis",
+        "data": [
+            {"x": [0, 1], "y": [-900000, 900000], "yaxis": None},
+            {"x": [0, 1], "y": [-1, 1], "yaxis": "y2"},
+        ],
+        "layout": {"height": 360, "yaxis": {"side": "right"}, "yaxis2": {"side": "left"}},
+        "options": {"kind": "cartesian"},
+    })
     return fixtures
 
 

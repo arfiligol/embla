@@ -1,3 +1,4 @@
+// Consume sizing carried by the figure so rendered and live charts behave alike.
 export function observeFigure(Plotly, plot, container = plot.parentElement) {
   const heightElement = pixelHeightElement(plot);
   let fixedWidth;
@@ -35,15 +36,16 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
 
     busy = true;
     try {
-      if (responsive) {
-        const profile = width < responsive.breakpoint ? responsive.narrow : responsive.wide;
+      const profile = responsive && (width < responsive.breakpoint ? responsive.narrow : responsive.wide);
+      if (profile) {
         for (const [key, value] of Object.entries(profile)) {
+          if (key === "height" && sizing) continue;
           if (key === "margin.b" && profile["legend.orientation"] === "h" &&
               plot.layout.legend?.orientation === "h" && plot.layout.legend?.yref === "container") {
             continue;
           }
-          const [section, field] = key.split(".");
-          if (plot.layout[section]?.[field] !== value) patch[key] = value;
+          const existing = key.split(".").reduce((item, part) => item?.[part], plot.layout);
+          if (!sameLayoutValue(existing, value)) patch[key] = value;
         }
       }
 
@@ -65,8 +67,9 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
           toolbarOverlapsContent(plot, toolbar, previousToolbarRow);
         const stripHeight = configureToolbar(toolbar, reserve, width, left);
         const marginTop = sizing.toolbarTop + stripHeight;
+        const baseHeight = profile?.height ?? sizing.height;
         const overflow = horizontalLegendOverflow(plot.layout, sizing, figureWidth);
-        const height = sizing.height + stripHeight + overflow +
+        const height = baseHeight + stripHeight + overflow +
           tableHeaderOverflow(plot);
         if (plot.layout.height !== height) patch.height = height;
         if (plot.layout.width !== figureWidth) patch.width = figureWidth;
@@ -78,8 +81,6 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
           if (gapCorrection !== 0) {
             const authored = plot.layout.margin?.b ?? 0;
             const effective = plot._fullLayout?._size?.b ?? authored;
-            // When Plotly has already expanded the margin, further padding
-            // must start beyond that allocation to move the axis at all.
             const bottom = gapCorrection > 0 ? Math.max(authored, effective) : authored;
             patch["margin.b"] = bottom + gapCorrection;
           }
@@ -125,6 +126,13 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
     plot.removeListener?.("plotly_afterplot", schedule);
     configureToolbar(plot.querySelector(".modebar"), false, 0);
   };
+}
+
+function sameLayoutValue(left, right) {
+  if (Array.isArray(left) && Array.isArray(right)) {
+    return left.length === right.length && left.every((value, index) => value === right[index]);
+  }
+  return left === right;
 }
 
 function toolbarOverlapsContent(plot, toolbar, previousToolbarRow) {

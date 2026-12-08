@@ -133,8 +133,11 @@ def _span(fig: go.Figure, axis: str) -> tuple[float, float] | None:
     if ax.range is not None:
         return float(ax.range[0]), float(ax.range[1])
     attr = "x" if axis.startswith("x") else "y"
+    trace_axis = axis[0] + axis[5:]
     values: list[float] = []
     for trace in fig.data:
+        if (getattr(trace, f"{attr}axis", None) or attr) != trace_axis:
+            continue
         if getattr(trace, "type", None) == "heatmap":
             values.extend(_numbers(getattr(trace, attr)))
         else:
@@ -162,13 +165,21 @@ def _tick_width(fig: go.Figure, axis: str, size: int) -> int:
 
 
 def _left_ink(fig: go.Figure, metrics: dict) -> int:
-    # 4px axis-to-tick, then the tick label, standoff, then the rotated title box.
-    if fig.layout.yaxis.visible is False:
-        return 0
-    ink = _SPACING["axisTickGap"] + (_tick_width(fig, "yaxis", metrics["tick"]) if fig.layout.yaxis.showticklabels is not False else 0)
-    if fig.layout.yaxis.title and fig.layout.yaxis.title.text:
-        ink += STANDOFF + (metrics["axis"] + _SPACING["axisTitleHeightExtra"])
-    return ink
+    # Subplots can expose several left-side y axes; reserve for the widest one.
+    axis_names = [name for name in fig.layout.to_plotly_json()
+                  if re.fullmatch(r"yaxis\d*", name)] or ["yaxis"]
+    widths = []
+    for name in axis_names:
+        axis = fig.layout[name]
+        if axis.visible is False or axis.side == "right":
+            continue
+        ink = _SPACING["axisTickGap"]
+        if axis.showticklabels is not False:
+            ink += _tick_width(fig, name, metrics["tick"])
+        if axis.title and axis.title.text:
+            ink += STANDOFF + metrics["axis"] + _SPACING["axisTitleHeightExtra"]
+        widths.append(ink)
+    return max(widths, default=0)
 
 
 def _bottom_ink(fig: go.Figure, metrics: dict) -> int:
