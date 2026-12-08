@@ -4,12 +4,14 @@ subtitle: "Screen and print"
 jupyter: python3
 ---
 
-[Colors](table-colors.qmd) shows row bands, alignment, and column emphasis.
-Compare the same values in [Documentation](table-docs.qmd) and
+[Colors](table-colors.qmd) compares the shared Light and Dark table recipe with
+four theme-specific slide palettes. The examples below cover a metric summary,
+a categorical review, signed changes, and shaded pass rates. Read the same
+patterns in [Documentation](table-docs.qmd) and
 [Slides](table-slides.qmd#/coherence-table).
 
-Example coherence numbers used by the other diagrams: f01, T1, and T2*.
-Not a measured device. The page mode selects the matching table.
+The coherence values and review scenarios are illustrative examples, not
+device measurements. The page mode selects the matching table appearance.
 
 ## Screen
 
@@ -26,4 +28,45 @@ for_renderings(lambda appearance: display_figure(table(appearance, "screen"), co
 ```{python}
 #| renderings: [light, dark]
 for_renderings(lambda appearance: display_figure(table(appearance, "print"), config={"staticPlot": True, "displayModeBar": False}))
+```
+
+## Calibration review {#status}
+
+Tint the status cells while keeping Ready, Review, and Hold explicit in every
+row. The text carries the meaning; color adds a quick scan cue.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("status", "examples")
+```
+
+## Signed changes {#delta-table}
+
+Compare before and after measurements without hiding the source values. The
+last column shows a signed difference; direction appears in both the sign and
+the fill, while zero remains neutral.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("delta-table", "examples")
+```
+
+## Pass rate by qubit {#yield-table}
+
+Compare hypothetical pass rates across qubits. The shared 0–100% domain maps
+to progressively stronger cell fills; explicit percentages keep values
+readable without color.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("yield-table", "examples")
+```
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
 ```

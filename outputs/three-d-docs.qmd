@@ -1,0 +1,85 @@
+---
+title: "3D in documentation"
+subtitle: "Use inspection views with explicit provenance"
+jupyter: python3
+---
+
+Use geometry figures to explain which regions and contacts are present, mesh
+figures to inspect element connectivity, and field figures to explain scalar
+magnitude or vector direction. Keep units, coordinate ranges, solver quantity,
+normalization, and data provenance with the source figure.
+
+SCGSim's Palace viewer reads the Gmsh mesh with its material and boundary
+assignments, including faces used for Surface EPR. Its AEDT viewer inspects
+named objects from a native design. SCGSim also writes named STEP assemblies
+for supported AEDT import routes. HFSS saved fields serve EPR postprocessing.
+The figures below use independently generated illustrative inputs.
+
+References: [SCGSim geometry preview guide](https://github.com/NCUPHY-LTLab/scgsim/blob/develop/docs/guides/preview-the-geometry.qmd),
+[SCGSim STEP exchange](https://github.com/NCUPHY-LTLab/scgsim/blob/develop/src/scgsim/geometry/sgb/output/exchange/step.py),
+[SCGSim saved fields](https://github.com/NCUPHY-LTLab/scgsim/blob/develop/docs/guides/saved-fields.qmd).
+
+Use the chart's native Plotly traces to review prepared geometry, mesh
+connectivity, or exported field arrays.
+
+| Input | Plotly trace | Preserve in the figure |
+|---|---|---|
+| Tessellated part or interface | `Mesh3d` | Part name, material, length unit, and shared coordinate system |
+| Tetrahedral mesh | `Mesh3d`, `Scatter3d` | Node positions, element connectivity, and region tags |
+| Sampled field | `Scatter3d`, `Cone` | Quantity, normalization, coordinates, and whether vectors show direction or magnitude |
+| Assembly | One or more `Mesh3d` traces per part | Component identity, pose, and any illustrative explosion offset |
+
+## Geometry and contacts
+
+The CPW illustration labels the center trace, ground planes, airbridge, and
+ports. Replace its synthetic coordinates with the consumer's exported geometry
+and preserve the original length unit.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("chip-geometry", "docs")
+```
+
+## Mesh connectivity
+
+The coarse tetrahedral specimen exposes element edges and nodes for visual
+inspection. Real mesh plots should state the mesh source and any quality metric
+used for coloring.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("tetrahedral-mesh", "docs")
+```
+
+## Field quantity
+
+The normalized pad field makes scalar magnitude and vector direction distinct.
+For a solver result, state whether the scalar is magnitude, a component, or a
+derived quantity, and report its physical units or normalization.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("electric-field", "docs")
+```
+
+## Assembly context
+
+An exploded view helps readers relate a chip to its carrier and enclosure. Use
+CAD-derived geometry when the actual dimensions and interfaces matter.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("packaging-assembly", "docs")
+```
+
+[Color roles](three-d-colors.qmd) · [Slides](three-d-slides.qmd#/chip-geometry)
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
+```

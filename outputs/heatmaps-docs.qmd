@@ -1,0 +1,48 @@
+---
+title: "Heatmaps in documentation"
+jupyter: python3
+---
+
+Choose a sequential scale for nonnegative values such as population and a
+diverging scale when zero separates two meaningful directions. Embla owns the
+plot surface and color ramp; the documentation theme supplies the surrounding
+figure paper. Hover a cell to inspect its coordinates and value.
+
+## Rabi population
+
+The population is bounded from 0 to 1 and uses the sequential Embla ramp.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("rabi-population", "docs")
+```
+
+## Signed expectation value
+
+$\langle Z\rangle$ is centered on zero and ranges from −1 to +1. The diverging
+ramp makes its sign visible.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("signed-chevrons", "docs")
+```
+
+## Analytical field
+
+$\sin(x)\cos(y)$ demonstrates the same diverging ramp on a continuous field.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("analytical-field", "docs")
+```
+
+[Color scales](heatmaps-colors.qmd) · [Slides](heatmaps-slides.qmd#/rabi-population)
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
+```

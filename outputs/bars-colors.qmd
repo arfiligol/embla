@@ -3,9 +3,11 @@ title: "Bar and marker colors"
 jupyter: python3
 ---
 
-Use a fill and a darker or lighter outline to define each bar. Use a solid
-square for a model value and an outlined diamond for a reference limit.
-Switch Light and Dark to compare their visibility over the bars.
+Bars use coordinated fill and outline colors; marker shape distinguishes
+overlaid model and reference values. The categorical examples keep color tied
+to the same series or state, while the change example reserves teal and rose
+for positive and negative values. Switch Light and Dark to compare contrast.
+These examples use synthetic values, not device measurements.
 
 ## Mixed marks
 
@@ -19,13 +21,49 @@ show_chart("coherence", "colors")
 
 ## Grouped bars
 
-Repeat the same fill, outline, and pattern within each series. The solid,
-diagonal, and dotted fills give overlapping hue families a second cue.
+Keep a series' fill, outline, and pattern consistent across categories. The
+solid, diagonal, and dotted patterns add a second cue when the hues are close.
 
 ```{python}
 #| echo: false
 #| output: asis
 show_chart("grouped", "colors")
+```
+
+## Population composition
+
+The three stack colors keep a fixed meaning—ground, excited, and leakage—across
+all four categories. Pattern reinforces that mapping without changing the
+population values.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("population", "colors")
+```
+
+## Signed change from reference
+
+Teal and rose encode the direction of change; bar position and signed labels
+repeat that information so color is not the only cue. The zero line is the
+reference point.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("change", "colors")
+```
+
+## Paired estimates with uncertainty
+
+Marker shape separates reference from updated estimates, and matching interval
+colors associate each uncertainty range with its estimate. The vertical offset
+keeps overlapping marks visible.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("interval", "colors")
 ```
 
 ## Palette values
@@ -37,7 +75,9 @@ show_color_swatches("bars")
 show_color_recipe("bars")
 ```
 
-Compare the [article](bars-docs.qmd) and the [slides](bars-slides.qmd#/coherence).
+Compare the article's [figure surround](bars-docs.qmd) and the
+[slide treatment](bars-slides.qmd#/coherence); the data and color roles stay
+the same.
 
 ```{=html}
 <script type="module" src="chart-contexts.mjs"></script>

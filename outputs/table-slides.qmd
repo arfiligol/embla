@@ -8,8 +8,9 @@ format:
 
 ## Coherence summary {#coherence-table}
 
-Larger labels, taller rows, and centered numeric columns keep the same four
-records readable at slide size.
+Use the theme picker to compare the header, row bands, and highlighted column.
+The slide palettes follow the selected Askr theme; table-specific status and
+change cues keep their meaning across all four themes.
 
 ```{python}
 #| echo: false
@@ -17,6 +18,39 @@ records readable at slide size.
 from chart_contexts import show_chart
 
 show_chart("coherence-table", "slides")
+```
+
+## Calibration review {#status}
+
+Tint only the status column. Ready, Review, and Hold remain explicit labels
+in every row.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("status", "slides")
+```
+
+## Signed changes {#delta-table}
+
+The final column repeats the signed change shown in Bars and markers. Teal and
+rose emphasize direction, and zero uses a neutral fill.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("delta-table", "slides")
+```
+
+## Pass rate by qubit {#yield-table}
+
+Hypothetical pass-rate fills follow the same percentage domain in every
+theme, while the values remain explicit for comparison.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("yield-table", "slides")
 ```
 
 ## Compare the article

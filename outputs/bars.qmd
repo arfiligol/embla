@@ -8,10 +8,11 @@ jupyter: python3
 See the same examples in [Documentation](bars-docs.qmd) and
 [Slides](bars-slides.qmd#/coherence).
 
-Illustrative mean T1 and T2* values for four example qubits, with synthetic
-cooldown scatter. Squares show a slightly lower illustrative simulation series.
-Diamonds show the 2 T1 coherence limit. These are not device measurements. Screen keeps hover. Print is static. The page mode selects
-the matching figure.
+These examples cover five distinct bar and marker tasks: compare estimates,
+group categories, show parts of a whole, encode signed change, and display
+uncertainty. Values are illustrative and are not device measurements. Screen
+figures keep hover; print figures are static. The page appearance selects the
+matching Light or Dark figure.
 
 ## Screen
 
@@ -29,13 +30,55 @@ for_renderings(lambda appearance: show(bars(), reading="screen", appearance=appe
 for_renderings(lambda appearance: show(bars(), reading="print", appearance=appearance))
 ```
 
-## Grouped bars
+## Grouped comparison
 
-Illustrative values use the current Embla color sequence.
+Compare several series across shared categories. Fill, outline, and pattern
+work together so the series remain distinguishable when hues are similar.
 
 ```{python}
 #| echo: false
 #| renderings: [light, dark]
 from gallery import show as show_candidate
 for_renderings(lambda mode: show_candidate("bars", mode))
+```
+
+## Population composition {#population}
+
+Each bar is a normalized population split into ground, excited, and leakage
+fractions. A stable color and pattern identify each state across categories.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("population", "examples")
+```
+
+## Signed change from reference {#change}
+
+Horizontal position and signed labels show direction relative to the zero line;
+teal marks gains and rose marks losses. The numbers compare illustrative
+before-and-after values.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("change", "examples")
+```
+
+## Paired estimates with uncertainty {#interval}
+
+Compare reference and updated estimates with horizontal ±1σ intervals.
+Marker shape distinguishes the two estimates, while a small vertical offset
+keeps overlapping intervals visible. The uncertainty is illustrative.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("interval", "examples")
+```
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
 ```

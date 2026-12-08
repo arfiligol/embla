@@ -1,0 +1,53 @@
+---
+title: "Heatmaps in Askr Slides"
+jupyter: python3
+format:
+  askr-revealjs:
+    footer: "Embla · Heatmaps"
+---
+
+## Rabi population {#rabi-population}
+
+Nonnegative population uses Embla's sequential scale from 0 to 1.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("rabi-population", "slides")
+```
+
+## Signed chevrons {#signed-chevrons}
+
+$\langle Z\rangle$ uses a diverging scale centered on zero.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("signed-chevrons", "slides")
+```
+
+## Analytical field {#analytical-field}
+
+$\sin(x)\cos(y)$ uses the same diverging scale for a continuous field.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("analytical-field", "slides")
+```
+
+## Compare the article
+
+[Documentation](heatmaps-docs.qmd) · [Colors](heatmaps-colors.qmd)
+
+```{=html}
+<style>
+  .reveal [data-embla-chart="slides"] {
+    border-radius: 16px;
+    overflow: clip;
+  }
+</style>
+<script type="module" src="chart-contexts.mjs"></script>
+```

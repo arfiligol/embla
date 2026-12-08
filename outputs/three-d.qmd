@@ -1,12 +1,70 @@
 ---
 title: "3D"
-subtitle: "Axes, geometry, and animation"
+subtitle: "Geometry, meshing, fields, packaging, and animation"
 jupyter: python3
 page-layout: full
 toc: false
 ---
 
-The same Bloch sphere animation appears with and without coordinate axes.
+These figures demonstrate how Plotly can inspect 3D geometry, a coarse mesh,
+field samples, and a package assembly. They are deliberately small synthetic
+illustrations, not SCQ or SCGSim device data, solver outputs, or CAD models.
+Plotly is used here to inspect exported or prepared geometry; it does not replace
+SolidWorks-style CAD authoring or a mesh/field solver. The cases are motivated
+by public workflows for CPW geometry, electrostatic and eigenmode analysis, and
+field visualization.
+
+Compare a figure in [Colors](three-d-colors.qmd),
+[Documentation](three-d-docs.qmd), and [Slides](three-d-slides.qmd#/chip-geometry).
+
+## CPW geometry
+
+A simplified coplanar waveguide shows the substrate, center trace, ground
+planes, an airbridge, and two port markers. The proportions are schematic.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("chip-geometry", "examples")
+```
+
+## Tetrahedral mesh
+
+Six tetrahedra divide a normalized rectangular volume. This illustrates how
+element edges and nodes can be inspected; it is not a production finite-element
+mesh or a convergence-quality visualization.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("tetrahedral-mesh", "examples")
+```
+
+## Electric field
+
+A smooth analytic scalar field around a pad is paired with sparse direction
+arrows. Both are normalized and illustrative; no Palace field solution is
+loaded.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("electric-field", "examples")
+```
+
+## Package assembly
+
+The exploded inspection view separates a generic carrier, chip, bump contacts,
+enclosure walls, and lid. It demonstrates layer visibility and assembly context,
+not CAD construction or a manufactured package.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("packaging-assembly", "examples")
+```
 
 ```{python}
 #| include: false
@@ -15,7 +73,7 @@ from design import CONFIG
 from review import display_figure, for_renderings
 ```
 
-## Bloch sphere animation
+## Bloch sphere animation {#bloch-sphere-animation}
 
 Play a complete ideal rotation about x, or drag the slider to select its angle.
 Drag the sphere to rotate the view. The trajectory is computed from
@@ -37,3 +95,7 @@ for_renderings(lambda mode: display_figure(bloch(dark=mode == "dark", axes=False
 for_renderings(lambda mode: display_figure(bloch(dark=mode == "dark", axes=True), config=CONFIG))
 ```
 :::
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
+```

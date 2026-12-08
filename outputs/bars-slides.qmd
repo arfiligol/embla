@@ -8,7 +8,8 @@ format:
 
 ## Coherence by qubit {#coherence}
 
-Bars show illustrative lifetimes. Squares show the model and diamonds the limit.
+Illustrative T₁ and T₂* lifetimes across four qubits. Squares mark the model;
+outlined diamonds mark the 2 T₁ reference limit.
 
 ```{python}
 #| echo: false
@@ -20,12 +21,46 @@ show_chart("coherence", "slides")
 
 ## Grouped comparison {#grouped-comparison}
 
-Color, outline, and pattern identify the series.
+Compare three series across shared categories. Color, outline, and pattern
+identify each series.
 
 ```{python}
 #| echo: false
 #| output: asis
 show_chart("grouped", "slides")
+```
+
+## Population composition {#population}
+
+Each stack totals 100%. Ground, excited, and leakage populations keep a stable
+color and pattern mapping across categories.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("population", "slides")
+```
+
+## Signed change from reference {#change}
+
+Bars extend from zero in the direction of change. Signed labels and teal/rose
+colors distinguish gains from losses.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("change", "slides")
+```
+
+## Paired estimates with uncertainty {#interval}
+
+Reference and updated estimates use different marker shapes and colors, with
+horizontal ±1σ intervals. A small vertical offset separates overlapping marks.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("interval", "slides")
 ```
 
 ## Compare the article

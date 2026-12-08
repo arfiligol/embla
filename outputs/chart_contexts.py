@@ -4,9 +4,11 @@ import inspect
 from html import escape
 from pprint import pformat
 
-from design import CHROME, FONT, apply_layout
-from gallery import bars as grouped_bars
-from review import bars, table
+import plotly.graph_objects as go
+
+from design import CHROME, FONT, SCALES, apply_layout
+from gallery import bars as grouped_bars, heatmap as analytical_field
+from review import bars, heatmaps, table
 
 
 BAR_COLORS = {
@@ -33,6 +35,22 @@ TABLE_COLORS = {
         "focus": "#263F3D", "rule": "#414B58", "text": "#EDF2F6",
     },
 }
+SEMANTIC_COLORS = {
+    "light": {
+        "increase": "#078479", "decrease": "#C34F6B", "interval": "#7541A1",
+        "review": "#FFDE9B", "hold": "#F6CDDA", "ready": "#BCE9D9",
+        "increase_cell": "#D4F1E8", "decrease_cell": "#F8DAE4",
+    },
+    "dark": {
+        "increase": "#52D5B5", "decrease": "#F788AB", "interval": "#CE9CFF",
+        "review": "#664B19", "hold": "#683247", "ready": "#145743",
+        "increase_cell": "#1E5046", "decrease_cell": "#5B3044",
+    },
+}
+
+CHANNELS = ("Q1", "Q2", "Q3", "Q4", "Q5")
+REFERENCE_US = (22.4, 27.1, 18.6, 33.8, 24.0)
+UPDATED_US = (26.2, 25.0, 18.6, 39.2, 22.8)
 
 
 def bar_example(example, appearance, *, slides=False):
@@ -91,17 +109,177 @@ def table_example(appearance, *, slides=False):
     return apply_layout(figure, appearance, kind="table")
 
 
+def population_example(appearance, *, slides=False):
+    """Show the parts of a normalized population without tinting the plot."""
+    states = (
+        ("Ground", (68, 52, 43, 31), "", "#4086CC", "#254A73"),
+        ("Excited", (28, 39, 45, 51), "/", "#A674DC", "#49336A"),
+        ("Leakage", (4, 9, 12, 18), ".", "#F0AD54", "#6A3C12"),
+    )
+    figure = go.Figure()
+    for name, values, pattern, fill, ink in states:
+        figure.add_bar(
+            name=name, x=["A", "B", "C", "D"], y=values,
+            marker=dict(color=fill, line=dict(color=ink, width=1),
+                        pattern=dict(shape=pattern, fgcolor=ink, solidity=0.2)),
+            hovertemplate="%{y:.0f}%<extra>%{fullData.name}</extra>",
+        )
+    figure.update_layout(height=440 if slides else 382, barmode="stack")
+    figure.update_yaxes(title_text="Population", range=[0, 100], ticksuffix="%")
+    return apply_layout(figure, appearance)
+
+
+def change_example(appearance, *, slides=False):
+    """Keep sign visible in position and labels as well as color."""
+    colors = SEMANTIC_COLORS[appearance]
+    changes = [round(updated - reference, 1) for reference, updated in zip(REFERENCE_US, UPDATED_US)]
+    figure = go.Figure(go.Bar(
+        x=changes, y=CHANNELS, orientation="h",
+        marker_color=[colors["increase"] if value >= 0 else colors["decrease"] for value in changes],
+        text=[_signed(value) for value in changes], textposition="outside",
+        textfont=dict(color=CHROME[appearance]["text"], size=16),
+        hovertemplate="%{y}: %{x:+.1f} µs<extra></extra>",
+    ))
+    figure.update_layout(height=430 if slides else 350)
+    figure.update_xaxes(title_text="Change in T₁ (µs)", range=[-3.9, 7.4])
+    figure.update_yaxes(autorange="reversed")
+    figure = apply_layout(figure, appearance)
+    figure.update_xaxes(zeroline=True, zerolinewidth=2, zerolinecolor=CHROME[appearance]["muted"])
+    return figure
+
+
+def interval_example(appearance, *, slides=False):
+    """Compare overlapping estimates with a positional and marker cue."""
+    colors = SEMANTIC_COLORS[appearance]
+    locations = list(range(len(CHANNELS)))
+    figure = go.Figure()
+    estimates = (
+        ("Reference", REFERENCE_US, [2.1, 2.4, 1.8, 3.2, 2.5], -0.12, "circle", colors["interval"]),
+        ("Updated", UPDATED_US, [2.8, 1.7, 2.1, 2.6, 1.9], 0.12, "diamond", colors["increase"]),
+    )
+    for name, values, deviations, offset, symbol, color in estimates:
+        figure.add_scatter(
+            name=name, x=values, y=[row + offset for row in locations], customdata=CHANNELS,
+            mode="markers", marker=dict(symbol=symbol, size=12, color=color),
+            error_x=dict(type="data", array=deviations, color=color, thickness=2, width=5),
+            hovertemplate="%{customdata}: %{x:.1f} ± %{error_x.array:.1f} µs<extra>%{fullData.name}</extra>",
+        )
+    figure.update_layout(height=440 if slides else 380, hovermode="closest")
+    figure.update_xaxes(title_text="T₁ (µs)", range=[13, 45])
+    figure.update_yaxes(tickvals=locations, ticktext=CHANNELS, range=[4.5, -0.5])
+    return apply_layout(figure, appearance)
+
+
+def status_example(appearance, *, slides=False):
+    """Keep a short textual status in each colored cell."""
+    states = ["Ready", "Review", "Hold", "Ready", "Review"]
+    colors = SEMANTIC_COLORS[appearance]
+    state_fills = [colors[state.lower()] for state in states]
+    return _colored_table(
+        appearance, slides=slides, headers=("Qubit", "Check", "Status"),
+        values=(CHANNELS, ("Readout", "Reset", "Bias", "Readout", "Drift"), states),
+        fills=state_fills, column_widths=(0.8, 1.15, 1.05), numeric=False,
+    )
+
+
+def delta_table_example(appearance, *, slides=False):
+    """Use signed text with diverging fills and a neutral zero."""
+    colors = SEMANTIC_COLORS[appearance]
+    neutral = TABLE_COLORS[appearance]["stripe"]
+    changes = [round(updated - reference, 1) for reference, updated in zip(REFERENCE_US, UPDATED_US)]
+    fills = [colors["increase_cell"] if value > 0 else colors["decrease_cell"] if value < 0 else neutral
+             for value in changes]
+    return _colored_table(
+        appearance, slides=slides, headers=("Qubit", "Before<br>µs", "After<br>µs", "Δ T₁<br>µs"),
+        values=(CHANNELS, [f"{value:.1f}" for value in REFERENCE_US],
+                [f"{value:.1f}" for value in UPDATED_US], [_signed(value) for value in changes]),
+        fills=fills, column_widths=(0.8, 1, 1, 1), numeric=True,
+    )
+
+
+def yield_table_example(appearance, *, slides=False):
+    """Shade normalized pass rates on one 0–100% scale."""
+    rates = (41, 64, 72, 83, 97)
+    return _colored_table(
+        appearance, slides=slides, headers=("Qubit", "Pass<br>count", "Pass<br>rate"),
+        values=(CHANNELS, [f"{rate} / 100" for rate in rates], [f"{rate}%" for rate in rates]),
+        fills=[_yield_fill(appearance, rate) for rate in rates],
+        column_widths=(0.9, 1.2, 1.1), numeric=True,
+    )
+
+
+def _yield_fill(appearance, rate):
+    base, high = (("#F7FAFC", "#8FCBE9") if appearance == "light" else ("#202C38", "#235E7D"))
+    return "#" + "".join(
+        f"{round(int(base[i:i+2], 16) * (1 - rate / 100) + int(high[i:i+2], 16) * rate / 100):02x}"
+        for i in (1, 3, 5)
+    )
+
+
+def _colored_table(appearance, *, slides, headers, values, fills, column_widths, numeric):
+    palette = TABLE_COLORS[appearance]
+    bands = [palette["row" if row % 2 == 0 else "stripe"] for row in range(len(fills))]
+    alignment = ["left"] + ["right" if numeric and not slides else "center"] * (len(headers) - 1)
+    font = dict(family=FONT, color=palette["text"], size=25 if slides else 16)
+    trace = go.Table(
+        columnwidth=column_widths,
+        header=dict(values=[f"<b>{value}</b>" for value in headers], align=alignment,
+                    fill_color=palette["header"], line_color=palette["rule"], font=font,
+                    height=68 if slides else 52),
+        cells=dict(values=[*values[:-1], [f"<b>{value}</b>" for value in values[-1]]],
+                   fill_color=[*[bands] * (len(headers) - 1), fills], align=alignment,
+                   line_color=palette["rule"], font=font, height=60 if slides else 40),
+    )
+    return apply_layout(go.Figure(trace), appearance, kind="table")
+
+
+def _signed(value):
+    return f"{value:+.1f}".replace("-", "−") if value else "0.0"
+
+
+def heatmap_example(example, appearance, *, slides=False):
+    """Apply the shared sequential or zero-centered scale to the same data."""
+    if example == "analytical-field":
+        figure = analytical_field()
+    else:
+        sequential, signed = heatmaps()
+        figure = sequential if example == "rabi-population" else signed
+    trace = figure.data[0]
+    scale = "sequential" if trace.zmid is None else "diverging"
+    trace.update(colorscale=SCALES[appearance][scale], autocolorscale=False,
+                 zmin=0 if scale == "sequential" else -1, zmax=1,
+                 colorbar=dict(title_text={
+                     "rabi-population": "P(|1⟩)", "signed-chevrons": "⟨Z⟩",
+                     "analytical-field": "sin x cos y",
+                 }[example], len=0.92))
+    figure.update_layout(height=446 if slides else 416, title_text=None)
+    return apply_layout(figure, appearance, kind="heatmap")
+
+
 def show_chart(example, context):
     """Embed the two figure appearances for one live Askr chart."""
     def figure(appearance):
-        slides = context == "slides"
         if example == "coherence-table":
-            return table_example(appearance, slides=slides)
-        return bar_example(example, appearance, slides=slides)
+            builder = table_example
+        elif example in ("coherence", "grouped"):
+            return bar_example(example, appearance, slides=context == "slides")
+        elif example in ("rabi-population", "signed-chevrons", "analytical-field"):
+            return heatmap_example(example, appearance, slides=context == "slides")
+        elif example in ("chip-geometry", "tetrahedral-mesh", "electric-field", "packaging-assembly"):
+            from three_d_examples import three_d_example
+
+            return three_d_example(example, appearance, slides=context == "slides")
+        else:
+            builder = {
+                "population": population_example, "change": change_example, "interval": interval_example,
+                "status": status_example, "delta-table": delta_table_example,
+                "yield-table": yield_table_example,
+            }[example]
+        return builder(appearance, slides=context == "slides")
 
     light, dark = (figure(appearance).to_json() for appearance in ("light", "dark"))
     print(
-        f'<div data-embla-chart="{context}" data-embla-managed>'
+        f'<div data-embla-chart="{context}" data-example="{example}" data-embla-managed>'
         f'<script type="application/json" data-appearance="light">{light}</script>'
         f'<script type="application/json" data-appearance="dark">{dark}</script>'
         '</div>'
@@ -130,18 +308,21 @@ def show_color_swatches(example):
     if example == "table":
         columns = {
             "Header": ("header",), "Row": ("row",), "Alternate row": ("stripe",),
-            "Emphasis": ("focus",), "Rule": ("rule",), "Text": ("text",),
+            "Emphasis": ("focus",), "Ready": ("ready",), "Review": ("review",),
+            "Hold": ("hold",), "Increase": ("increase_cell",), "Decrease": ("decrease_cell",),
         }
         palette = TABLE_COLORS
     else:
         columns = {
             "Blue bar": ("fills", 0), "Teal bar": ("fills", 1), "Amber bar": ("fills", 2),
             "Model": ("model",), "Reference": ("reference",),
+            "Increase": ("increase",), "Decrease": ("decrease",), "Interval": ("interval",),
         }
         palette = BAR_COLORS
     cells = "".join(f'<th scope="col">{role}</th>' for role in columns)
     rows = []
     for appearance, colors in palette.items():
+        colors = {**colors, **SEMANTIC_COLORS[appearance]}
         swatches = []
         for key, *index in columns.values():
             color = colors[key][index[0]] if index else colors[key]
@@ -157,3 +338,20 @@ def show_color_swatches(example):
         f'<thead><tr><th scope="col">Appearance</th>{cells}</tr></thead>'
         f'<tbody>{"".join(rows)}</tbody></table></div>'
     )
+
+
+def show_heatmap_scales():
+    """Show the same ordered ramp stops that the figures use."""
+    for appearance, kinds in SCALES.items():
+        for kind, stops in kinds.items():
+            name = f"{appearance.capitalize()} · {kind.capitalize()}"
+            gradient = ", ".join(f"{color} {position * 100:g}%" for position, color in stops)
+            keys = ("0", "1") if kind == "sequential" else ("−1", "0", "+1")
+            labels = " &nbsp; · &nbsp; ".join(keys)
+            print(
+                f'<div role="group" aria-label="{name}">'
+                f'<p><strong>{name}</strong></p>'
+                f'<div aria-hidden="true" style="height:1.25rem;'
+                f'background:linear-gradient(to right,{gradient});border-radius:4px"></div>'
+                f'<p>{labels}</p></div>'
+            )

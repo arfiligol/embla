@@ -9,7 +9,28 @@ const figures = [...document.querySelectorAll("[data-embla-chart]")].map(host =>
   appearances: Object.fromEntries([...host.querySelectorAll("script[data-appearance]")]
     .map(script => [script.dataset.appearance, JSON.parse(script.textContent)])),
 }));
+const hasSlideTable = figures.some(({host, appearances}) =>
+  host.dataset.emblaChart === "slides" && appearances.light.data[0].type === "table");
+const tablePalettes = hasSlideTable
+  ? await fetch(new URL("./table-slide-palettes.json", import.meta.url)).then(response => response.json())
+  : {};
 let drawing = Promise.resolve();
+
+function themeTable(trace, palette, example) {
+  const rows = trace.cells.values[0].length;
+  const bands = Array.from({length: rows}, (_, row) => row % 2 ? palette.stripe : palette.row);
+  const last = trace.cells.values.length - 1;
+  trace.header.fill.color = palette.header;
+  trace.header.line.color = palette.rule;
+  trace.header.font.color = palette.text;
+  trace.cells.line.color = palette.rule;
+  trace.cells.font.color = palette.text;
+  trace.cells.fill.color = trace.cells.values.map((_, column) => {
+    if (column !== last) return bands;
+    // Status, signed changes, and rates keep their own fills in each appearance.
+    return example === "coherence-table" ? Array(rows).fill(palette.focus) : trace.cells.fill.color[column];
+  });
+}
 
 function redraw() {
   drawing = drawing.catch(error => console.error(error)).then(() => {
@@ -27,11 +48,17 @@ function redraw() {
           const paper = style.getPropertyValue(role).trim();
           if (paper) layout.paper_bgcolor = paper;
         }
+        const tableTheme = tablePalettes[root.dataset.askrPalette ?? "spring-glass"]?.[appearance];
+        if (slides && tableTheme && data[0].type === "table") {
+          themeTable(data[0], tableTheme, host.dataset.example);
+        }
         // The Reveal cell wrapper can be wider than the inset figure.
         if (slides) Object.assign(layout, {width: host.clientWidth, autosize: false});
         layout.uirevision = "embla-chart-context";
+        const hasScene = Boolean(layout.scene);
         await Plotly.react(host, data, preserveFigureSize(host, layout), {
-          ...config, displayModeBar: false, staticPlot: new URLSearchParams(location.search).has("print-pdf"),
+          ...config, displayModeBar: hasScene ? "hover" : false,
+          staticPlot: new URLSearchParams(location.search).has("print-pdf"),
         });
         figure.stopObserving ??= observeFigure(Plotly, host);
       }));

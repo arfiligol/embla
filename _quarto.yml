@@ -7,6 +7,7 @@ project:
     - outputs/embla-tokens.json
     - outputs/lines-context.mjs
     - outputs/chart-contexts.mjs
+    - outputs/table-slide-palettes.json
   render:
     - "*.qmd"
     - "outputs/*.qmd"
@@ -63,6 +64,12 @@ website:
           contents:
             - text: "Examples"
               href: outputs/heatmaps.qmd
+            - text: "Colors"
+              href: outputs/heatmaps-colors.qmd
+            - text: "Documentation"
+              href: outputs/heatmaps-docs.qmd
+            - text: "Slides"
+              href: outputs/heatmaps-slides.qmd#/rabi-population
         - section: "Table"
           contents:
             - text: "Examples"
@@ -77,6 +84,12 @@ website:
           contents:
             - text: "Examples"
               href: outputs/three-d.qmd
+            - text: "Colors"
+              href: outputs/three-d-colors.qmd
+            - text: "Documentation"
+              href: outputs/three-d-docs.qmd
+            - text: "Slides"
+              href: outputs/three-d-slides.qmd#/chip-geometry
         - section: "Diagrams"
           contents:
             - text: "Examples"

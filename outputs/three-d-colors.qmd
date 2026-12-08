@@ -1,0 +1,41 @@
+---
+title: "3D colors"
+subtitle: "Material roles and field color scales"
+jupyter: python3
+---
+
+3D color has two jobs: distinguish geometry parts and encode a continuous field.
+Geometry colors are categorical and follow the appearance palette. The field
+view uses a sequential scale for a nonnegative normalized magnitude. These
+choices describe the illustrations, not materials or solver conventions.
+
+## Geometry roles
+
+The same CPW figure uses a small set of related categorical colors for the
+substrate, center trace, grounds, and airbridge.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("chip-geometry", "colors")
+```
+
+## Continuous field
+
+The normalized nonnegative scalar field uses a sequential color scale. The
+vector arrows remain categorical marks so direction is still readable.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("electric-field", "colors")
+```
+
+[Examples](three-d.qmd) · [Documentation](three-d-docs.qmd) ·
+[Slides](three-d-slides.qmd#/chip-geometry)
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
+```

@@ -18,6 +18,7 @@ SEQUENCES = {
     for appearance, sequences in _TOKENS["sequences"].items()
 }
 CHROME = _TOKENS["chrome"]
+SCALES = _TOKENS["scales"]
 FONT = _TOKENS["font"]
 METRICS = _TOKENS["metrics"]
 _SPACING = _TOKENS["spacing"]

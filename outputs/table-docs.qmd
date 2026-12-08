@@ -3,9 +3,10 @@ title: "Tables in documentation"
 jupyter: python3
 ---
 
-The example data compare qubit frequency and coherence. Numeric values align
-to the right. Units appear on a second line so headers stay short in narrow
-articles. The highlighted column is the one the discussion refers to.
+This page demonstrates four table patterns: a metric summary, categorical
+review, signed before-and-after changes, and shaded pass rates. Keep units in
+headers, align values consistently, and preserve explicit labels so the table
+remains useful when color is unavailable.
 
 ## Coherence summary
 
@@ -15,6 +16,40 @@ articles. The highlighted column is the one the discussion refers to.
 from chart_contexts import show_chart
 
 show_chart("coherence-table", "docs")
+```
+
+## Calibration review
+
+Tint only the status column. Ready, Review, and Hold remain explicit labels
+in every row.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("status", "docs")
+```
+
+## Signed changes
+
+The final column repeats the signed change shown in Bars and markers. Teal and
+rose emphasize direction, and zero uses a neutral fill.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("delta-table", "docs")
+```
+
+## Pass rate by qubit
+
+These hypothetical pass rates use a shared 0–100% display domain. Retain the
+percentage in each cell so color supports comparison and exact values remain
+available to every reader.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("yield-table", "docs")
 ```
 
 [Color recipe](table-colors.qmd) · [Slides](table-slides.qmd#/coherence-table)

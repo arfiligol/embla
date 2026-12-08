@@ -1,0 +1,68 @@
+---
+title: "3D figures in Askr Slides"
+subtitle: "Compact geometry and field illustrations"
+jupyter: python3
+format:
+  askr-revealjs:
+    footer: "Embla · 3D"
+---
+
+These slides use compact, synthetic inspection figures. They are not device
+models, solver results, or CAD exports.
+
+## CPW geometry {#chip-geometry}
+
+Substrate, center trace, ground planes, airbridge, and ports.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("chip-geometry", "slides")
+```
+
+## Tetrahedral mesh {#tetrahedral-mesh}
+
+Six tetrahedra show nodes and element edges in a normalized volume.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("tetrahedral-mesh", "slides")
+```
+
+## Pad field {#electric-field}
+
+Normalized analytic scalar values with sparse direction arrows.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("electric-field", "slides")
+```
+
+## Package assembly {#packaging-assembly}
+
+An exploded enclosure view relates the carrier, chip, contacts, walls, and lid.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("packaging-assembly", "slides")
+```
+
+## Bloch sphere animation
+
+Compare the animated single-qubit rotation [with axes](three-d.qmd#with-axes)
+and [without axes](three-d.qmd#without-axes).
+
+```{=html}
+<style>
+  .reveal [data-embla-chart="slides"] {
+    border-radius: 16px;
+    overflow: clip;
+  }
+</style>
+<script type="module" src="chart-contexts.mjs"></script>
+```
