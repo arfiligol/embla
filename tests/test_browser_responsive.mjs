@@ -8,14 +8,18 @@ test('preserves observer dimensions while keeping refreshed legend sizing', () =
     layout: {
       width: 323,
       height: 410,
+      legend: {orientation: 'h', yref: 'container'},
       margin: {l: 59, r: 28, t: 42, b: 122},
-      meta: {embla_sizing: {height: 360, toolbarTop: 16, itemWidths: [70, 90]}},
+      meta: {embla_sizing: {height: 360, toolbarTop: 16, itemWidths: [70, 90],
+        sideMargins: 87, rowHeight: 24}},
     },
   };
   const layout = {
     height: 360,
+    legend: {orientation: 'h', yref: 'container'},
     margin: {l: 59, r: 28, t: 16, b: 122},
-    meta: {embla_sizing: {height: 360, toolbarTop: 16, itemWidths: [70, 90, 110]}},
+    meta: {embla_sizing: {height: 360, toolbarTop: 16, itemWidths: [70, 90, 110],
+      sideMargins: 87, rowHeight: 24}},
   };
 
   const next = preserveFigureSize(plot, layout);
@@ -46,6 +50,66 @@ test('does not add Embla dimensions to figures without sizing metadata', () => {
 
   const plot = {layout: {width: 323, height: 386, meta: {embla_sizing: {}}}};
   assert.equal(preserveFigureSize(plot, layout), layout);
+});
+
+test('reserves wrapped horizontal legend rows and keeps the measured ink gap', async () => {
+  const originalResizeObserver = globalThis.ResizeObserver;
+  const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
+  let frame;
+  let afterplot;
+  let gap = 10;
+  globalThis.requestAnimationFrame = callback => { frame = callback; return 1; };
+  globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+  try {
+    const toolbar = {
+      style: {removeProperty() {}}, offsetHeight: 27,
+      getClientRects: () => [{}],
+      getBoundingClientRect: () => ({left: 0, top: 0, right: 30, bottom: 27, width: 30, height: 27}),
+    };
+    const text = {
+      getClientRects: () => [{}],
+      getBoundingClientRect: () => ({top: 100 + gap, bottom: 116 + gap}),
+    };
+    const legend = {getClientRects: () => [{}], querySelectorAll: () => [text]};
+    const axisInk = [{getClientRects: () => [{}], getBoundingClientRect: () => ({top: 80, bottom: 100})}];
+    const container = {clientWidth: 300};
+    const plot = {
+      parentElement: container,
+      get offsetHeight() { return plot.layout.height; },
+      getBoundingClientRect: () => ({height: plot.layout.height}),
+      isConnected: true, getClientRects: () => [{}],
+      querySelector: selector => selector === '.legend' ? legend : toolbar,
+      querySelectorAll: selector => selector === '.xtitle, .xtick' ? axisInk : [],
+      on(_event, callback) { afterplot = callback; }, removeListener() {},
+      layout: {width: 300, height: 260, margin: {t: 16, b: 84},
+        legend: {orientation: 'h', yref: 'container'},
+        meta: {embla_sizing: {height: 260, toolbarTop: 16, toolbarBreakpoint: 540,
+          itemWidths: [110, 110, 110], sideMargins: 32, rowHeight: 24,
+          legendGap: 18, marginBottom: 84}}},
+    };
+    const patches = [];
+    const stop = observeFigure({async relayout(target, patch) {
+      patches.push(patch);
+      Object.assign(target.layout, patch);
+      if (patch['margin.t'] !== undefined) target.layout.margin.t = patch['margin.t'];
+      if (patch['margin.b'] !== undefined) target.layout.margin.b = patch['margin.b'];
+      gap = 18;
+      afterplot();
+    }}, plot, container);
+    try {
+      await frame();
+      await frame();
+      assert.equal(plot.layout.height, 311);
+      assert.equal(plot.layout.margin.t, 43);
+      assert.equal(plot.layout.margin.b, 92);
+      assert.equal(patches.length, 1, 'the observer settles after one corrected relayout');
+    } finally {
+      stop();
+    }
+  } finally {
+    globalThis.ResizeObserver = originalResizeObserver;
+    globalThis.requestAnimationFrame = originalRequestAnimationFrame;
+  }
 });
 
 test('reserves the same toolbar strip at each CSS scale', async () => {

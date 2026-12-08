@@ -1,4 +1,3 @@
-// Consume sizing carried by the figure so rendered and live charts behave alike.
 export function observeFigure(Plotly, plot, container = plot.parentElement) {
   const heightElement = pixelHeightElement(plot);
   let fixedWidth;
@@ -39,6 +38,10 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
       if (responsive) {
         const profile = width < responsive.breakpoint ? responsive.narrow : responsive.wide;
         for (const [key, value] of Object.entries(profile)) {
+          if (key === "margin.b" && profile["legend.orientation"] === "h" &&
+              plot.layout.legend?.orientation === "h" && plot.layout.legend?.yref === "container") {
+            continue;
+          }
           const [section, field] = key.split(".");
           if (plot.layout[section]?.[field] !== value) patch[key] = value;
         }
@@ -62,11 +65,20 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
           toolbarOverlapsContent(plot, toolbar, previousToolbarRow);
         const stripHeight = configureToolbar(toolbar, reserve, width, left);
         const marginTop = sizing.toolbarTop + stripHeight;
-        const height = sizing.height + stripHeight + legendOverflow(sizing, figureWidth) +
+        const overflow = horizontalLegendOverflow(plot.layout, sizing, figureWidth);
+        const height = sizing.height + stripHeight + overflow +
           tableHeaderOverflow(plot);
         if (plot.layout.height !== height) patch.height = height;
         if (plot.layout.width !== figureWidth) patch.width = figureWidth;
         if (plot.layout.margin?.t !== marginTop) patch["margin.t"] = marginTop;
+        const horizontalLegend = plot.layout.legend?.orientation === "h" &&
+          plot.layout.legend?.yref === "container" && sizing.itemWidths?.length;
+        if (horizontalLegend) {
+          const gapCorrection = legendGapCorrection(plot, sizing);
+          if (gapCorrection !== 0) {
+            patch["margin.b"] = (plot.layout.margin?.b ?? 0) + gapCorrection;
+          }
+        }
       }
 
       if (Object.keys(patch).length) {
@@ -158,12 +170,29 @@ export function preserveFigureSize(plot, layout) {
   const previous = drawn?.meta?.embla_sizing;
   const incoming = layout.meta?.embla_sizing;
   if (!previous || !incoming) return layout;
-
   const next = {...layout};
   if (layout.autosize !== false && Number.isFinite(drawn.width)) next.width = drawn.width;
-  if (Number.isFinite(drawn.height)) next.height = incoming.height + drawn.height - previous.height;
+  if (Number.isFinite(drawn.height)) {
+    const toolbarHeight = Number.isFinite(drawn.margin?.t)
+      ? Math.max(0, drawn.margin.t - previous.toolbarTop) : 0;
+    const width = drawn.width ?? incoming.width ?? 0;
+    const hasBottomLegend = layout.legend?.orientation === "h" &&
+      layout.legend?.yref === "container" && incoming.itemWidths?.length;
+    if (hasBottomLegend) {
+      const overflow = horizontalLegendOverflow(layout, incoming, width);
+      next.height = incoming.height + toolbarHeight + overflow;
+    } else {
+      // Keep prior observer-added geometry for legacy, 3D, diagram and table figures.
+      next.height = incoming.height + drawn.height - previous.height;
+    }
+    if (hasBottomLegend &&
+        Number.isFinite(drawn.margin?.b)) {
+      next.margin = {...layout.margin, b: drawn.margin.b};
+    }
+  }
   if (Number.isFinite(drawn.margin?.t)) {
-    next.margin = {...layout.margin, t: incoming.toolbarTop + drawn.margin.t - previous.toolbarTop};
+    next.margin = {...(next.margin ?? layout.margin),
+      t: incoming.toolbarTop + drawn.margin.t - previous.toolbarTop};
   }
   return next;
 }
@@ -188,6 +217,7 @@ function configureToolbar(toolbar, reserve, width, left = false) {
 }
 
 function legendOverflow(sizing, width) {
+  if (!Array.isArray(sizing.itemWidths) || !sizing.itemWidths.length) return 0;
   const available = width - sizing.sideMargins;
   let rows = 0;
   let occupied = 0;
@@ -199,4 +229,25 @@ function legendOverflow(sizing, width) {
     occupied += item;
   }
   return Math.max(0, rows - 1) * sizing.rowHeight;
+}
+
+function horizontalLegendOverflow(layout, sizing, width) {
+  return layout.legend?.orientation === "h" ? legendOverflow(sizing, width) : 0;
+}
+
+function legendGapCorrection(plot, sizing) {
+  const legend = plot.querySelector?.(".legend");
+  if (!legend?.getClientRects?.().length) return 0;
+  const legendTexts = [...(legend.querySelectorAll?.(".legendtext") ?? [])]
+    .filter(element => element.getClientRects().length);
+  if (!legendTexts.length) return 0;
+  const legendTop = Math.min(...legendTexts.map(element => element.getBoundingClientRect().top));
+  const axisInk = [...(plot.querySelectorAll?.(".xtitle, .xtick") ?? [])]
+    .filter(element => element.getClientRects().length);
+  if (!axisInk.length) return 0;
+  const axisBottom = Math.max(...axisInk.map(element => element.getBoundingClientRect().bottom));
+  const scale = figureScale(plot);
+  const gap = (legendTop - axisBottom) / scale;
+  const correction = sizing.legendGap - gap;
+  return Math.abs(correction) >= 1.5 ? Math.round(correction * 10) / 10 : 0;
 }

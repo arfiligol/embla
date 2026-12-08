@@ -108,6 +108,25 @@ class BrowserLayoutParity(unittest.TestCase):
                         self.assertEqual(template_axis["title"]["font"]["color"], expected["text"])
         self.assertEqual(actual["restoredColorways"], [["black", "white"], None, ["green", "cyan"]])
 
+    def test_bottom_legend_anchor_and_pulse_breakpoints(self):
+        figure = go.Figure([
+            go.Scatter(x=[0, 1], y=[1, 2], name="Coupler"),
+            go.Scatter(x=[0, 1], y=[2, 1], name="Qubit"),
+        ])
+        figure.update_xaxes(title="Time (ns)")
+        design.apply_layout(figure, kind="pulse")
+        responsive = figure.layout.meta["embla_responsive"]
+
+        self.assertEqual(figure.layout.legend.orientation, "v")
+        self.assertEqual(figure.layout.legend.yref, "container")
+        self.assertEqual(responsive["wide"]["legend.orientation"], "v")
+        self.assertEqual(responsive["wide"]["margin.b"], figure.layout.margin.b)
+        self.assertEqual(responsive["narrow"]["legend.orientation"], "h")
+        self.assertEqual(responsive["narrow"]["legend.yref"], "container")
+        self.assertEqual(responsive["narrow"]["legend.yanchor"], "bottom")
+        self.assertGreater(responsive["narrow"]["margin.b"], responsive["wide"]["margin.b"])
+        self.assertEqual(len(figure.layout.meta["embla_sizing"]["itemWidths"]), 2)
+
         for original, changed, restored in (
             (["black", "white"], None, ("black", "white")),
             (None, None, None),

@@ -215,7 +215,8 @@ function frame(data, layout) {
       l: leftInk + spacing.outer,
       r: rightMargin(data, layout),
       t: layout.title.text ? spacing.outer + metrics.title + titleGap : spacing.outer,
-      b: bottomInk + spacing.outer, autoexpand: true,
+      b: bottomInk + spacing.outer + (names.length
+        ? metrics.legend + spacing.legendRowGap + spacing.legendGap : 0), autoexpand: true,
     }, title: {automargin: false},
   });
   layout.meta ??= {};
@@ -223,6 +224,8 @@ function frame(data, layout) {
     height: layout.height || spacing.defaultHeight,
     itemWidths: names.map(name => spacing.legendSymbolWidth + textPixels(name, metrics.legend)),
     rowHeight: metrics.legend + spacing.legendRowGap,
+    legendGap: spacing.legendGap,
+    marginBottom: layout.margin.b,
     sideMargins: layout.margin.l + layout.margin.r,
     toolbarBreakpoint: spacing.toolbarBreakpoint, toolbarTop: layout.margin.t,
   };
