@@ -97,3 +97,55 @@ test('reserves the same toolbar strip at each CSS scale', async () => {
     globalThis.requestAnimationFrame = originalRequestAnimationFrame;
   }
 });
+
+test('keeps the authored width and grows a Plotly.py pixel-height wrapper', async () => {
+  const originalResizeObserver = globalThis.ResizeObserver;
+  const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
+  let frame;
+  let resize;
+  globalThis.requestAnimationFrame = callback => { frame = callback; return 1; };
+  globalThis.ResizeObserver = class {
+    constructor(callback) { resize = callback; }
+    observe() {}
+    disconnect() {}
+  };
+
+  try {
+    const wrapper = {style: {height: '440px'}};
+    const toolbar = {style: {removeProperty() {}}, offsetHeight: 26};
+    const container = {clientWidth: 323};
+    const plot = {
+      parentElement: wrapper,
+      style: {height: '100%'},
+      isConnected: true,
+      getClientRects: () => [{}],
+      querySelector: () => toolbar,
+      on() {},
+      layout: {width: 800, autosize: false, height: 440, margin: {t: 16},
+        meta: {embla_sizing: {height: 440, toolbarTop: 16,
+          toolbarBreakpoint: 540, itemWidths: [], sideMargins: 32, rowHeight: 24}}},
+    };
+    const Plotly = {async relayout(target, patch) {
+      delete target.layout.autosize;
+      Object.assign(target.layout, patch);
+      target.layout.margin.t = patch['margin.t'];
+    }};
+    const stop = observeFigure(Plotly, plot, container);
+    try {
+      await frame();
+      assert.equal(wrapper.style.height, '466px');
+      resize([]);
+      await frame();
+      assert.equal(plot.layout.width, 800);
+      container.clientWidth = 600;
+      resize([]);
+      await frame();
+      assert.equal(wrapper.style.height, '440px');
+    } finally {
+      stop();
+    }
+  } finally {
+    globalThis.ResizeObserver = originalResizeObserver;
+    globalThis.requestAnimationFrame = originalRequestAnimationFrame;
+  }
+});
