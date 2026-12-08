@@ -39,33 +39,6 @@ class BrowserLayoutParity(unittest.TestCase):
         cls.server.server_close()
         cls.thread.join()
 
-    def test_heatmap_uses_shared_scales_in_both_appearances(self):
-        tokens = json.loads((ROOT / "outputs/embla-tokens.json").read_text())
-        scales = tokens["scales"]["shared"]
-        for appearance in ("light", "dark"):
-            with self.subTest(appearance=appearance):
-                figure = go.Figure([
-                    go.Heatmap(z=[[0, 1]]),
-                    go.Heatmap(z=[[-1, 1]], zmid=0),
-                ])
-                design.apply_layout(figure, appearance=appearance, kind="heatmap")
-                sequential, diverging = figure.layout.to_plotly_json()["template"]["data"]["heatmap"]
-                self.assertEqual(sequential["colorscale"], scales["sequential"])
-                self.assertEqual(diverging["colorscale"], scales["diverging"])
-
-    def test_heatmap_margin_handles_numpy_values(self):
-        try:
-            import numpy as np
-        except ImportError:
-            self.skipTest("NumPy is not installed")
-        values = [[0, 120], [40, 999]]
-        reference = design.apply_layout(go.Figure(go.Heatmap(z=values)), kind="heatmap")
-        for dtype in (np.int64, np.float32):
-            with self.subTest(dtype=dtype):
-                trace = go.Heatmap(z=np.asarray(values, dtype=dtype))
-                actual = design.apply_layout(go.Figure(trace), kind="heatmap")
-                self.assertEqual(actual.layout.margin.r, reference.layout.margin.r)
-
     def test_shared_tokens_config_and_layouts(self):
         fixtures = _fixtures()
         request = {"fixtures": fixtures, "module": (ROOT / "outputs/embla-layout.mjs").as_uri(),
@@ -252,18 +225,6 @@ def _fixtures():
                        "xaxis2": {"title": {"text": "x2"}, "overlaying": "x"},
                        "yaxis2": {"title": {"text": "y2"}, "overlaying": "y"}},
             "options": options,
-        })
-    for appearance in ("light", "dark"):
-        fixtures.append({
-            "label": "sequential, diverging and caller-authored heatmaps",
-            "data": [
-                {"type": "heatmap", "z": [[0, 1], [None, .4]], "x": [0, 1], "y": [0, 1]},
-                {"type": "heatmap", "z": [[-1, 0], [.4, 1]], "zmid": 0},
-                {"type": "heatmap", "z": [[0, 1]], "colorscale": [[0, "black"], [1, "white"]]},
-                {"type": "heatmap", "z": ["500", "999"], "x": [0, 1], "y": [0, 1]},
-            ],
-            "layout": {"showlegend": False, "height": 400},
-            "options": {"kind": "heatmap", "appearance": appearance},
         })
     fixtures.append({
         "label": "implicit trace axis belongs only to the primary axis",

@@ -13,7 +13,7 @@ import random
 
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-from design import SEQUENCES
+from design import SCALES, SEQUENCES
 
 from design import (CHROME, CONFIG, FONT, METRICS, OUTER, STANDOFF,
                     TITLE_LEADING, TITLE_DESCENT, apply_layout, _frame, _text_px)
@@ -900,11 +900,12 @@ def heatmaps() -> list[go.Figure]:
         population.append(row_p)
         bloch.append(row_z)
     figures = []
-    for name, z, zmid in (
-        ("Rabi chevron", population, None),
-        ("⟨Z⟩ chevron", bloch, 0),
+    scales = SCALES["shared"]
+    for name, z, scale, zmid in (
+        ("Rabi chevron", population, scales["sequential"], None),
+        ("⟨Z⟩ chevron", bloch, scales["diverging"], 0),
     ):
-        fig = go.Figure(go.Heatmap(z=z, x=times, y=deltas, zmid=zmid, showscale=True))
+        fig = go.Figure(go.Heatmap(z=z, x=times, y=deltas, colorscale=scale, zmid=zmid, showscale=True))
         fig.update_layout(title_text=name)
         fig.update_xaxes(title_text="t (ns)")
         fig.update_yaxes(title_text="δ/2π (MHz)")

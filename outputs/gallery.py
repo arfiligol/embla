@@ -1,7 +1,7 @@
 """Declared illustrative inputs for comparing presentation, not measurement."""
 import math
 import plotly.graph_objects as go
-from design import apply_layout, CONFIG, SEQUENCES, CHROME
+from design import apply_layout, CONFIG, SEQUENCES, CHROME, SCALES
 from review import display_figure
 
 def dense(appearance="light", focus=2):
@@ -36,7 +36,7 @@ def bars():
 
 def heatmap():
     axis=[i/10 for i in range(31)]
-    fig=go.Figure(go.Heatmap(x=axis,y=axis,z=[[math.sin(x)*math.cos(y) for x in axis] for y in axis],zmid=0,colorbar=dict(title="sin x cos y")))
+    fig=go.Figure(go.Heatmap(x=axis,y=axis,z=[[math.sin(x)*math.cos(y) for x in axis] for y in axis],colorscale=SCALES["shared"]["diverging"],zmid=0,colorbar=dict(title="sin x cos y")))
     fig.update_layout(height=400)
     fig.update_xaxes(title="x")
     fig.update_yaxes(title="y")

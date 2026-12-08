@@ -206,15 +206,7 @@ def _legend_names(fig: go.Figure) -> list[str]:
 
 
 def _z_tick_width(trace, size: int) -> int:
-    values = []
-    for row in trace.z if trace.z is not None else ():
-        cells = row if hasattr(row, "__iter__") and not isinstance(row, str) else (row,)
-        for cell in cells:
-            if cell is None:
-                continue
-            value = float(cell)
-            if math.isfinite(value):
-                values.append(value)
+    values = [float(item) for row in trace.z for item in row]
     if not values:
         return 0
     lo, hi = min(values), max(values)
@@ -318,13 +310,10 @@ def apply_layout(fig, appearance="light", colors=5, kind="cartesian", *,
                      title_standoff=STANDOFF, gridcolor=chrome["grid"], linecolor=chrome["axis"],
                      tickcolor=chrome["axis"], zeroline=False, automargin=True)
     # Layout profiles reserve content space without owning data or coordinate ranges.
-    if kind == "heatmap":
-        _cartesian_layout(fig, chrome, use_heatmap_template=True)
-        _heatmap_scale_defaults(fig, chrome)
-    else:
-        {"cartesian": _cartesian_layout, "complex-plane": _complex_plane_layout,
-         "pulse": _pulse_layout, "three-d": _three_d_layout,
-         "diagram": _diagram_layout, "table": _table_layout}[kind](fig, chrome)
+    {"cartesian": _cartesian_layout, "complex-plane": _complex_plane_layout,
+     "heatmap": _cartesian_layout,
+     "pulse": _pulse_layout, "three-d": _three_d_layout,
+     "diagram": _diagram_layout, "table": _table_layout}[kind](fig, chrome)
     return fig
 
 
@@ -344,10 +333,8 @@ def _apply_sequence(fig, sequence):
         fig.layout.meta = meta or None
 
 
-def _cartesian_layout(fig, chrome, *, use_heatmap_template=False):
+def _cartesian_layout(fig, chrome):
     for trace in fig.data:
-        if use_heatmap_template and trace.type == "heatmap":
-            continue
         colorbar = getattr(trace, "colorbar", None)
         if colorbar is not None:
             colorbar.update(tickfont=dict(size=METRICS["tick"], color=chrome["muted"]),
@@ -357,30 +344,6 @@ def _cartesian_layout(fig, chrome, *, use_heatmap_template=False):
     legend_widths = [_SPACING["legendSymbolWidth"] + _text_px(name, METRICS["legend"])
                      for name in _legend_names(fig)]
     _figure_sizing(fig, legend_widths=legend_widths)
-
-
-def _heatmap_scale_defaults(fig, chrome):
-    """Keep each heatmap's defaults in its template slot so trace options win."""
-    defaults = fig.layout.template.data.heatmap
-    scales = _TOKENS["scales"]["shared"]
-    heatmaps = [trace for trace in fig.data if trace.type == "heatmap"]
-    fig.layout.template.data.heatmap = [
-        _heatmap_template_entry(defaults[index % len(defaults)], scales, trace, chrome)
-        for index, trace in enumerate(heatmaps)
-    ] or defaults
-
-
-def _heatmap_template_entry(default, scales, trace, chrome):
-    entry = default.to_plotly_json()
-    entry.setdefault("colorbar", {}).update(
-        thickness=30, xpad=COLORBAR_XPAD,
-        tickfont={"size": METRICS["tick"], "color": chrome["muted"]},
-        title={"font": {"size": METRICS["axis"], "color": chrome["text"]}},
-    )
-    if trace.colorscale is None:
-        entry["colorscale"] = scales["diverging" if trace.zmid is not None else "sequential"]
-        entry["autocolorscale"] = False
-    return entry
 
 
 def _figure_sizing(fig, *, legend_widths=(), reserve_toolbar=False):

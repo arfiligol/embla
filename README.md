@@ -1,7 +1,10 @@
 # Embla
 
-The visual review gallery is organized by chart type: lines, bars/markers, heatmaps, tables, 3D and diagrams. A unified Colors page contains 5/10/20-color sequences and theme surfaces. Scientific examples include control timelines,
-pulse tracks, Bloch sphere animations, and annotated physical concept diagrams.
+The gallery is organized by chart type: lines, bars and markers, heatmaps,
+tables, 3D, and diagrams. Use the Examples pages for complete figures and the
+Styles or Colors pages for reusable settings. The documentation and slides use
+Askr. Scientific examples include control timelines, pulse tracks, Bloch
+sphere animations, and annotated physical concept diagrams.
 Example geometry and analytic illustrations are explicitly identified; consumers
 retain scientific interpretation and device data.
 
