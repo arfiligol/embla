@@ -50,6 +50,8 @@ def cycling(appearance, size, count, *, title=None, chrome=None, showlegend=True
     fig.update_layout(title=title or f"{size} colors · {count} analytical series",
                       xaxis_title="Illustrative parameter",
                       yaxis_title="Illustrative offset + cosine", showlegend=showlegend)
+    if showlegend:
+        fig.update_layout(height=433)
     return apply_layout(fig, appearance, colors=size, kind="cartesian", chrome=chrome)
 
 

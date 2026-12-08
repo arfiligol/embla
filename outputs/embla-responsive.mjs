@@ -1,3 +1,6 @@
+const legendAdjustments = new WeakMap();
+const autoMarginWithoutBottom = "left+right+top";
+
 // Consume sizing carried by the figure so rendered and live charts behave alike.
 export function observeFigure(Plotly, plot, container = plot.parentElement) {
   const heightElement = pixelHeightElement(plot);
@@ -34,12 +37,19 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
     const sizing = meta?.embla_sizing;
     const patch = {};
 
+    const adjustedAxes = [];
+    let adjustedBottom;
+    const priorLegendAdjustment = legendAdjustments.get(plot);
     busy = true;
     try {
       const profile = responsive && (width < responsive.breakpoint ? responsive.narrow : responsive.wide);
       if (profile) {
         for (const [key, value] of Object.entries(profile)) {
           if (key === "height" && sizing) continue;
+          if (key === "margin.b" && profile["legend.orientation"] === "h" &&
+              plot.layout.legend?.orientation === "h" && plot.layout.legend?.yref === "container") {
+            continue;
+          }
           const existing = key.split(".").reduce((item, part) => item?.[part], plot.layout);
           if (!sameLayoutValue(existing, value)) patch[key] = value;
         }
@@ -64,15 +74,46 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
         const stripHeight = configureToolbar(toolbar, reserve, width, left);
         const marginTop = sizing.toolbarTop + stripHeight;
         const baseHeight = profile?.height ?? sizing.height;
-        const height = baseHeight + stripHeight + legendOverflow(sizing, figureWidth) +
+        const orientation = profile?.["legend.orientation"] ?? plot.layout.legend?.orientation;
+        const overflow = orientation === "h" ? legendOverflow(sizing, figureWidth) : 0;
+        const height = baseHeight + stripHeight + overflow +
           tableHeaderOverflow(plot);
         if (plot.layout.height !== height) patch.height = height;
         if (plot.layout.width !== figureWidth) patch.width = figureWidth;
         if (plot.layout.margin?.t !== marginTop) patch["margin.t"] = marginTop;
+        const horizontalLegend = plot.layout.legend?.orientation === "h" &&
+          plot.layout.legend?.yref === "container" && sizing.itemWidths?.length;
+        const authored = plot.layout.margin?.b ?? 0;
+        // Only refine the recipe's margin or a correction this observer applied.
+        if (horizontalLegend &&
+            (authored === sizing.marginBottom || authored === priorLegendAdjustment?.bottom)) {
+          const {correction: gapCorrection, axes} = legendGapCorrection(plot, sizing);
+          if (gapCorrection !== 0) {
+            const effective = plot._fullLayout?._size?.b ?? authored;
+            const bottom = Math.max(0, effective + gapCorrection);
+            if (gapCorrection < 0 && (effective > authored + 1 || priorLegendAdjustment?.axes.size)) {
+              // Other subplot axes can also reserve bottom space for their labels.
+              for (const axis of axes) {
+                if (plot.layout[axis]?.automargin !== true) continue;
+                patch[`${axis}.automargin`] = autoMarginWithoutBottom;
+                adjustedAxes.push(axis);
+              }
+            }
+            if (Math.abs(bottom - authored) >= 1) {
+              adjustedBottom = bottom;
+              patch["margin.b"] = bottom;
+            }
+          }
+        }
       }
 
       if (Object.keys(patch).length) {
         await Plotly.relayout(plot, patch);
+        if (adjustedAxes.length || adjustedBottom !== undefined) {
+          const axes = new Set([...(priorLegendAdjustment?.axes ?? []), ...adjustedAxes]);
+          legendAdjustments.set(plot, {bottom: plot.layout.margin.b, axes});
+          if (adjustedAxes.length) pending = true;
+        }
       }
       if (heightElement && sizing && heightElement.style.height !== `${plot.layout.height}px`) {
         heightElement.style.height = `${plot.layout.height}px`;
@@ -108,6 +149,7 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
   return () => {
     disposed = true;
     observer.disconnect();
+    legendAdjustments.delete(plot);
     if (frame !== undefined) cancelAnimationFrame(frame);
     plot.removeListener?.("plotly_afterplot", schedule);
     configureToolbar(plot.querySelector(".modebar"), false, 0);
@@ -169,12 +211,42 @@ export function preserveFigureSize(plot, layout) {
   const previous = drawn?.meta?.embla_sizing;
   const incoming = layout.meta?.embla_sizing;
   if (!previous || !incoming) return layout;
-
   const next = {...layout};
   if (layout.autosize !== false && Number.isFinite(drawn.width)) next.width = drawn.width;
-  if (Number.isFinite(drawn.height)) next.height = incoming.height + drawn.height - previous.height;
+  if (Number.isFinite(drawn.height)) {
+    const toolbarHeight = Number.isFinite(drawn.margin?.t)
+      ? Math.max(0, drawn.margin.t - previous.toolbarTop) : 0;
+    const width = next.width ?? plot.clientWidth ?? 0;
+    const hasBottomLegend = layout.legend?.orientation === "h" &&
+      layout.legend?.yref === "container" && incoming.itemWidths?.length;
+    if (hasBottomLegend) {
+      const overflow = horizontalLegendOverflow(layout, incoming, width);
+      next.height = incoming.height + toolbarHeight + overflow;
+    } else {
+      // Keep prior observer-added geometry for legacy, 3D, diagram and table figures.
+      next.height = incoming.height + drawn.height - previous.height;
+    }
+    const adjustment = legendAdjustments.get(plot);
+    if (adjustment && hasBottomLegend && drawn.legend?.orientation === "h" &&
+        drawn.legend?.yref === "container" && previous.itemWidths?.length &&
+        drawn.margin?.b === adjustment.bottom && Number.isFinite(layout.margin?.b) &&
+        layout.margin.b === incoming.marginBottom && incoming.marginBottom === previous.marginBottom) {
+      // A changed base margin needs to be measured again.
+      next.margin = {...layout.margin, b: adjustment.bottom};
+      for (const axis of adjustment.axes) {
+        const current = drawn[axis];
+        const proposed = layout[axis];
+        if (current?.automargin === autoMarginWithoutBottom && proposed?.automargin === true &&
+            current.title?.text === proposed.title?.text && current.side === proposed.side &&
+            current.ticklabelposition === proposed.ticklabelposition) {
+          next[axis] = {...proposed, automargin: autoMarginWithoutBottom};
+        }
+      }
+    }
+  }
   if (Number.isFinite(drawn.margin?.t)) {
-    next.margin = {...layout.margin, t: incoming.toolbarTop + drawn.margin.t - previous.toolbarTop};
+    next.margin = {...(next.margin ?? layout.margin),
+      t: incoming.toolbarTop + drawn.margin.t - previous.toolbarTop};
   }
   return next;
 }
@@ -199,6 +271,7 @@ function configureToolbar(toolbar, reserve, width, left = false) {
 }
 
 function legendOverflow(sizing, width) {
+  if (!Array.isArray(sizing.itemWidths) || !sizing.itemWidths.length) return 0;
   const available = width - sizing.sideMargins;
   let rows = 0;
   let occupied = 0;
@@ -210,4 +283,41 @@ function legendOverflow(sizing, width) {
     occupied += item;
   }
   return Math.max(0, rows - 1) * sizing.rowHeight;
+}
+
+function horizontalLegendOverflow(layout, sizing, width) {
+  return layout.legend?.orientation === "h" ? legendOverflow(sizing, width) : 0;
+}
+
+function legendGapCorrection(plot, sizing) {
+  const legend = plot.querySelector?.(".legend");
+  if (!legend?.getClientRects?.().length) return {correction: 0};
+  const legendTexts = [...(legend.querySelectorAll?.(".legendtext") ?? [])]
+    .filter(element => element.getClientRects().length);
+  if (!legendTexts.length) return {correction: 0};
+  const legendTop = Math.min(...legendTexts.map(element => element.getBoundingClientRect().top));
+  const axisInk = [...(plot.querySelectorAll?.(
+    ".xtitle, .xtick, .infolayer > g[class^='g-x'][class$='title'] > text, " +
+    ".xaxislayer-above > g[class$='tick'], .xaxislayer-below > g[class$='tick']",
+  ) ?? [])].filter(element => element.getClientRects().length);
+  if (!axisInk.length) return {correction: 0};
+  const axes = new Set();
+  let axisBottom = -Infinity;
+  for (const element of axisInk) {
+    axisBottom = Math.max(axisBottom, element.getBoundingClientRect().bottom);
+    const className = element.getAttribute?.("class") ?? "";
+    const axisNumber = className.match(/^x(\d*)(?:title|tick)$/)?.[1] ?? "";
+    axes.add(`xaxis${axisNumber}`);
+  }
+  const plotAreas = plot.querySelectorAll?.(".bglayer rect.bg") ?? [];
+  for (const area of plotAreas) {
+    if (area.getClientRects().length) {
+      axisBottom = Math.max(axisBottom, area.getBoundingClientRect().bottom);
+    }
+  }
+  const scale = figureScale(plot);
+  const gap = (legendTop - axisBottom) / scale;
+  const correction = sizing.legendGap - gap;
+  return {correction: Math.abs(correction) >= 1.5 ? Math.round(correction * 10) / 10 : 0,
+    axes};
 }
