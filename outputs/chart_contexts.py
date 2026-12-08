@@ -27,6 +27,7 @@ BAR_COLORS = {
         "reference": "#E3B9FA",
     },
 }
+BAR_PATTERNS = ("", "/", ".")
 TABLE_COLORS = {
     "light": {
         "header": "#E4EBF3", "row": "#FFFFFF", "stripe": "#F3F5F8",
@@ -50,6 +51,12 @@ SEMANTIC_COLORS = {
     },
 }
 
+POPULATION_COLORS = (
+    ("Ground", "", "#4086CC", "#254A73"),
+    ("Excited", "/", "#A674DC", "#49336A"),
+    ("Leakage", ".", "#F0AD54", "#6A3C12"),
+)
+
 CHANNELS = ("Q1", "Q2", "Q3", "Q4", "Q5")
 REFERENCE_US = (22.4, 27.1, 18.6, 33.8, 24.0)
 UPDATED_US = (26.2, 25.0, 18.6, 39.2, 22.8)
@@ -63,7 +70,7 @@ def bar_example(example, appearance, *, slides=False):
         trace.marker.update(
             color=palette["fills"][index],
             line=dict(color=palette["outlines"][index], width=1.5),
-            pattern=dict(shape=("", "/", ".")[index], fgcolor=palette["outlines"][index],
+            pattern=dict(shape=BAR_PATTERNS[index], fgcolor=palette["outlines"][index],
                          fillmode="overlay", solidity=0.2),
         )
     if example == "coherence":
@@ -112,13 +119,9 @@ def table_example(appearance, *, slides=False):
 
 def population_example(appearance, *, slides=False):
     """Show the parts of a normalized population without tinting the plot."""
-    states = (
-        ("Ground", (68, 52, 43, 31), "", "#4086CC", "#254A73"),
-        ("Excited", (28, 39, 45, 51), "/", "#A674DC", "#49336A"),
-        ("Leakage", (4, 9, 12, 18), ".", "#F0AD54", "#6A3C12"),
-    )
+    population_values = ((68, 52, 43, 31), (28, 39, 45, 51), (4, 9, 12, 18))
     figure = go.Figure()
-    for name, values, pattern, fill, ink in states:
+    for (name, pattern, fill, ink), values in zip(POPULATION_COLORS, population_values):
         figure.add_bar(
             name=name, x=["A", "B", "C", "D"], y=values,
             marker=dict(color=fill, line=dict(color=ink, width=1),
@@ -398,34 +401,80 @@ def show_color_swatches(example):
             "Hold": ("hold",), "Increase": ("increase_cell",), "Decrease": ("decrease_cell",),
         }
         palette = TABLE_COLORS
-    else:
-        columns = {
-            "Blue fill": ("fills", 0), "Blue outline": ("outlines", 0),
-            "Teal fill": ("fills", 1), "Teal outline": ("outlines", 1),
-            "Amber fill": ("fills", 2), "Amber outline": ("outlines", 2),
-            "Model": ("model",), "Reference": ("reference",),
-            "Increase": ("increase",), "Decrease": ("decrease",), "Interval": ("interval",),
-        }
-        palette = BAR_COLORS
-    cells = "".join(f'<th scope="col">{role}</th>' for role in columns)
-    rows = []
-    for appearance, colors in palette.items():
-        colors = {**colors, **SEMANTIC_COLORS[appearance]}
-        swatches = []
-        for key, *index in columns.values():
-            color = colors[key][index[0]] if index else colors[key]
-            swatches.append(
-                f'<td><span aria-hidden="true" style="display:block;height:1rem;'
-                f'width:2.5rem;background:{color};border:1px solid currentColor"></span>'
-                f'<code>{color}</code></td>'
-            )
-        label = appearance.capitalize()
-        rows.append(f'<tr><th scope="row">{label}</th>{"".join(swatches)}</tr>')
-    print(
-        '<div class="table-responsive"><table class="table" aria-label="Color values">'
-        f'<thead><tr><th scope="col">Appearance</th>{cells}</tr></thead>'
-        f'<tbody>{"".join(rows)}</tbody></table></div>'
-    )
+        cells = "".join(f'<th scope="col">{role}</th>' for role in columns)
+        rows = []
+        for appearance, colors in palette.items():
+            colors = {**colors, **SEMANTIC_COLORS[appearance]}
+            swatches = []
+            for key, *index in columns.values():
+                color = colors[key][index[0]] if index else colors[key]
+                swatches.append(
+                    f'<td><span aria-hidden="true" style="display:block;height:1rem;'
+                    f'width:2.5rem;background:{color};border:1px solid currentColor"></span>'
+                    f'<code>{color}</code></td>'
+                )
+            label = appearance.capitalize()
+            rows.append(f'<tr><th scope="row">{label}</th>{"".join(swatches)}</tr>')
+        print(
+            '<div class="table-responsive"><table class="table" aria-label="Color values">'
+            f'<thead><tr><th scope="col">Appearance</th>{cells}</tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div>'
+        )
+        return
+
+    role_groups = [
+        ("Grouped bars", [
+            (f"Series {index + 1}",
+             (BAR_COLORS["light"]["fills"][index], BAR_COLORS["light"]["outlines"][index]),
+             (BAR_COLORS["dark"]["fills"][index], BAR_COLORS["dark"]["outlines"][index]))
+            for index in range(3)
+        ]),
+        ("Stacked populations", [
+            (name,
+             (fill, outline), (fill, outline))
+            for name, _, fill, outline in POPULATION_COLORS
+        ]),
+        ("Signed change", [
+            (name.capitalize(),
+             (SEMANTIC_COLORS["light"][name], None),
+             (SEMANTIC_COLORS["dark"][name], None))
+            for name in ("increase", "decrease")
+        ]),
+        ("Markers and intervals", [
+            ("Model point · square", (BAR_COLORS["light"]["model"], None),
+             (BAR_COLORS["dark"]["model"], None)),
+            ("2 T₁ limit · diamond outline", (None, BAR_COLORS["light"]["reference"]),
+             (None, BAR_COLORS["dark"]["reference"])),
+            ("Reference interval", (SEMANTIC_COLORS["light"]["interval"], None),
+             (SEMANTIC_COLORS["dark"]["interval"], None)),
+            ("Updated interval", (SEMANTIC_COLORS["light"]["increase"], None),
+             (SEMANTIC_COLORS["dark"]["increase"], None)),
+        ]),
+    ]
+
+    def color_cell(pair):
+        fill, outline = pair
+        color = fill or outline
+        style = f'background:{fill or "transparent"};border:2px solid {outline or fill};'
+        swatch = (f'<span aria-hidden="true" style="display:inline-block;width:.7rem;height:.7rem;'
+                  f'vertical-align:middle;{style}"></span> ')
+        if fill is not None and outline is not None:
+            return (swatch + f'Fill <code>{fill}</code><br>'
+                    f'<span aria-hidden="true" style="display:inline-block;width:.7rem;height:.7rem;'
+                    f'vertical-align:middle;background:transparent;border:2px solid {outline};"></span> '
+                    f'Outline <code>{outline}</code>')
+        return swatch + f'<code>{color}</code>'
+
+    for title, group in role_groups:
+        rows = "".join(
+            f'<tr><th scope="row">{name}</th><td>{color_cell(light)}</td><td>{color_cell(dark)}</td></tr>'
+            for name, light, dark in group
+        )
+        print(
+            f'<h3>{title}</h3><table class="table table-sm" aria-label="{title} color roles">'
+            '<thead><tr><th scope="col">Role</th><th scope="col">Light</th>'
+            f'<th scope="col">Dark</th></tr></thead><tbody>{rows}</tbody></table>'
+        )
 
 
 def show_heatmap_scales():

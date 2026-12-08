@@ -1,15 +1,15 @@
 ---
 title: "Bar and marker colors"
+subtitle: "Light and Dark palette reference"
 jupyter: python3
 ---
 
-This page documents color roles and provides the copyable Plotly recipe. The
-Light and Dark rows list the colors used for bars, markers, and semantic
-changes. Use fills for series or categories, then reinforce distinctions with
-outlines, patterns, or marker shapes. Keep teal and rose for increase and
-decrease. The chart examples live on the [Examples page](bars.qmd).
-
 ## Palette swatches
+
+Compare Light and Dark side by side. Grouped bars pair a fill with an outline
+and pattern. Stacked populations keep the same state colors in both modes.
+Use teal and rose for signed changes, and pair point colors with marker shapes
+to distinguish reference and updated estimates.
 
 ```{python}
 #| echo: false
@@ -19,25 +19,32 @@ from chart_contexts import show_color_swatches
 show_color_swatches("bars")
 ```
 
-## Copyable Plotly recipe
+## Apply the palette in Plotly
 
-Use one fill, outline, and pattern for each series. The snippet reads the
-same values as the swatches. Set `appearance` to `"dark"` or adjust the
-palettes before passing the marker settings to Plotly.
+Set `appearance` to match your figure and use the same series order for fills,
+outlines, and patterns. The example uses a neutral Plotly canvas in each
+appearance. In an Embla figure, use the shared layout recipe for the canvas
+and keep these settings on the traces.
 
 ```{python}
 #| echo: false
 #| output: asis
-from chart_contexts import BAR_COLORS
+from chart_contexts import BAR_COLORS, BAR_PATTERNS
 from pprint import pformat
 
+palettes = {
+    appearance: {name: colors[name] for name in ("fills", "outlines")}
+    for appearance, colors in BAR_COLORS.items()
+}
 print("```python\nimport plotly.graph_objects as go\n")
-print("palettes = " + pformat(BAR_COLORS, sort_dicts=False))
+print("palettes = " + pformat(palettes, sort_dicts=False))
+print("patterns = " + repr(BAR_PATTERNS))
 print('''
 appearance = "light"
 palette = palettes[appearance]
 categories = ["Q1", "Q2", "Q3"]
 series = [("A", [3, 5, 4]), ("B", [5, 6, 5]), ("C", [2, 4, 3])]
+
 figure = go.Figure()
 for index, (name, values) in enumerate(series):
     outline = palette["outlines"][index]
@@ -46,13 +53,18 @@ for index, (name, values) in enumerate(series):
         marker=dict(
             color=palette["fills"][index],
             line=dict(color=outline, width=1.5),
-            pattern=dict(shape=("", "/", ".")[index], fgcolor=outline),
+            pattern=dict(shape=patterns[index], fgcolor=outline,
+                         fillmode="overlay", solidity=0.2),
         ),
     )
-figure.update_layout(barmode="group")
+figure.update_layout(
+    barmode="group", template="plotly_dark" if appearance == "dark" else "plotly_white"
+)
 figure.show()
 ```''')
 ```
 
-For complete examples, see [Bars and markers](bars.qmd), the
-[article layout](bars-docs.qmd), or the [slide layout](bars-slides.qmd#/coherence).
+Use [`marker.color`](bars.qmd#change) for signed fills, and set
+`marker.symbol`, `marker.color`, and `error_x.color` together for
+[paired estimates](bars.qmd#interval). See [Examples](bars.qmd) to choose a
+chart form or the [Usage Tutorial](../usage.qmd) for the shared layout.

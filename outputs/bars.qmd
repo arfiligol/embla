@@ -1,57 +1,63 @@
 ---
 title: "Bars and markers"
-subtitle: "Screen and print"
+subtitle: "Choose a chart for your data"
 jupyter: python3
 ---
 
-[Colors](bars-colors.qmd) lists the Light and Dark color roles and gives a
-copyable Plotly recipe. The examples focus on chart forms and use cases. See
-their article presentation in [Documentation](bars-docs.qmd) and
-[Slides](bars-slides.qmd#/coherence).
+Choose a chart form to match the question. [Colors](bars-colors.qmd) lists
+the exact Light and Dark color roles and gives a copyable Plotly recipe.
 
-These examples cover five distinct bar and marker tasks: compare estimates,
-group categories, show parts of a whole, encode signed change, and display
-uncertainty. Values are illustrative and are not device measurements. Screen
-figures keep hover; print figures are static. The page appearance selects the
-matching Light or Dark figure.
+- [Compare estimates with reference markers](#coherence)
+- [Compare grouped categories](#grouped-comparison)
+- [Show composition within a total](#population)
+- [Show signed change from a baseline](#change)
+- [Compare estimates with uncertainty](#interval)
 
-## Screen
+All values are illustrative, not device measurements.
+
+## Coherence and markers {#coherence}
+
+Compare T₁ and T₂* values across four example qubits. Squares identify the
+simulation series; outlined diamonds mark the 2 T₁ limit.
+
+### Screen {#screen}
+
+The interactive figure keeps hover and Plotly's toolbar.
 
 ```{python}
 #| renderings: [light, dark]
-from review import bars, for_renderings, show
+from chart_contexts import bar_example
+from design import CONFIG
+from review import display_figure, for_renderings
 
 def screen_coherence(appearance):
-    figure = bars()
-    figure.update_layout(height=404)
-    return show(figure, reading="screen", appearance=appearance)
+    figure = bar_example("coherence", appearance)
+    figure.update_layout(hovermode="x unified")
+    display_figure(figure, config=CONFIG)
 
 for_renderings(screen_coherence)
 ```
 
-## Print
+## Grouped comparison {#grouped-comparison}
+
+Compare three series across shared categories. Fill, outline, and pattern
+identify each series, including when hues are similar.
 
 ```{python}
 #| renderings: [light, dark]
-for_renderings(lambda appearance: show(bars(), reading="print", appearance=appearance))
-```
+from chart_contexts import bar_example
+from design import CONFIG
+from review import display_figure, for_renderings
 
-## Grouped comparison
-
-Compare several series across shared categories. Fill, outline, and pattern
-work together so the series remain distinguishable when hues are similar.
-
-```{python}
-#| echo: false
-#| renderings: [light, dark]
-from gallery import show as show_candidate
-for_renderings(lambda mode: show_candidate("bars", mode))
+for_renderings(lambda appearance: display_figure(
+    bar_example("grouped", appearance), config=CONFIG
+))
 ```
 
 ## Population composition {#population}
 
-Each bar is a normalized population split into ground, excited, and leakage
-fractions. A stable color and pattern identify each state across categories.
+Each stacked bar totals 100%. Stable color and pattern roles distinguish
+ground, excited, and leakage populations across categories.
 
 ```{python}
 #| echo: false
@@ -63,9 +69,8 @@ show_chart("population", "examples")
 
 ## Signed change from reference {#change}
 
-Horizontal position and signed labels show direction relative to the zero line;
-teal marks gains and rose marks losses. The numbers compare illustrative
-before-and-after values.
+Bars extend from zero in the direction of change. Position, signed labels, and
+teal/rose colors distinguish gains from losses.
 
 ```{python}
 #| echo: false
@@ -76,13 +81,31 @@ show_chart("change", "examples")
 ## Paired estimates with uncertainty {#interval}
 
 Compare reference and updated estimates with horizontal ±1σ intervals.
-Marker shape distinguishes the two estimates, while a small vertical offset
-keeps overlapping intervals visible. The uncertainty is illustrative.
+Marker shapes distinguish the estimates; the small vertical offset separates
+overlapping intervals.
 
 ```{python}
 #| echo: false
 #| output: asis
 show_chart("interval", "examples")
+```
+
+## Print {#print}
+
+This static print version repeats the coherence comparison above. Return to
+the [interactive Screen figure](#screen) to inspect values or use the toolbar.
+
+```{python}
+#| renderings: [light, dark]
+from chart_contexts import bar_example
+from review import display_figure, for_renderings
+
+def print_coherence(appearance):
+    figure = bar_example("coherence", appearance)
+    figure.update_layout(hovermode=False)
+    display_figure(figure, config={"staticPlot": True, "displayModeBar": False})
+
+for_renderings(print_coherence)
 ```
 
 ```{=html}
