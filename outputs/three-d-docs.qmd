@@ -26,14 +26,15 @@ connectivity, or exported field arrays.
 |---|---|---|
 | Tessellated part or interface | `Mesh3d` | Part name, material, length unit, and shared coordinate system |
 | Tetrahedral mesh | `Mesh3d`, `Scatter3d` | Node positions, element connectivity, and region tags |
-| Sampled field | `Scatter3d`, `Cone` | Quantity, normalization, coordinates, and whether vectors show direction or magnitude |
+| Sampled scalar field | `Isosurface`, `Mesh3d`, `Heatmap` | Quantity, normalization, slice coordinates, and shared color limits |
 | Assembly | One or more `Mesh3d` traces per part | Component identity, pose, and any illustrative explosion offset |
 
 ## Geometry and contacts
 
 The CPW illustration labels the center trace, ground planes, airbridge, and
-ports. Replace its synthetic coordinates with the consumer's exported geometry
-and preserve the original length unit.
+ports. Inspect both ground landings and the clearance over the center trace.
+Replace the synthetic coordinates with exported geometry in its original
+length unit.
 
 ```{python}
 #| echo: false
@@ -45,9 +46,10 @@ show_chart("chip-geometry", "docs")
 
 ## Mesh connectivity
 
-The coarse tetrahedral specimen exposes element edges and nodes for visual
-inspection. Real mesh plots should state the mesh source and any quality metric
-used for coloring.
+The graded tetrahedral grid has 324 nodes and 1,200 elements. It draws each
+edge once and uses only exterior triangles for the translucent boundary.
+Real mesh plots should name their source and any quality metric used for
+coloring.
 
 ```{python}
 #| echo: false
@@ -57,9 +59,11 @@ show_chart("tetrahedral-mesh", "docs")
 
 ## Field quantity
 
-The normalized pad field makes scalar magnitude and vector direction distinct.
-For a solver result, state whether the scalar is magnitude, a component, or a
-derived quantity, and report its physical units or normalization.
+The example samples a softened dipole field in three dimensions and divides
+its magnitude by the largest sample. The depth slider selects the same $xy$
+samples for the 3D plane and the heatmap. A shared color axis keeps a given
+value the same color at every depth. For solver data, state the quantity and
+its physical units or normalization.
 
 ```{python}
 #| echo: false

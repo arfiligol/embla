@@ -48,6 +48,19 @@ function redraw() {
         const {data, layout} = structuredClone(appearances[appearance]);
         const context = host.dataset.emblaChart;
         const slides = context === "slides";
+        if (host.dataset.example === "electric-field") {
+          const active = host.layout?.sliders?.[0]?.active;
+          const slider = layout.sliders[0];
+          if (Number.isInteger(active) && slider.steps[active]) {
+            const [updates, indices] = slider.steps[active].args;
+            for (const [key, values] of Object.entries(updates)) {
+              indices.forEach((traceIndex, index) => {
+                if (index < values.length) data[traceIndex][key] = values[index];
+              });
+            }
+            slider.active = active;
+          }
+        }
         if (context !== "colors") {
           const role = slides ? "--askr-slide-surface" : "--askr-chart-paper";
           const paper = style.getPropertyValue(role).trim();

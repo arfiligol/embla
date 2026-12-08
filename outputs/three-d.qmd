@@ -20,7 +20,8 @@ Compare a figure in [Colors](three-d-colors.qmd),
 ## CPW geometry
 
 A simplified coplanar waveguide shows the substrate, center trace, ground
-planes, an airbridge, and two port markers. The proportions are schematic.
+planes, and two port markers. Rotate the view to see both airbridge feet
+land on the ground planes while the span clears the center trace.
 
 ```{python}
 #| echo: false
@@ -32,9 +33,9 @@ show_chart("chip-geometry", "examples")
 
 ## Tetrahedral mesh
 
-Six tetrahedra divide a normalized rectangular volume. This illustrates how
-element edges and nodes can be inspected; it is not a production finite-element
-mesh or a convergence-quality visualization.
+A conforming grid of 1,200 tetrahedra uses 324 nodes, with tighter spacing near
+the center of the volume. Toggle the boundary, element edges, and nodes in
+the legend. Hover over a node to inspect its ID and coordinates.
 
 ```{python}
 #| echo: false
@@ -44,9 +45,9 @@ show_chart("tetrahedral-mesh", "examples")
 
 ## Electric field
 
-A smooth analytic scalar field around a pad is paired with sparse direction
-arrows. Both are normalized and illustrative; no Palace field solution is
-loaded.
+Rotate the 3D isosurfaces to see how the field occupies the volume. Move the
+depth slider to sweep a plane along $z$. Its position in 3D and the $xy$
+heatmap update together and share a 0–1 color scale.
 
 ```{python}
 #| echo: false
@@ -77,11 +78,22 @@ bloch_config = {**CONFIG, "scrollZoom": "gl3d"}
 
 ## Bloch sphere animation {#bloch-sphere-animation}
 
-Play a complete ideal rotation about x, or drag the slider to select its angle.
-Drag the sphere to rotate the view. The trajectory is computed from
-**r = (0, −sin α, cos α)** for **Rₓ(α)|0⟩**.
-This is a single-qubit example; the report's |10⟩ / |01⟩ exchange subspace is a
-different physical interpretation.
+Play the pulse sequence or scrub to a time. The cursor in the pulse timeline
+and the two state arrows move together. Drag to rotate the view and scroll
+over the sphere to zoom.
+
+The qubit starts at $|0\rangle$. An $X_{90}$ pulse rotates the Bloch vector
+toward $-y$. The sequence then alternates free precession about $z$ with
+$Y_{90}$ and $X_{-90}$ pulses. For a pulse about axis $a$, the state operation is
+
+$$
+R_a(\theta)=\exp\!\left(-i\theta\sigma_a/2\right).
+$$
+
+The second arrow applies $T_1=500\,\mathrm{ns}$ and $T_2=300\,\mathrm{ns}$
+during the idle intervals. Both paths use the same ideal pulse rotations and
+$1\,\mathrm{MHz}$ idle detuning. Relaxation pulls $z$ toward $+1$ while
+decoherence reduces the transverse components.
 
 ::: {.panel-tabset}
 ### Without axes
