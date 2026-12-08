@@ -1,3 +1,6 @@
+const legendManagedAxes = new WeakSet();
+const autoMarginWithoutBottom = "left+right+top";
+
 // Consume sizing carried by the figure so rendered and live charts behave alike.
 export function observeFigure(Plotly, plot, container = plot.parentElement) {
   const heightElement = pixelHeightElement(plot);
@@ -86,7 +89,7 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
                 plot.layout.xaxis?.automargin === true) {
               // Native bottom automargin can reserve the same space as the legend.
               // The measured tick and title bounds already account for bottom ink.
-              patch["xaxis.automargin"] = "left+right+top";
+              patch["xaxis.automargin"] = autoMarginWithoutBottom;
             }
             if (Math.abs(bottom - authored) >= 1) patch["margin.b"] = bottom;
           }
@@ -95,6 +98,9 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
 
       if (Object.keys(patch).length) {
         await Plotly.relayout(plot, patch);
+        if (patch["xaxis.automargin"] === autoMarginWithoutBottom) {
+          legendManagedAxes.add(plot);
+        }
       }
       if (heightElement && sizing && heightElement.style.height !== `${plot.layout.height}px`) {
         heightElement.style.height = `${plot.layout.height}px`;
@@ -128,6 +134,7 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
   return () => {
     disposed = true;
     observer.disconnect();
+    legendManagedAxes.delete(plot);
     if (frame !== undefined) cancelAnimationFrame(frame);
     plot.removeListener?.("plotly_afterplot", schedule);
     configureToolbar(plot.querySelector(".modebar"), false, 0);
@@ -207,6 +214,11 @@ export function preserveFigureSize(plot, layout) {
     if (hasBottomLegend &&
         Number.isFinite(drawn.margin?.b)) {
       next.margin = {...layout.margin, b: drawn.margin.b};
+      if (legendManagedAxes.has(plot) &&
+          drawn.xaxis?.automargin === autoMarginWithoutBottom && layout.xaxis?.automargin === true &&
+          drawn.xaxis.title?.text === layout.xaxis.title?.text) {
+        next.xaxis = {...layout.xaxis, automargin: autoMarginWithoutBottom};
+      }
     }
   }
   if (Number.isFinite(drawn.margin?.t)) {

@@ -451,6 +451,14 @@ test('uses tick bounds when native automargin keeps the bottom legend too far aw
       await frame();
       await frame();
       assert.deepEqual(patches, [{'margin.b': 67, 'xaxis.automargin': 'left+right+top'}]);
+
+      const updated = {...layout, xaxis: {automargin: true}};
+      assert.equal(preserveFigureSize(plot, updated).xaxis.automargin, 'left+right+top');
+      assert.equal(updated.xaxis.automargin, true);
+      const titled = {...updated, xaxis: {automargin: true, title: {text: 'Time'}}};
+      assert.deepEqual(preserveFigureSize(plot, titled).xaxis, titled.xaxis);
+      const manual = {...updated, xaxis: {automargin: false}};
+      assert.equal(preserveFigureSize(plot, manual).xaxis.automargin, false);
     } finally {
       stop();
     }
