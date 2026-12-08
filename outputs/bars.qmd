@@ -4,8 +4,9 @@ subtitle: "Screen and print"
 jupyter: python3
 ---
 
-[Colors](bars-colors.qmd) compares fills, outlines, and marker shapes.
-See the same examples in [Documentation](bars-docs.qmd) and
+[Colors](bars-colors.qmd) lists the Light and Dark color roles and gives a
+copyable Plotly recipe. The examples focus on chart forms and use cases. See
+their article presentation in [Documentation](bars-docs.qmd) and
 [Slides](bars-slides.qmd#/coherence).
 
 These examples cover five distinct bar and marker tasks: compare estimates,

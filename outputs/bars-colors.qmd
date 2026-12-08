@@ -3,81 +3,35 @@ title: "Bar and marker colors"
 jupyter: python3
 ---
 
-Bars use coordinated fill and outline colors; marker shape distinguishes
-overlaid model and reference values. The categorical examples keep color tied
-to the same series or state, while the change example reserves teal and rose
-for positive and negative values. Switch Light and Dark to compare contrast.
-These examples use synthetic values, not device measurements.
+This page documents color roles and provides the copyable Plotly recipe. The
+Light and Dark rows list the colors used for bars, markers, and semantic
+changes. Use fills for series or categories, then reinforce distinctions with
+outlines, patterns, or marker shapes. Keep teal and rose for increase and
+decrease. The chart examples live on the [Examples page](bars.qmd).
 
-## Mixed marks
-
-```{python}
-#| echo: false
-#| output: asis
-from chart_contexts import show_chart, show_color_recipe, show_color_swatches
-
-show_chart("coherence", "colors")
-```
-
-## Grouped bars
-
-Keep a series' fill, outline, and pattern consistent across categories. The
-solid, diagonal, and dotted patterns add a second cue when the hues are close.
+## Palette swatches
 
 ```{python}
 #| echo: false
 #| output: asis
-show_chart("grouped", "colors")
-```
+from chart_contexts import show_color_recipe, show_color_swatches
 
-## Population composition
-
-The three stack colors keep a fixed meaning—ground, excited, and leakage—across
-all four categories. Pattern reinforces that mapping without changing the
-population values.
-
-```{python}
-#| echo: false
-#| output: asis
-show_chart("population", "colors")
-```
-
-## Signed change from reference
-
-Teal and rose encode the direction of change; bar position and signed labels
-repeat that information so color is not the only cue. The zero line is the
-reference point.
-
-```{python}
-#| echo: false
-#| output: asis
-show_chart("change", "colors")
-```
-
-## Paired estimates with uncertainty
-
-Marker shape separates reference from updated estimates, and matching interval
-colors associate each uncertainty range with its estimate. The vertical offset
-keeps overlapping marks visible.
-
-```{python}
-#| echo: false
-#| output: asis
-show_chart("interval", "colors")
-```
-
-## Palette values
-
-```{python}
-#| echo: false
-#| output: asis
 show_color_swatches("bars")
+```
+
+## Copyable Plotly recipe
+
+Expand the recipe to inspect and copy the palette values and the Plotly code
+that applies them to the example series.
+
+```{python}
+#| echo: false
+#| output: asis
 show_color_recipe("bars")
 ```
 
-Compare the article's [figure surround](bars-docs.qmd) and the
-[slide treatment](bars-slides.qmd#/coherence); the data and color roles stay
-the same.
+For complete examples, see [Bars and markers](bars.qmd), the
+[article layout](bars-docs.qmd), or the [slide layout](bars-slides.qmd#/coherence).
 
 ```{=html}
 <script type="module" src="chart-contexts.mjs"></script>
