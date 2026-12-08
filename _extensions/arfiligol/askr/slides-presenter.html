@@ -23,7 +23,8 @@
     try { return JSON.parse(value); } catch { return null; }
   };
   const sourceStyleLinks = () => Array.from(document.querySelectorAll('link[rel~="stylesheet"][href]'))
-    .filter((link) => link.href.includes("/dist/theme/") || /\/assets\/slides\.css(?:[?#]|$)/i.test(link.href));
+    .filter((link) => link.href.includes("/dist/theme/") || /\/assets\/slides\.css(?:[?#]|$)/i.test(link.href) ||
+      (root.hasAttribute("data-askr-slides-standalone") && link.hasAttribute("data-askr-slides-theme")));
   const notesScript = Array.from(document.scripts).find((script) => /\/plugin\/notes\/notes(?:\.esm)?\.js(?:[?#]|$)/.test(script.src));
   const speakerPage = notesScript && new URL("speaker-view.html", notesScript.src);
   const isSpeakerPage = (popup) => popup.location.pathname.endsWith("/plugin/notes/speaker-view.html");
@@ -37,6 +38,65 @@
   };
 
   const presenterMemoSessions = new WeakMap();
+  const memoSessionKey = (legacyDeckPath) => {
+    if (root.hasAttribute("data-askr-slides-standalone")) {
+      const deckId = root.dataset.askrSlidesDeckId;
+      return JSON.stringify(deckId ? ["portable", deckId] : ["portable-path", legacyDeckPath]);
+    }
+
+    const normalizePath = (path) => path.replace(/\/index\.html$/, "/");
+    const path = normalizePath(location.pathname);
+    const paths = [path];
+    const alternateLanguage = /^zh(?:-|$)/i.test(root.lang) ? "en" : "zh-TW";
+    const alternates = document.querySelectorAll(`link[rel~="alternate"][hreflang="${alternateLanguage}" i][href]`);
+    if (/^https?:$/.test(location.protocol) && alternates.length === 1) {
+      try {
+        const alternate = new URL(alternates[0].href);
+        const alternatePath = normalizePath(alternate.pathname);
+        if (alternate.origin === location.origin && alternatePath !== path) paths.push(alternatePath);
+      } catch { /* Without a valid alternate, keep drafts scoped to this deck. */ }
+    }
+    return JSON.stringify(["hosted", location.origin, ...paths.sort()]);
+  };
+
+  const guardPresenterMemos = (popup, sessionMemos) => {
+    const hasMemos = () => Array.from(sessionMemos.values()).some(notes => notes.size > 0);
+    const bootstrap = window.askrSlidesBootstrap;
+    if (bootstrap?.kind === "standalone") {
+      const update = () => bootstrap.setMemoWarning(popup, hasMemos());
+      update();
+      return update;
+    }
+    popup.askrPresenterMemoGuard?.dispose();
+
+    let armed = false;
+    const confirmLeave = (event) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    const confirmAudienceLeave = (event) => {
+      if (!carryingPresenter) confirmLeave(event);
+    };
+    const update = () => {
+      const needsWarning = hasMemos();
+      if (needsWarning === armed) return;
+      armed = needsWarning;
+      const method = armed ? "addEventListener" : "removeEventListener";
+      popup[method]("beforeunload", confirmLeave);
+      window[method]("beforeunload", confirmAudienceLeave);
+    };
+    const dispose = () => {
+      window.removeEventListener("beforeunload", confirmAudienceLeave);
+      popup.removeEventListener("beforeunload", confirmLeave);
+      popup.removeEventListener("pagehide", dispose);
+      if (popup.askrPresenterMemoGuard?.dispose === dispose) delete popup.askrPresenterMemoGuard;
+    };
+    popup.askrPresenterMemoGuard = { dispose };
+    popup.addEventListener("pagehide", dispose, { once: true });
+    update();
+    return update;
+  };
+
   const mountPresenterMemo = (popup, reveal) => {
     const doc = popup.document;
     const controls = doc.querySelector("#speaker-controls");
@@ -90,24 +150,33 @@
     status.setAttribute("role", "status");
     panel.append(summary, input, fileInput, status);
     let statusFrame;
-    const showStatus = (message) => {
+    let statusDismissTimer;
+    const showStatus = (message, { dismissAfter } = {}) => {
       panel.open = true;
       if (statusFrame !== undefined) popup.cancelAnimationFrame(statusFrame);
+      popup.clearTimeout(statusDismissTimer);
       statusFrame = popup.requestAnimationFrame(() => {
         statusFrame = undefined;
         status.textContent = message;
         status.scrollIntoView({ block: "nearest", inline: "nearest" });
+        if (dismissAfter !== undefined) {
+          statusDismissTimer = popup.setTimeout(() => { status.textContent = ""; }, dismissAfter);
+        }
       });
     };
 
-    const deckPath = location.pathname;
+    const legacyDeckPath = root.hasAttribute("data-askr-slides-standalone")
+      ? `${root.dataset.askrSlidesDeckId || location.pathname}:${root.lang || ""}`
+      : location.pathname;
+    const sessionKey = memoSessionKey(legacyDeckPath);
     const deck = document.querySelector(".reveal #title-slide h1")?.textContent.trim() || document.title;
     const language = root.lang;
     // The popup survives deck language changes and the opener survives popup reloads.
     const sessionMemos = popup.askrPresenterMemoSession ??= presenterMemoSessions.get(popup) ?? new Map();
     presenterMemoSessions.set(popup, sessionMemos);
-    if (!sessionMemos.has(deckPath)) sessionMemos.set(deckPath, new Map());
-    const drafts = sessionMemos.get(deckPath);
+    if (!sessionMemos.has(sessionKey)) sessionMemos.set(sessionKey, new Map());
+    const drafts = sessionMemos.get(sessionKey);
+    const updateMemoGuard = guardPresenterMemos(popup, sessionMemos);
 
     const slideIdentity = (slide) => {
       if (slide.id) return ["id", slide.id];
@@ -118,9 +187,11 @@
       const identity = slideIdentity(slide);
       return [identity.join(":"), identity];
     }));
+    // Positions remain usable in old backups, but only a stable ID pairs two slides.
+    const memoKey = (slideKey) => slideKey.startsWith("id:") ? slideKey : JSON.stringify([language, slideKey]);
     let key;
     const showCurrentMemo = () => {
-      const nextKey = slideIdentity(reveal.getCurrentSlide()).join(":");
+      const nextKey = memoKey(slideIdentity(reveal.getCurrentSlide()).join(":"));
       if (key === nextKey) return;
       key = nextKey;
       input.value = drafts.get(key) ?? "";
@@ -128,24 +199,28 @@
     const saveDraft = () => {
       if (input.value.trim()) drafts.set(key, input.value);
       else drafts.delete(key);
+      updateMemoGuard();
     };
     const mergeNotes = (notes) => {
       let added = 0;
       let conflicts = 0;
       for (const { slide, text } of notes) {
-        if (!text.trim() || drafts.get(slide) === text) continue;
-        if (drafts.has(slide)) {
+        const draftKey = memoKey(slide);
+        if (!text.trim() || drafts.get(draftKey) === text) continue;
+        if (drafts.has(draftKey)) {
           conflicts++;
           continue;
         }
-        drafts.set(slide, text);
+        drafts.set(draftKey, text);
         added++;
       }
+      updateMemoGuard();
       const currentText = drafts.get(key) ?? "";
       if (input.value !== currentText) input.value = currentText;
-      showStatus(chinese
+      const message = chinese
         ? `已加入 ${added} 則備忘錄，略過 ${conflicts} 則與目前草稿不同的備忘錄。`
-        : `Added ${added} ${added === 1 ? "memo" : "memos"}. Kept ${conflicts} conflicting ${conflicts === 1 ? "draft" : "drafts"}.`);
+        : `Added ${added} ${added === 1 ? "memo" : "memos"}. Kept ${conflicts} conflicting ${conflicts === 1 ? "draft" : "drafts"}.`;
+      showStatus(message, { dismissAfter: 5000 });
     };
 
     const openFilePicker = () => fileInput.click();
@@ -178,9 +253,8 @@
       mergeNotes(backup.notes);
     };
     const exportMemos = () => {
-      const notes = Array.from(knownSlides.keys())
-        .filter((slide) => drafts.has(slide))
-        .map((slide) => ({ slide, text: drafts.get(slide) }));
+      const notes = Array.from(knownSlides.keys(), slide => ({ slide, text: drafts.get(memoKey(slide)) }))
+        .filter(({ text }) => text !== undefined);
       const json = JSON.stringify({ version: 1, deck, language, notes }, null, 2) + "\n";
       const url = popup.URL.createObjectURL(new popup.Blob([json], { type: "application/json" }));
       const download = doc.createElement("a");
@@ -198,7 +272,7 @@
     try {
       const storage = popup.localStorage;
       for (const [slide, identity] of knownSlides) {
-        const text = storage.getItem("askr-presenter-memo:" + JSON.stringify([deckPath, identity]));
+        const text = storage.getItem("askr-presenter-memo:" + JSON.stringify([legacyDeckPath, identity]));
         if (text?.trim()) previousMemos.push({ slide, text });
       }
     } catch { /* Previous memos can only be recovered when browser storage is readable. */ }
@@ -209,15 +283,32 @@
     printLink.target = "_blank";
     printLink.rel = "noopener";
     actions.append(printLink);
+    const portableLinks = document.head.querySelectorAll('link[rel~="askr-portable-html"]');
+    const portableHref = portableLinks.length === 1 ? portableLinks[0].getAttribute("href")?.trim() : null;
+    if (portableHref && /^https?:$/.test(location.protocol) && !/^(?:[a-z][a-z0-9+.-]*:|\/\/)|[\\\u0000-\u001f\u007f]/i.test(portableHref)) {
+      const portableUrl = new URL(portableHref, location.href);
+      if (portableUrl.origin === location.origin && /\.html$/i.test(portableUrl.pathname) && !portableUrl.search && !portableUrl.hash) {
+        const exportLink = doc.createElement("a");
+        exportLink.className = "askr-presenter-files-html";
+        exportLink.textContent = chinese ? "匯出 HTML" : "Export HTML";
+        exportLink.href = portableUrl.href;
+        exportLink.download = "";
+        actions.append(exportLink);
+      }
+    }
     const recoverMemos = () => mergeNotes(previousMemos);
     const keepKeysLocal = (event) => event.stopPropagation();
     const setFilesOpen = (open) => {
       if (open) {
-        const printUrl = new URL(location.href);
-        printUrl.searchParams.set("print-pdf", "");
-        printUrl.searchParams.set("showNotes", "false");
-        printUrl.hash = "";
-        printLink.href = printUrl.href;
+        if (root.hasAttribute("data-askr-slides-standalone") && typeof window.parent.askrPortablePrintUrl === "function") {
+          printLink.href = window.parent.askrPortablePrintUrl(root.lang, root.dataset.askrPalette, root.dataset.askrTheme).href;
+        } else {
+          const printUrl = new URL(location.href);
+          printUrl.searchParams.set("print-pdf", "");
+          printUrl.searchParams.set("showNotes", "false");
+          printUrl.hash = "";
+          printLink.href = printUrl.href;
+        }
       }
       actions.hidden = !open;
       toggle.setAttribute("aria-expanded", String(open));
@@ -260,7 +351,10 @@
     panel.askrUnmount = () => {
       if (!panel.askrUnmount) return;
       delete panel.askrUnmount;
-      if (statusFrame !== undefined && !popup.closed) popup.cancelAnimationFrame(statusFrame);
+      if (!popup.closed) {
+        if (statusFrame !== undefined) popup.cancelAnimationFrame(statusFrame);
+        popup.clearTimeout(statusDismissTimer);
+      }
       reveal.off("slidechanged", showCurrentMemo);
       recoverButton?.removeEventListener("click", recoverMemos);
       exportButton.removeEventListener("click", exportMemos);
@@ -867,6 +961,67 @@
   let reloadPoll = null;
   let carryingPresenter = false;
 
+  const clearActiveSession = (session) => {
+    if (activeSession === session) activeSession = null;
+    session.observer?.disconnect();
+    session.close();
+  };
+  const activatePresenter = (popup) => {
+    if (activeSession?.popup === popup) return activeSession;
+    if (activeSession) clearActiveSession(activeSession);
+    const session = connectPresenter(popup);
+    if (!session) return null;
+    activeSession = session;
+    try {
+      const currentSlide = popup.document.querySelector("#current-slide");
+      if (!currentSlide) throw new Error("Current slide preview is missing.");
+      session.observer.observe(currentSlide, { childList: true, subtree: true });
+    } catch {
+      clearActiveSession(session);
+      return null;
+    }
+    if (closePoll === null) {
+      closePoll = window.setInterval(() => {
+        const current = activeSession;
+        if (!current?.popup.closed) return;
+        clearActiveSession(current);
+        window.clearInterval(closePoll);
+        closePoll = null;
+      }, 300);
+    }
+    return session;
+  };
+
+  if (root.hasAttribute("data-askr-slides-standalone") && window.askrSlidesBootstrap?.kind === "standalone") {
+  window.askrSlidesPresenterBridge = Object.freeze({
+    attachPortable(popup, registry) {
+      const bootstrap = window.askrSlidesBootstrap;
+      if (!root.hasAttribute("data-askr-slides-standalone") || bootstrap?.kind !== "standalone" ||
+          bootstrap.contextKey !== registry?.key || registry?.audience !== window.frameElement ||
+          registry?.popup !== popup || !registry.current || !registry.upcoming) return null;
+      try {
+        const popupDocument = popup.document;
+        if (popup.closed || popup.opener !== window.parent ||
+            registry.current.ownerDocument !== popupDocument || registry.upcoming.ownerDocument !== popupDocument ||
+            popupDocument.querySelector("#current-slide iframe") !== registry.current ||
+            popupDocument.querySelector("#upcoming-slide iframe") !== registry.upcoming) return null;
+      } catch { return null; }
+      return activatePresenter(popup);
+    },
+    detachPortable(popup, registry) {
+      const bootstrap = window.askrSlidesBootstrap;
+      if (!root.hasAttribute("data-askr-slides-standalone") || bootstrap?.kind !== "standalone" ||
+          bootstrap.contextKey !== registry?.key || registry?.audience !== window.frameElement ||
+          registry?.popup !== popup || activeSession?.popup !== popup) return false;
+      const current = activeSession;
+      activeSession = null;
+      current.observer?.disconnect();
+      current.close();
+      return true;
+    }
+  });
+  }
+
   const stopReloadPoll = () => {
     if (reloadPoll !== null) window.clearInterval(reloadPoll);
     reloadPoll = null;
@@ -942,35 +1097,9 @@
       if (handoff.path !== location.pathname || preview?.location.pathname !== location.pathname || !preview.Reveal?.isReady()) return;
       delete popup.askrPendingLanguage;
     }
-    if (activeSession) {
-      if (!activeSession.popup.closed) return;
-      activeSession.observer?.disconnect();
-      activeSession.close();
-      activeSession = null;
-    }
-    activeSession = connectPresenter(popup);
-    if (activeSession) {
-      stopReloadPoll();
-      try {
-        const currentSlide = activeSession.popup.document.querySelector("#current-slide");
-        if (currentSlide) activeSession.observer.observe(currentSlide, { childList: true, subtree: true });
-      } catch {
-        activeSession.observer.disconnect();
-        activeSession.close();
-        activeSession = null;
-        return;
-      }
-      if (closePoll === null) {
-        closePoll = window.setInterval(() => {
-          if (activeSession && activeSession.popup.closed) {
-            activeSession.observer?.disconnect();
-            const closedSession = activeSession;
-            activeSession = null;
-            closedSession.close();
-          }
-        }, 300);
-      }
-    }
+    if (activeSession && !activeSession.popup.closed) return;
+    const activated = activatePresenter(popup);
+    if (activated) stopReloadPoll();
   });
   window.addEventListener("pagehide", () => {
     stopReloadPoll();
@@ -979,7 +1108,10 @@
     session.observer?.disconnect();
     session.close();
     try {
-      if (!carryingPresenter && !session.popup.closed) session.popup.close();
+      if (!carryingPresenter && window.askrSlidesBootstrap?.kind !== "standalone" && !session.popup.closed) {
+        session.popup.askrPresenterMemoGuard?.dispose();
+        session.popup.close();
+      }
     } catch { /* The browser may already be destroying both windows. */ }
   }, { once: true });
 })();

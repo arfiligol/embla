@@ -4,12 +4,20 @@
   const query = new URLSearchParams(window.location.search);
   const familyParam = query.get("theme");
   const modeParam = query.get("mode");
-  const family = families.has(familyParam) ? familyParam : "spring-glass";
-  const mode = modeParam === "dark" || modeParam === "light" ? modeParam : "light";
   const root = document.documentElement;
+  const portable = window.askrSlidesBootstrap?.kind === "standalone" ? window.askrSlidesBootstrap : null;
+  const family = portable && families.has(portable.palette)
+    ? portable.palette
+    : families.has(familyParam) ? familyParam : "spring-glass";
+  const mode = portable && ["dark", "light"].includes(portable.mode)
+    ? portable.mode
+    : modeParam === "dark" || modeParam === "light" ? modeParam : "light";
   root.dataset.askrPalette = family;
   root.dataset.askrTheme = mode;
-  if (query.has("receiver")) {
+  if (portable) {
+    if (["current", "upcoming"].includes(portable.role)) root.dataset.askrSlidesReceiver = "true";
+    else root.dataset.askrSlidesToolbar = "true";
+  } else if (query.has("receiver")) {
     root.dataset.askrSlidesReceiver = "true";
   } else {
     root.dataset.askrSlidesToolbar = "true";
