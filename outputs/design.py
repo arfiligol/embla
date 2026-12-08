@@ -17,6 +17,7 @@ SEQUENCES = {
     appearance: {int(size): colors for size, colors in sequences.items()}
     for appearance, sequences in _TOKENS["sequences"].items()
 }
+ORDERED_GRADIENT = _TOKENS["orderedGradient"]
 CHROME = _TOKENS["chrome"]
 FONT = _TOKENS["font"]
 METRICS = _TOKENS["metrics"]

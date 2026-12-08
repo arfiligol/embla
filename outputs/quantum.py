@@ -7,7 +7,7 @@ choices are candidates, not an accepted Embla API.
 import math
 import plotly.graph_objects as go
 from plotly.colors import sample_colorscale
-from design import SEQUENCES, CHROME, apply_layout
+from design import CHROME, ORDERED_GRADIENT, SEQUENCES, apply_layout
 
 def appearance(fig, style, dark, kind="cartesian"):
     if style == "default":
@@ -88,7 +88,7 @@ def curves(style="reference", dark=True):
     x = list(range(61))
     decay_times = [19, 14, 10, 8, 6, 4]
     mode = "dark" if dark else "light"
-    colors = sample_colorscale(SEQUENCES[mode][20], len(decay_times))
+    colors = sample_colorscale(ORDERED_GRADIENT[mode], len(decay_times))
     for tau, color in zip(decay_times, colors):
         y = [.3 * (t / tau) * math.exp(1 - t / tau) for t in x]
         line = dict(width=2.5)
