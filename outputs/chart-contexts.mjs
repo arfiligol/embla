@@ -42,8 +42,7 @@ function themeTable(trace, palette, example) {
   trace.cells.line.color = palette.rule;
   trace.cells.font.color = palette.text;
   trace.cells.fill.color = trace.cells.values.map((_, column) => {
-    if (column !== last) return bands;
-    if (example === "coherence-table") return Array(rows).fill(palette.focus);
+    if (column !== last || example === "coherence-table") return bands;
     if (example === "yield-table" && palette.rate && trace.meta?.passRates) {
       return trace.meta.passRates.map(rate => passRateFill(rate, palette.rate));
     }
