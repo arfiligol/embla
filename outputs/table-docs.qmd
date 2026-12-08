@@ -1,0 +1,102 @@
+---
+title: "Tables in documentation"
+jupyter: python3
+---
+
+This page demonstrates four table patterns: a metric summary, categorical
+review, signed before-and-after changes, and shaded pass rates. Keep units in
+headers, align values consistently, and preserve explicit labels so the table
+remains useful when color is unavailable.
+
+## Coherence summary
+
+Use one row band across the frequency, $T_1$, and $T_2^*$ columns so readers
+can follow a qubit across the table. To encode a value through color, see
+[signed changes](#signed-changes) or [pass rate](#pass-rate-by-qubit).
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("coherence-table", "docs")
+```
+
+## Calibration review
+
+Tint only the status column. Ready, Review, and Hold remain explicit labels
+in every row.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("status", "docs")
+```
+
+## Signed changes
+
+The final column repeats the signed change shown in Bars and markers. Teal and
+rose emphasize direction, and zero uses a neutral fill.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("delta-table", "docs")
+```
+
+## Pass rate by qubit
+
+These hypothetical pass rates use a shared 0–100% display domain. Retain the
+percentage in each cell so color supports comparison and exact values remain
+available to every reader.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("yield-table", "docs")
+```
+
+### Customize pass-rate colors {#customize-pass-rate-colors}
+
+Slides select a low and high fill for each theme and appearance. Use the
+[slide palette values](table-slide-palettes.json) or provide your own pair of
+hex colors. For Light, start from a pale cell and increase the tint. For
+Dark, start near the row background and increase the fill brightness while
+keeping the percentage readable. Check text contrast at both endpoints.
+
+Keep the rate as a number from 0 to 100 and map it to the same range for
+every row and table you compare. In Plotly, `cells.fill.color` accepts
+one fill array per column. Replace the two hex colors in this example to
+try your own palette.
+
+```python
+import plotly.graph_objects as go
+from plotly.colors import hex_to_rgb
+
+rates = [41, 64, 72, 83, 97]
+low, high = "#F6FBF2", "#A9D59B"  # Spring Glass Light
+start, end = hex_to_rgb(low), hex_to_rgb(high)
+row_fills = ["#F6FBF2", "#EAF5E2", "#F6FBF2", "#EAF5E2", "#F6FBF2"]
+rate_fills = []
+
+for rate in rates:
+    fraction = min(100, max(0, rate)) / 100
+    channels = [round(a + (b - a) * fraction) for a, b in zip(start, end)]
+    rate_fills.append(f"rgb({channels[0]}, {channels[1]}, {channels[2]})")
+
+figure = go.Figure(go.Table(
+    header=dict(values=["Qubit", "Pass rate"], fill_color="#D8EDCC"),
+    cells=dict(
+        values=[[f"Q{i}" for i in range(1, 6)], [f"{rate}%" for rate in rates]],
+        fill_color=[row_fills, rate_fills],
+        font_color="#233D28",
+    ),
+))
+figure.show()
+```
+
+[Styles](table-styles.qmd) · [Pass-rate slide](table-slides.qmd#/yield-table)
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
+```

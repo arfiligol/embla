@@ -4,6 +4,11 @@ subtitle: "Lines, markers, and stepped waveforms"
 jupyter: python3
 ---
 
+[Styles](lines-styles.qmd) shows line dashes, marker symbols, and the shared
+Light and Dark color sequences. Compare the same figures in
+[Documentation](lines-docs.qmd) and
+[Slides](lines-slides.qmd#/five-series).
+
 The same Ramsey fringes at four detunings,
 
 $$
@@ -11,9 +16,10 @@ P_{|1\rangle}(t)=\frac12+\frac12\exp(-t/T_2^{*})\cos(2\pi\delta t)
 $$
 
 with $T_2^{*}=3\,\mu\mathrm{s}$ and shot noise for 2000 repetitions. These are synthetic
-examples, not a device measurement. Screen is interactive. Print is static.
-The page's light or dark mode selects the matching figure. The four traces
-use the Embla palette for five or fewer series.
+examples, not a device measurement. The screen figure is interactive. The
+Print uses a white surface and distinct line dashes. Choose Color for
+paper-ready hues or Grayscale for a monochrome copy. Both SVGs have the same
+physical dimensions.
 
 ## Screen
 
@@ -21,20 +27,39 @@ use the Embla palette for five or fewer series.
 #| renderings: [light, dark]
 from review import display_figure, for_renderings, lines, show
 
-for_renderings(lambda appearance: show(lines(), reading="screen", appearance=appearance))
+def screen_ramsey(appearance):
+    figure = lines()
+    figure.update_layout(height=434)
+    return show(figure, reading="screen", appearance=appearance)
+
+for_renderings(screen_ramsey)
 ```
 
-## Print
+## Print profile {#print}
+
+::: {.panel-tabset}
+### Color
 
 ```{python}
-#| renderings: [light, dark]
-for_renderings(lambda appearance: show(lines(), reading="print", appearance=appearance))
+#| echo: false
+_ = show(lines(), reading="print", appearance="light", print_color=True)
 ```
 
-## Dense lines and markers
+### Grayscale
 
-Analytical functions illustrate overlapping lines and markers. These are not
-measurements. Colors cycle when there are more series than colors in the sequence.
+```{python}
+#| echo: false
+_ = show(lines(), reading="print", appearance="light")
+```
+:::
+
+## Dense series: focus and context {#dense-lines-and-markers}
+
+The six traces reuse the same illustrative data at every width. One series is
+highlighted with markers and the other five become thin grey context lines.
+This gives a dense figure a clear focal series without hiding any data. The
+22-series [color cycling stress test](lines-styles.qmd#20-colors) is on the
+Styles page.
 
 ```{python}
 #| echo: false
@@ -59,11 +84,89 @@ for_renderings(lambda mode: display_figure(pulse(dark=mode == "dark"), config=CO
 
 ## Decay envelopes
 
-A family of analytical decay envelopes illustrates the color sequence. These
-are illustrative curves, not measurements from the report.
+The six decay envelopes sample the full Embla gradient in descending order of
+$\tau$. The first and last traces use opposite ends of the gradient. These curves
+are analytical examples.
 
 ```{python}
 #| echo: false
 #| renderings: [light, dark]
 for_renderings(lambda mode: display_figure(curves(dark=mode == "dark"), config=CONFIG))
+```
+
+## Error bars and an illustrative band
+
+This deterministic synthetic example samples a declared exponential decay,
+adds seeded log-normal noise, assigns a 7.5% relative standard uncertainty to
+each point, and fits a straight line to the log response. The shaded region is
+a visual ±7.5% guide around that fit, not a confidence interval or an
+experimental result. Replace the synthetic arrays and uncertainty with values
+and provenance from the actual measurement before using this pattern for
+scientific claims.
+
+```{python}
+#| renderings: [light, dark]
+from review import uncertainty_example, show
+
+for_renderings(lambda appearance: show(uncertainty_example(appearance), reading="screen", appearance=appearance))
+```
+
+```{python}
+#| echo: false
+from review import uncertainty_example, copyable_source
+copyable_source(
+    uncertainty_example,
+    "import math\nimport random\nimport plotly.graph_objects as go\nfrom design import CONFIG, SEQUENCES, apply_layout",
+)
+```
+
+## Logarithmic axis
+
+Positive exponential responses make a logarithmic y axis meaningful. The
+curves are analytical examples, not measured data; `type="log"` controls the
+axis while each trace retains its original positive values. Specify `range`
+in log10 units only when the display range must be fixed.
+
+```{python}
+#| renderings: [light, dark]
+from review import log_axis_example, show
+
+for_renderings(lambda appearance: show(log_axis_example(), reading="screen", appearance=appearance))
+```
+
+```{python}
+#| echo: false
+from review import log_axis_example, copyable_source
+copyable_source(
+    log_axis_example,
+    "import math\nimport plotly.graph_objects as go\nfrom design import CONFIG, apply_layout",
+)
+```
+
+## Shared-axis subplots
+
+Four analytical decays share the time axis so their horizontal scales can be
+compared directly, including when the time range is zoomed. Each panel keeps
+its own response scale. The figure uses
+the same 2×2 layout at wide widths and stacks its panels below 560 px. The
+interactive page applies the figure's `meta.embla_responsive` axis-domain
+profiles with the shared browser observer, so it uses one data source and
+restores the wide grid when the container grows again. Embla's layout recipe
+reserves the left edge for the widest visible y-axis tick labels and title
+across the subplot axes.
+
+```{python}
+#| renderings: [light, dark]
+from review import shared_axis_subplots, show
+
+for_renderings(lambda appearance: show(shared_axis_subplots(), reading="screen", appearance=appearance))
+```
+
+```{python}
+#| echo: false
+from review import shared_axis_subplots, copyable_source
+copyable_source(
+    shared_axis_subplots,
+    "import math\nimport plotly.graph_objects as go\nfrom plotly.subplots import make_subplots\nfrom design import CONFIG, apply_layout",
+)
 ```

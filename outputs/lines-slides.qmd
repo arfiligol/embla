@@ -1,0 +1,45 @@
+---
+title: "Lines in Askr Slides"
+format:
+  askr-revealjs:
+    footer: "Embla · Line figures"
+---
+
+## Five series {#five-series}
+
+Use the Askr toolbar to compare the four themes in Light and Dark.
+
+```{=html}
+<div data-line-series-count="5" data-line-context="slides"></div>
+```
+
+## Ten series {#ten-series}
+
+The figure surround uses the slide's secondary surface.
+
+```{=html}
+<div data-line-series-count="10" data-line-context="slides"></div>
+```
+
+## Twenty series {#twenty-series}
+
+The plot and lines use Embla's Light or Dark defaults.
+
+```{=html}
+<div data-line-series-count="20" data-line-context="slides"></div>
+```
+
+## Compare the article
+
+See the same curves in [Documentation](lines-docs.qmd) and inspect line
+styles and color roles under [Styles](lines-styles.qmd).
+
+```{=html}
+<style>
+  .reveal [data-line-context="slides"] {
+    border-radius: 16px;
+    overflow: clip;
+  }
+</style>
+<script type="module" src="lines-context.mjs"></script>
+```

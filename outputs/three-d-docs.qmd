@@ -1,0 +1,90 @@
+---
+title: "3D in documentation"
+subtitle: "Use inspection views with explicit provenance"
+jupyter: python3
+---
+
+Use geometry figures to explain which regions and contacts are present, mesh
+figures to inspect element connectivity, and field figures to explain scalar
+magnitude or vector direction. Keep units, coordinate ranges, solver quantity,
+normalization, and data provenance with the source figure.
+
+SCGSim's Palace viewer reads the Gmsh mesh with its material and boundary
+assignments, including faces used for Surface EPR. Its AEDT viewer inspects
+named objects from a native design. SCGSim also writes named STEP assemblies
+for supported AEDT import routes. HFSS saved fields serve EPR postprocessing.
+The figures below use independently generated illustrative inputs.
+
+References: [SCGSim geometry preview guide](https://github.com/NCUPHY-LTLab/scgsim/blob/develop/docs/guides/preview-the-geometry.qmd),
+[SCGSim STEP exchange](https://github.com/NCUPHY-LTLab/scgsim/blob/develop/src/scgsim/geometry/sgb/output/exchange/step.py),
+[SCGSim saved fields](https://github.com/NCUPHY-LTLab/scgsim/blob/develop/docs/guides/saved-fields.qmd).
+
+Use the chart's native Plotly traces to review prepared geometry, mesh
+connectivity, or exported field arrays.
+
+| Input | Plotly trace | Preserve in the figure |
+|---|---|---|
+| Tessellated part or interface | `Mesh3d` | Part name, material, length unit, and shared coordinate system |
+| Tetrahedral mesh | `Mesh3d`, `Scatter3d` | Node positions, element connectivity, and region tags |
+| Sampled scalar field | `Isosurface`, `Mesh3d`, `Heatmap` | Quantity, normalization, slice coordinates, and shared color limits |
+| Assembly | One or more `Mesh3d` traces per part | Component identity, pose, and any illustrative explosion offset |
+
+## Geometry and contacts
+
+The CPW illustration labels the center trace, ground planes, airbridge, and
+ports. Inspect both ground landings and the clearance over the center trace.
+Replace the synthetic coordinates with exported geometry in its original
+length unit.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("chip-geometry", "docs")
+```
+
+## Mesh connectivity
+
+The graded tetrahedral grid has 324 nodes and 1,200 elements. It draws each
+edge once and uses only exterior triangles for the translucent boundary.
+Real mesh plots should name their source and any quality metric used for
+coloring.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("tetrahedral-mesh", "docs")
+```
+
+## Field quantity
+
+The example samples a softened dipole field on a $33\times33\times33$ grid and
+normalizes the magnitude to the analytical peak. Enter a nonzero normal
+$\mathbf n$ and sweep the signed offset $R$ of the plane
+$\hat{\mathbf n}\cdot\mathbf r=R$. The 3D plane and the heatmap read the same
+$49\times49$ samples in the slice's local coordinates. For solver data, state
+the quantity and its physical units or normalization.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("electric-field", "docs")
+```
+
+## Assembly context
+
+An exploded view helps readers relate a chip to its carrier and enclosure. Use
+CAD-derived geometry when the actual dimensions and interfaces matter.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("packaging-assembly", "docs")
+```
+
+[Color roles](three-d-colors.qmd) · [Slides](three-d-slides.qmd#/chip-geometry)
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
+```

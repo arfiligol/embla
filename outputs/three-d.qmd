@@ -1,39 +1,120 @@
 ---
 title: "3D"
-subtitle: "Axes, geometry, and animation"
+subtitle: "Geometry, meshing, fields, packaging, and animation"
 jupyter: python3
 page-layout: full
 toc: false
 ---
 
-The same Bloch sphere animation appears with and without coordinate axes.
+These figures demonstrate how Plotly can inspect 3D geometry, mesh connectivity,
+field samples, and a package assembly. They are deliberately small synthetic
+illustrations, not SCQ or SCGSim device data, solver outputs, or CAD models.
+Plotly is used here to inspect exported or prepared geometry; it does not replace
+SolidWorks-style CAD authoring or a mesh/field solver. The cases are motivated
+by public workflows for CPW geometry, electrostatic and eigenmode analysis, and
+field visualization.
+
+To customize your own figure, copy a Plotly recipe from
+[3D Colors](three-d-colors.qmd). See
+[Documentation](three-d-docs.qmd) and [Slides](three-d-slides.qmd#/chip-geometry)
+for examples in those formats.
+
+## CPW geometry
+
+A simplified coplanar waveguide shows the substrate, center trace, ground
+planes, and two port markers. Rotate the view to see the airbridge feet set
+back from the gap edges and the span clearing the center trace.
 
 ```{python}
-#| include: false
-from quantum import bloch
-from design import CONFIG
-from review import display_figure, for_renderings
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("chip-geometry", "examples")
 ```
 
-## Bloch sphere animation
+## Tetrahedral mesh
 
-Play a complete ideal rotation about x, or drag the slider to select its angle.
-Drag the sphere to rotate the view. The trajectory is computed from
-**r = (0, −sin α, cos α)** for **Rₓ(α)|0⟩**.
-This is a single-qubit example; the report's |10⟩ / |01⟩ exchange subspace is a
-different physical interpretation.
+A conforming grid of 1,200 tetrahedra uses 324 nodes, with tighter spacing near
+the center of the volume. Toggle the boundary, element edges, and nodes in
+the legend. Hover over a node to inspect its ID and coordinates.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("tetrahedral-mesh", "examples")
+```
+
+## Electric field
+
+Drag the 3D view to rotate it or scroll over it to zoom. Enter a plane normal
+$(n_x,n_y,n_z)$ and apply it, then move the signed offset slider to sweep
+parallel slices. The normal is normalized to unit length. The 3D plane and 2D
+heatmap show the same samples on a 0–1 color scale. Blank cells lie outside
+the sampled volume.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("electric-field", "examples")
+```
+
+## Package assembly
+
+The exploded inspection view separates a generic carrier, chip, bump contacts,
+enclosure walls, and lid. It demonstrates layer visibility and assembly context,
+not CAD construction or a manufactured package.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("packaging-assembly", "examples")
+```
+
+## Bloch sphere animation {#bloch-sphere-animation}
+
+Play the pulse sequence or scrub to a time. The cursor in the pulse timeline
+and the two state arrows move together. Drag to rotate the view and scroll
+over the sphere to zoom.
+
+The qubit starts at $|0\rangle$. An $X_{90}$ pulse rotates the Bloch vector
+toward $-y$. The sequence then alternates free precession about $z$ with
+$Y_{90}$ and $X_{-90}$ pulses. For a pulse about axis $a$, the state operation is
+
+$$
+R_a(\theta)=\exp\!\left(-i\theta\sigma_a/2\right).
+$$
+
+The axes rotate with the control reference at angular frequency
+$\omega_{\rm ref}$. With $|0\rangle$ at $+z$, this demo defines
+$\Delta=\omega_{\rm ref}-\omega_q$ and uses
+$H_{\rm idle}=\hbar\Delta\sigma_z/2$. Both paths precess by
+$\Delta t$ during idle, with $\Delta/(2\pi)=+1\,\mathrm{MHz}$.
+That relative phase changes even on the **No decay** path. In a frame
+rotating at $\omega_q$, the same idle state would hold its azimuth. If
+measurement uses the control reference, the displayed phase is also the
+phase relative to that measurement reference.
+
+The **With T₁/T₂** arrow uses $T_1=500\,\mathrm{ns}$ and
+$T_2=300\,\mathrm{ns}$ during the idle intervals. Relaxation pulls $z$
+toward $+1$ while decoherence reduces the transverse components. Both paths
+use the same ideal rotations during the pulses.
 
 ::: {.panel-tabset}
 ### Without axes
 ```{python}
 #| echo: false
-#| renderings: [light, dark]
-for_renderings(lambda mode: display_figure(bloch(dark=mode == "dark", axes=False), config=CONFIG))
+#| output: asis
+show_chart("bloch-no-axes", "examples")
 ```
 ### With axes
 ```{python}
 #| echo: false
-#| renderings: [light, dark]
-for_renderings(lambda mode: display_figure(bloch(dark=mode == "dark", axes=True), config=CONFIG))
+#| output: asis
+show_chart("bloch-axes", "examples")
 ```
 :::
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
+```

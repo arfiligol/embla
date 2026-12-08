@@ -1,7 +1,10 @@
 # Embla
 
-The visual review gallery is organized by chart type: lines, bars/markers, heatmaps, tables, 3D and diagrams. A unified Colors page contains 5/10/20-color sequences and theme surfaces. Scientific examples include control timelines,
-pulse tracks, Bloch sphere animations, and annotated physical concept diagrams.
+The gallery is organized by chart type: lines, bars and markers, heatmaps,
+tables, 3D, and diagrams. Use the Examples pages for complete figures and the
+Styles or Colors pages for reusable settings. The documentation and slides use
+Askr. Scientific examples include control timelines, pulse tracks, Bloch
+sphere animations, and annotated physical concept diagrams.
 Example geometry and analytic illustrations are explicitly identified; consumers
 retain scientific interpretation and device data.
 
@@ -13,7 +16,9 @@ This repository is at the beginning of a **CONVERGING** V1. The Python API, prof
 
 Development checkpoints are delivered on `develop`; promotion to `main` is a separate decision. Personal-Presentations records an exact child commit as a submodule pin when its root owner integrates one.
 
-The documentation site uses [Askr 0.16.0](https://github.com/arfiligol/askr/releases/tag/v0.16.0) through the native `askr-html` format. Update the bundled extension with `quarto add arfiligol/askr@v0.16.0`.
+The documentation site uses Askr v0.18.2 through the native `askr-html` format.
+To install the same version, run `quarto add arfiligol/askr@v0.18.2`.
+[Askr v0.18.2 release](https://github.com/arfiligol/askr/releases/tag/v0.18.2)
 
 ## Contributor planning and delivery
 

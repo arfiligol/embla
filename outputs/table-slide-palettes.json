@@ -1,0 +1,18 @@
+{
+  "tech-slate": {
+    "light": {"header": "#D7EAFD", "row": "#F4F9FF", "stripe": "#E8F1FC", "rule": "#BCD1EA", "text": "#162F50", "rate": ["#F4F9FF", "#A4C8F3"]},
+    "dark": {"header": "#2B4F77", "row": "#182A40", "stripe": "#203752", "rule": "#406185", "text": "#EDF6FF", "rate": ["#182A40", "#365C85"]}
+  },
+  "spring-glass": {
+    "light": {"header": "#D8EDCC", "row": "#F6FBF2", "stripe": "#EAF5E2", "rule": "#C5D9BE", "text": "#233D28", "rate": ["#F6FBF2", "#A9D59B"]},
+    "dark": {"header": "#35583B", "row": "#1A3025", "stripe": "#244133", "rule": "#44654B", "text": "#EFF8ED", "rate": ["#1A3025", "#3D6847"]}
+  },
+  "nordic-calm": {
+    "light": {"header": "#CFECE8", "row": "#F3FAFA", "stripe": "#E3F2F1", "rule": "#B7D7DA", "text": "#1C3841", "rate": ["#F3FAFA", "#96CFCB"]},
+    "dark": {"header": "#2D4F5A", "row": "#1A2D38", "stripe": "#223D47", "rule": "#46636F", "text": "#EAF7F8", "rate": ["#1A2D38", "#316671"]}
+  },
+  "coffee-terminal": {
+    "light": {"header": "#EEDCC5", "row": "#FFFAF2", "stripe": "#F5EBDD", "rule": "#DDC5AA", "text": "#3F2C20", "rate": ["#FFFAF2", "#E0B787"]},
+    "dark": {"header": "#5F4436", "row": "#30241F", "stripe": "#412F27", "rule": "#735746", "text": "#FFF2E6", "rate": ["#30241F", "#77533B"]}
+  }
+}

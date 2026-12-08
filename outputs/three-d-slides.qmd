@@ -1,0 +1,70 @@
+---
+title: "3D figures in Askr Slides"
+subtitle: "Compact geometry and field illustrations"
+jupyter: python3
+format:
+  askr-revealjs:
+    footer: "Embla · 3D"
+---
+
+These slides use compact, synthetic inspection figures. They are not device
+models, solver results, or CAD exports.
+
+## CPW geometry {#chip-geometry}
+
+The airbridge lands on both ground planes and clears the center trace.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("chip-geometry", "slides")
+```
+
+## Tetrahedral mesh {#tetrahedral-mesh}
+
+324 nodes and 1,200 tetrahedra, with tighter spacing near the center.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("tetrahedral-mesh", "slides")
+```
+
+## Electric field and slice {#electric-field}
+
+Set the slice normal and offset to compare the 3D field with its heatmap.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("electric-field", "slides")
+```
+
+## Package assembly {#packaging-assembly}
+
+An exploded enclosure view relates the carrier, chip, contacts, walls, and lid.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("packaging-assembly", "slides")
+```
+
+## Bloch sphere animation
+
+Open the [Bloch sphere animation](three-d.qmd#bloch-sphere-animation) and choose
+either axes view.
+
+[Documentation](three-d-docs.qmd) · [Colors](three-d-colors.qmd)
+
+```{=html}
+<style>
+  .reveal [data-embla-chart="slides"] {
+    border-radius: 16px;
+    overflow: clip;
+  }
+</style>
+<script type="module" src="chart-contexts.mjs"></script>
+```

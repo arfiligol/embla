@@ -1,0 +1,143 @@
+---
+title: "3D colors"
+subtitle: "Choose a color encoding and customize it in Plotly"
+---
+
+Start with what the color needs to communicate. Pick the Plotly setting in the
+table, then copy the recipe and substitute your own trace names or data.
+
+| Use color to show | Plotly setting | Recipe |
+| --- | --- | --- |
+| Part or material identity | `Mesh3d.color` | [Highlight a component](#geometry-and-packaging-categorical-roles) |
+| Faces, mesh edges, or nodes | `facecolor`, `line.color`, `marker.color` | [Style mesh layers](#mesh-boundary-edges-and-nodes) |
+| A scalar value or signed component | `layout.coloraxis` | [Share a color scale](#field-one-continuous-scale-across-views) |
+| An animated state or vector | `line.color` and `Cone.colorscale` | [Match a path and arrow](#bloch-paths-distinguish-physical-cases) |
+| The figure surround | `chrome.paper` | [Match the host background](#figure-surround) |
+
+For discrete roles, start with an [Embla color sequence](lines-styles.qmd#colors)
+in the figure's Light or Dark mode. For numerical values, pick from the
+[Embla Scale Stops](heatmaps-colors.qmd#embla-scale-stops). The
+[3D Examples](three-d.qmd) show the complete interactive figures.
+
+## Highlight a component {#geometry-and-packaging-categorical-roles}
+
+Use one accent when the reader needs to find a specific part. In this recipe,
+the airbridge span and both stems share the accent, while the other metal parts
+use a quieter color. For a material key, give parts made of the same material
+the same color, and label their material in the legend or hover text.
+
+```python
+from design import CHROME
+from three_d_examples import three_d_example
+
+appearance = "light"
+fig = three_d_example("chip-geometry", appearance)
+accent = {"light": "#006E62", "dark": "#63D5BA"}[appearance]
+metal = CHROME[appearance]["muted"]
+
+part_colors = {
+    "Ground": metal,
+    "Center trace": metal,
+    "Ground landing": metal,
+    "Airbridge": accent,
+    "Bridge stem": accent,
+}
+for name, color in part_colors.items():
+    fig.update_traces(color=color, selector=dict(type="mesh3d", name=name))
+```
+
+Use `opacity` to reveal a part behind a cover or boundary. Check the view from
+more than one angle, since overlapping transparent surfaces can hide edges.
+
+## Style mesh layers {#mesh-boundary-edges-and-nodes}
+
+Use a quiet boundary tint, a visible edge color, and a distinct node marker.
+When the mesh is dense, thin the lines before adding stronger colors.
+
+```python
+from design import CHROME, SEQUENCES
+from three_d_examples import three_d_example
+
+appearance = "dark"
+fig = three_d_example("tetrahedral-mesh", appearance)
+palette = SEQUENCES[appearance][5]
+
+fig.update_traces(color=palette[0], opacity=0.12, selector=dict(name="Mesh boundary"))
+fig.update_traces(line_color=CHROME[appearance]["text"], line_width=2,
+                  selector=dict(name="Unique element edges"))
+fig.update_traces(marker_color=palette[1], marker_size=4,
+                  selector=lambda trace: trace.type == "scatter3d" and trace.mode == "markers")
+```
+
+For tagged boundaries, pass one categorical color per triangle to
+`Mesh3d.facecolor`, in the order of the `i`, `j`, and `k` face arrays. For a
+measured value per vertex or face, use `intensity` with `intensitymode="vertex"`
+or `"cell"` and give the colorbar the name and unit of the quantity.
+[Plotly Mesh3d reference](https://plotly.com/python/reference/mesh3d/)
+
+## Share a color scale across views {#field-one-continuous-scale-across-views}
+
+Assign the volume, slice plane, and 2D heatmap to the same color axis. A fixed
+domain keeps a value the same color as the slice moves or the scale changes.
+
+```python
+from design import SCALES
+from three_d_examples import three_d_example
+
+fig = three_d_example("electric-field", "light")
+for trace in fig.data:
+    trace.coloraxis = "coloraxis"
+
+fig.update_coloraxes(
+    colorscale=SCALES["shared"]["sequential"],
+    cmin=0,
+    cmax=1,
+    colorbar_title="|E| / E₀",
+)
+```
+
+The 0–1 domain belongs to this normalized magnitude. For a signed field
+component, use a diverging scale and set the fixed limits to equal magnitudes
+on either side of zero. To supply your own scale, give `colorscale` ordered
+`[position, color]` pairs that start at `0` and end at `1`.
+[Plotly color axis reference](https://plotly.com/python/reference/layout/coloraxis/)
+
+## Match a trajectory and arrow {#bloch-paths-distinguish-physical-cases}
+
+Apply the same color to a state's trajectory, vector shaft, and cone. The
+Bloch example creates the cones in path order, and its frames update the
+coordinates while inheriting the trace colors.
+
+```python
+from design import SEQUENCES
+from quantum import bloch
+
+appearance = "dark"
+fig = bloch(dark=appearance == "dark")
+palette = SEQUENCES[appearance][5]
+path_colors = {"No decay": palette[0], "With T₁/T₂": palette[3]}
+
+for name, color in path_colors.items():
+    fig.update_traces(line_color=color, selector=dict(type="scatter3d", name=name))
+
+cones = fig.select_traces(selector=dict(type="cone"))
+for cone, color in zip(cones, path_colors.values(), strict=True):
+    cone.colorscale = [[0, color], [1, color]]
+```
+
+In a new animation, give each cone a stable name to match it to its path. If
+your frames also set a color, update the frame colors along with the base traces.
+
+## Figure surround
+
+Pass only a paper override when an Askr theme should tint the margin around
+the 3D scene. Keep the scene background on Embla's Light or Dark surface.
+
+```python
+from design import apply_layout
+
+# fig is your 3D figure. Use the host's paper color for the chosen mode.
+apply_layout(fig, appearance="light", kind="three-d", chrome={"paper": "#EDE6DE"})
+```
+
+[3D Documentation](three-d-docs.qmd) · [3D Slides](three-d-slides.qmd#/chip-geometry)

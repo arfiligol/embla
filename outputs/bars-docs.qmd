@@ -1,0 +1,72 @@
+---
+title: "Bars and markers in documentation"
+jupyter: python3
+---
+
+The figure surround follows the Askr article, while bar and marker colors
+communicate the data roles. Hover a mark to inspect its value, or use the
+legend to isolate a series. All values below are illustrative examples, not
+device measurements.
+
+## Coherence by qubit
+
+Compare illustrative T₁ and T₂* values across four qubits. Squares identify the
+model series; outlined diamonds mark the 2 T₁ reference limit.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("coherence", "docs")
+```
+
+## Grouped comparison
+
+Compare three series across shared categories. Pattern and outline add cues
+when the fills are similar.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("grouped", "docs")
+```
+
+## Population composition
+
+Each stack totals 100%. Ground, excited, and leakage populations keep the same
+color and pattern across categories.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("population", "docs")
+```
+
+## Signed change from reference
+
+Bars extend from zero in the direction of change. Signed labels and teal/rose
+colors distinguish gains from losses in illustrative before-and-after values.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("change", "docs")
+```
+
+## Paired estimates with uncertainty
+
+Reference and updated estimates use different marker shapes and colors, with
+horizontal ±1σ intervals. A small vertical offset separates overlapping marks.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("interval", "docs")
+```
+
+[Styles](bars-styles.qmd) · [Slides](bars-slides.qmd#/coherence)
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
+```

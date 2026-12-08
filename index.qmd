@@ -8,9 +8,10 @@ can follow. Browse by chart type in [Plot Demo](outputs/index.qmd), then copy
 the shared layout recipe and interaction config from [Usage Tutorial](usage.qmd)
 into your own project.
 
-[Colors](outputs/themes.qmd) collects the 5-, 10-, and 20-color sequences in light
-and dark appearances. Plotly cycles through each sequence when there are more
-series than colors.
+[Line styles](outputs/lines-styles.qmd) includes the shared 5-, 10-, and 20-color
+sequences in Light and Dark. See how the figure fits an
+[Askr article](outputs/lines-docs.qmd) and an
+[Askr Slides deck](outputs/lines-slides.qmd#/five-series).
 
 The presentation recipes cover legends, animation controls, and figure layout.
 The consuming project owns scientific data, units, axis ranges, calculations,

@@ -1,37 +1,118 @@
 ---
 title: "Bars and markers"
-subtitle: "Screen and print"
+subtitle: "Choose a chart for your data"
 jupyter: python3
 ---
 
-Illustrative mean T1 and T2* values for four example qubits, with synthetic
-cooldown scatter. Squares show a slightly lower illustrative simulation series.
-Diamonds show the 2 T1 coherence limit. These are not device measurements. Screen keeps hover. Print is static. The page mode selects
-the matching figure.
+Explore five uses for bars and markers. Find fill patterns, color roles, and
+copyable Plotly settings in [Styles](bars-styles.qmd).
 
-## Screen
+- [Compare estimates with reference markers](#coherence)
+- [Compare grouped categories](#grouped-comparison)
+- [Show composition within a total](#population)
+- [Show signed change from a baseline](#change)
+- [Compare estimates with uncertainty](#interval)
+
+All values are illustrative, not device measurements.
+
+## Coherence and markers {#coherence}
+
+Compare simulated measurements of T₁ and T₂* across four qubits. Squares
+identify the model estimates and outlined diamonds mark the 2 T₁ limit.
+
+### Screen {#screen}
+
+The interactive figure keeps hover and Plotly's toolbar.
 
 ```{python}
 #| renderings: [light, dark]
-from review import bars, for_renderings, show
+from chart_contexts import bar_example
+from design import CONFIG
+from review import display_figure, for_renderings, show
 
-for_renderings(lambda appearance: show(bars(), reading="screen", appearance=appearance))
+def screen_coherence(appearance):
+    figure = bar_example("coherence", appearance)
+    labels = ("synthetic T1", "synthetic T2*", "simulation", "2 T1 limit")
+    for trace, label in zip(figure.data, labels, strict=True):
+        trace.name = label
+    figure.update_layout(height=404)
+    show(figure, reading="screen", appearance=appearance)
+
+for_renderings(screen_coherence)
 ```
 
-## Print
+## Grouped comparison {#grouped-comparison}
+
+Compare three series across shared categories. Fill, outline, and pattern
+identify each series, including when hues are similar.
 
 ```{python}
 #| renderings: [light, dark]
-for_renderings(lambda appearance: show(bars(), reading="print", appearance=appearance))
+from chart_contexts import bar_example
+from design import CONFIG
+from review import display_figure, for_renderings
+
+for_renderings(lambda appearance: display_figure(
+    bar_example("grouped", appearance), config=CONFIG
+))
 ```
 
-## Grouped bars
+## Population composition {#population}
 
-Illustrative values use the current Embla color sequence.
+Each stacked bar totals 100%. Stable color and pattern roles distinguish
+ground, excited, and leakage populations across categories.
 
 ```{python}
 #| echo: false
-#| renderings: [light, dark]
-from gallery import show as show_candidate
-for_renderings(lambda mode: show_candidate("bars", mode))
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("population", "examples")
+```
+
+## Signed change from reference {#change}
+
+Bars extend from zero in the direction of change. Position, signed labels, and
+teal/rose colors distinguish gains from losses.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("change", "examples")
+```
+
+## Paired estimates with uncertainty {#interval}
+
+Compare reference and updated estimates with horizontal ±1σ intervals.
+Marker shapes distinguish the estimates; the small vertical offset separates
+overlapping intervals.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("interval", "examples")
+```
+
+## Print profile {#print}
+
+::: {.panel-tabset}
+### Color
+
+```{python}
+#| echo: false
+from review import bars, show
+
+_ = show(bars(), reading="print", appearance="light", print_color=True)
+```
+
+### Grayscale
+
+```{python}
+#| echo: false
+_ = show(bars(), reading="print", appearance="light")
+```
+:::
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
 ```

@@ -1,0 +1,78 @@
+<script>
+(() => {
+  const applySlideChrome = (reveal) => {
+    const revealElement = document.querySelector(".reveal");
+    if (!revealElement || revealElement.dataset.askrSlideChromeApplied === "true") return;
+    const slides = reveal.getSlides();
+    const footerSource = revealElement.querySelector(":scope > .footer");
+    const config = reveal.getConfig();
+    const displayMode = config.showSlideNumber || "all";
+    const printView = document.documentElement.classList.contains("print-pdf") ||
+      document.body.classList.contains("print-pdf") || new URLSearchParams(location.search).has("print-pdf");
+    const slideNumberFormat = config.slideNumber === true ? "c/t" : config.slideNumber;
+    const supportsStaticNumber = slideNumberFormat === "c";
+    const showNumber = config.slideNumber !== false && supportsStaticNumber && (
+      displayMode === "all" ||
+      (displayMode === "print" && printView) ||
+      (displayMode === "speaker" && typeof reveal.isSpeakerNotes === "function" && reveal.isSpeakerNotes())
+    );
+    let chapterTitle = "";
+
+    slides.forEach((slide, index) => {
+      if (slide.classList.contains("askr-section")) {
+        chapterTitle = slide.querySelector(":scope > h1, :scope > h2, :scope > h3")?.textContent.trim() || "";
+        return;
+      }
+      if (slide.id === "title-slide") return;
+
+      if (chapterTitle) {
+        let header = slide.querySelector(":scope > .askr-slide-chapter");
+        if (!header) {
+          header = document.createElement("div");
+          header.className = "askr-slide-chapter";
+          header.setAttribute("aria-hidden", "true");
+          header.append(document.createElement("span"));
+          slide.prepend(header);
+        }
+        header.querySelector("span").textContent = chapterTitle;
+      }
+
+      const footerDisabled = slide.getAttribute("data-footer") === "false" || slide.getAttribute("footer") === "false";
+      const slideFooter = slide.querySelector(":scope > .footer");
+      const contentSource = footerDisabled ? null : (slideFooter || footerSource);
+      const number = showNumber ? String(index + 1) : "";
+      if (!contentSource && !number) return;
+      const footer = document.createElement("div");
+      footer.className = "askr-slide-footer";
+      if (contentSource) {
+        const content = document.createElement("span");
+        content.className = "askr-slide-footer-label";
+        for (const child of contentSource.childNodes) content.append(child.cloneNode(true));
+        content.querySelectorAll("[id]").forEach((element) => element.removeAttribute("id"));
+        footer.append(content);
+        if (footerSource) revealElement.dataset.askrSlideFooterCopied = "true";
+      }
+      if (number) {
+        const page = document.createElement("span");
+        page.className = "askr-slide-page-number";
+        page.textContent = number;
+        footer.append(page);
+        revealElement.dataset.askrSlideNumbersCopied = "true";
+      }
+      slide.append(footer);
+    });
+
+    revealElement.dataset.askrSlideChromeApplied = "true";
+  };
+
+  const initialize = () => {
+    const reveal = window.Reveal;
+    if (!reveal) return;
+    if (reveal.isReady()) applySlideChrome(reveal);
+    else reveal.on("ready", () => applySlideChrome(reveal));
+  };
+
+  if (window.Reveal) initialize();
+  else window.addEventListener("load", initialize, { once: true });
+})();
+</script>

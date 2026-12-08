@@ -1,0 +1,61 @@
+---
+title: "Heatmap colors"
+jupyter: python3
+---
+
+Choose a scale by its data domain and visual intent. Every card previews the
+full ramp and copies a Plotly `colorscale` stop list.
+
+## Embla Scale Stops
+
+The four Embla combinations are the shared and colorful sequential and
+diverging ramps. Mint, sunset, blue–orange, and plum–teal are additional
+alternatives for data that benefits from a different hue progression.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_heatmap_scales
+
+show_heatmap_scales()
+```
+
+Apply a copied list to a heatmap and set the data bounds explicitly. For a
+sequential probability use `zmin=0, zmax=1`; for a signed quantity use symmetric
+bounds and `zmid=0`.
+
+```python
+fig.update_traces(colorscale=colorscale, zmin=-1, zmax=1, zmid=0)
+```
+
+```{=html}
+<style>
+  .embla-scale-group { margin: 2rem 0 3rem; }
+  .embla-scale-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+  .embla-scale-card { border: 1px solid var(--bs-border-color, #d5d9df); border-radius: 0.8rem; padding: 1rem; min-width: 0; }
+  .embla-scale-card h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-top: 0; }
+  .embla-scale-card h4 small { font-size: 0.72em; font-weight: 400; opacity: 0.72; }
+  .embla-scale-swatch { height: 2.4rem; border: 1px solid rgba(80, 80, 80, 0.3); border-radius: 0.4rem; }
+  .embla-scale-card > p { display: flex; justify-content: space-between; margin: 0.35rem 0 0.9rem; font-size: 0.85em; }
+  .embla-scale-source { position: relative; }
+  .embla-scale-source pre { padding: 0.8rem 5.2rem 0.8rem 0.8rem; max-height: 15rem; overflow: auto; }
+  .embla-scale-source button { position: absolute; right: 0.5rem; top: 0.5rem; border: 1px solid var(--bs-border-color, #d5d9df); border-radius: 0.35rem; padding: 0.25rem 0.6rem; background: var(--bs-body-bg, white); color: inherit; }
+  @media (max-width: 575px) { .embla-scale-card { padding: 0.75rem; } }
+</style>
+<script>
+  document.addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-copy-scale]");
+    if (!button) return;
+    const code = button.closest(".embla-scale-source")?.querySelector("code")?.textContent;
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      button.textContent = "Copied";
+      window.setTimeout(() => { button.textContent = "Copy"; }, 1200);
+    } catch (error) {
+      button.textContent = "Copy unavailable";
+      window.setTimeout(() => { button.textContent = "Copy"; }, 1800);
+    }
+  });
+</script>
+```

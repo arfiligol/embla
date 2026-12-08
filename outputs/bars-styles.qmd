@@ -1,0 +1,118 @@
+---
+title: "Bar and marker styles"
+subtitle: "Fills, outlines, markers, and palettes"
+aliases:
+  - bars-colors.html
+jupyter: python3
+---
+
+## Fill patterns
+
+Compare four fills with the same bar height, color, and outline. Use a solid
+fill for a single series, or repeat a texture wherever the same category
+appears. On colored bars, use `fillmode="overlay"` to keep the base color
+visible. For monochrome printing, try `fillmode="replace"` with contrasting
+foreground and background colors.
+
+```{python}
+#| echo: false
+#| renderings: [light, dark]
+from chart_contexts import BAR_COLORS
+from design import apply_layout
+from review import display_figure, for_renderings
+import plotly.graph_objects as go
+
+patterns = [("Solid", ""), ("Diagonal", "/"), ("Dots", "."), ("Crosshatch", "x")]
+
+def pattern_samples(appearance):
+    colors = BAR_COLORS[appearance]
+    fill, outline = colors["fills"][0], colors["outlines"][0]
+    names, shapes = zip(*patterns)
+    figure = go.Figure(go.Bar(
+        x=names, y=[1] * len(patterns), width=0.72,
+        marker=dict(color=fill, line=dict(color=outline, width=1.5),
+                    pattern=dict(shape=shapes, fgcolor=outline,
+                                 fillmode="overlay", solidity=0.2)),
+    ))
+    figure.update_layout(height=160, showlegend=False)
+    figure.update_xaxes(fixedrange=True, showgrid=False, showline=False, ticks="")
+    figure.update_yaxes(visible=False, fixedrange=True, range=[0, 1.12])
+    return display_figure(apply_layout(figure, appearance), config={
+        "staticPlot": True, "displayModeBar": False,
+    })
+
+for_renderings(pattern_samples)
+```
+
+| Fill | Plotly `marker.pattern.shape` |
+| --- | --- |
+| Solid | `""` |
+| Diagonal | `"/"` |
+| Dots | `"."` |
+| Crosshatch | `"x"` |
+
+## Palette swatches
+
+Compare Light and Dark side by side. Grouped bars pair a fill with an outline
+and pattern. Stacked populations keep the same state colors in both modes.
+Use teal and rose for signed changes, and pair point colors with marker shapes
+to distinguish reference and updated estimates.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_color_swatches
+
+show_color_swatches("bars")
+```
+
+## Apply a style in Plotly
+
+Set `appearance` to match your figure and use the same series order for fills,
+outlines, and patterns. Adjust `marker.line.width` for outline weight and
+`marker.pattern.solidity` for texture density. The example uses a neutral Plotly canvas in each
+appearance. In an Embla figure, use the shared layout recipe for the canvas
+and keep these settings on the traces.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import BAR_COLORS, BAR_PATTERNS
+from pprint import pformat
+
+palettes = {
+    appearance: {name: colors[name] for name in ("fills", "outlines")}
+    for appearance, colors in BAR_COLORS.items()
+}
+print("```python\nimport plotly.graph_objects as go\n")
+print("palettes = " + pformat(palettes, sort_dicts=False))
+print("patterns = " + repr(BAR_PATTERNS))
+print('''
+appearance = "light"
+palette = palettes[appearance]
+categories = ["Q1", "Q2", "Q3"]
+series = [("A", [3, 5, 4]), ("B", [5, 6, 5]), ("C", [2, 4, 3])]
+
+figure = go.Figure()
+for index, (name, values) in enumerate(series):
+    outline = palette["outlines"][index]
+    figure.add_bar(
+        x=categories, y=values, name=name,
+        marker=dict(
+            color=palette["fills"][index],
+            line=dict(color=outline, width=1.5),
+            pattern=dict(shape=patterns[index], fgcolor=outline,
+                         fillmode="overlay", solidity=0.2),
+        ),
+    )
+figure.update_layout(
+    barmode="group", template="plotly_dark" if appearance == "dark" else "plotly_white"
+)
+figure.show()
+```''')
+```
+
+Use [`marker.color`](bars.qmd#change) for signed fills, and set
+`marker.symbol`, `marker.color`, and `error_x.color` together for
+[paired estimates](bars.qmd#interval). See [Examples](bars.qmd) to choose a
+chart form or the [Usage Tutorial](../usage.qmd) for the shared layout.

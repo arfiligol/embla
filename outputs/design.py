@@ -18,6 +18,7 @@ SEQUENCES = {
     for appearance, sequences in _TOKENS["sequences"].items()
 }
 CHROME = _TOKENS["chrome"]
+SCALES = _TOKENS["scales"]
 FONT = _TOKENS["font"]
 METRICS = _TOKENS["metrics"]
 _SPACING = _TOKENS["spacing"]
@@ -133,8 +134,11 @@ def _span(fig: go.Figure, axis: str) -> tuple[float, float] | None:
     if ax.range is not None:
         return float(ax.range[0]), float(ax.range[1])
     attr = "x" if axis.startswith("x") else "y"
+    trace_axis = axis[0] + axis[5:]
     values: list[float] = []
     for trace in fig.data:
+        if (getattr(trace, f"{attr}axis", None) or attr) != trace_axis:
+            continue
         if getattr(trace, "type", None) == "heatmap":
             values.extend(_numbers(getattr(trace, attr)))
         else:
@@ -162,13 +166,21 @@ def _tick_width(fig: go.Figure, axis: str, size: int) -> int:
 
 
 def _left_ink(fig: go.Figure, metrics: dict) -> int:
-    # 4px axis-to-tick, then the tick label, standoff, then the rotated title box.
-    if fig.layout.yaxis.visible is False:
-        return 0
-    ink = _SPACING["axisTickGap"] + (_tick_width(fig, "yaxis", metrics["tick"]) if fig.layout.yaxis.showticklabels is not False else 0)
-    if fig.layout.yaxis.title and fig.layout.yaxis.title.text:
-        ink += STANDOFF + (metrics["axis"] + _SPACING["axisTitleHeightExtra"])
-    return ink
+    # Subplots can expose several left-side y axes; reserve for the widest one.
+    axis_names = [name for name in fig.layout.to_plotly_json()
+                  if re.fullmatch(r"yaxis\d*", name)] or ["yaxis"]
+    widths = []
+    for name in axis_names:
+        axis = fig.layout[name]
+        if axis.visible is False or axis.side == "right":
+            continue
+        ink = _SPACING["axisTickGap"]
+        if axis.showticklabels is not False:
+            ink += _tick_width(fig, name, metrics["tick"])
+        if axis.title and axis.title.text:
+            ink += STANDOFF + metrics["axis"] + _SPACING["axisTitleHeightExtra"]
+        widths.append(ink)
+    return max(widths, default=0)
 
 
 def _bottom_ink(fig: go.Figure, metrics: dict) -> int:
@@ -211,7 +223,7 @@ def _z_tick_width(trace, size: int) -> int:
 
 
 def _place_legend(fig: go.Figure) -> None:
-    """Horizontal legend under the plot. Plotly grows the bottom margin when it wraps."""
+    """Anchor the horizontal legend to the figure edge, below the plotting area."""
     if not _legend_names(fig):
         return
     fig.update_layout(legend=_TOKENS["legend"])
@@ -234,12 +246,14 @@ def _frame(fig: go.Figure, metrics: dict, color: str | None = None) -> None:
     text = fig.layout.title.text if fig.layout.title else None
     title_gap = OUTER + TITLE_LEADING + TITLE_DESCENT
     top = OUTER + metrics["title"] + title_gap if text else OUTER
+    legend_reserve = (METRICS["legend"] + _SPACING["legendRowGap"] + _SPACING["legendGap"]
+                      if _legend_names(fig) else 0)
     fig.update_layout(
         margin={
             "l": _left_ink(fig, metrics) + OUTER,
             "r": _right_margin(fig, metrics),
             "t": top,
-            "b": _bottom_ink(fig, metrics) + OUTER,
+            "b": _bottom_ink(fig, metrics) + OUTER + legend_reserve,
             "autoexpand": True,
         },
         title_automargin=False,
@@ -338,6 +352,8 @@ def _figure_sizing(fig, *, legend_widths=(), reserve_toolbar=False):
     meta["embla_sizing"] = dict(height=fig.layout.height or _SPACING["defaultHeight"],
         itemWidths=list(legend_widths),
         rowHeight=METRICS["legend"] + _SPACING["legendRowGap"],
+        legendGap=_SPACING["legendGap"],
+        marginBottom=fig.layout.margin.b,
         sideMargins=fig.layout.margin.l + fig.layout.margin.r,
         toolbarBreakpoint=_SPACING["toolbarBreakpoint"], toolbarTop=fig.layout.margin.t)
     if reserve_toolbar:
@@ -357,13 +373,19 @@ def _pulse_layout(fig, chrome):
     base = fig.layout.margin.to_plotly_json()
     names = _legend_names(fig)
     legend_width = max((_text_px(name, METRICS["legend"]) for name in names), default=0) + 40
+    legend_reserve = (METRICS["legend"] + _SPACING["legendRowGap"] + _SPACING["legendGap"]
+                      if names else 0)
     wide = {"legend.orientation": "v", "legend.x": 1.02, "legend.y": 1,
             "legend.xanchor": "left", "legend.yanchor": "top",
-            "margin.r": OUTER + legend_width, "margin.b": base["b"]}
-    narrow = {"legend.orientation": "h", "legend.x": 0, "legend.y": -0.28,
-              "legend.xanchor": "left", "legend.yanchor": "top",
-              "margin.r": base["r"], "margin.b": base["b"] + 2 * (METRICS["legend"] + 8)}
-    _figure_sizing(fig)
+            "legend.xref": "paper", "legend.yref": "paper",
+            "margin.r": OUTER + legend_width, "margin.b": base["b"] - legend_reserve}
+    narrow = {"legend.orientation": "h", "legend.x": 0, "legend.y": 0,
+              "legend.xanchor": "left", "legend.yanchor": "bottom",
+              "legend.xref": "container", "legend.yref": "container",
+              "margin.r": base["r"], "margin.b": base["b"]}
+    legend_widths = [_SPACING["legendSymbolWidth"] + _text_px(name, METRICS["legend"])
+                     for name in names]
+    _figure_sizing(fig, legend_widths=legend_widths)
     meta = dict(fig.layout.meta or {})
     meta["embla_responsive"] = dict(breakpoint=540, narrow=narrow, wide=wide)
     fig.update_layout(meta=meta)
@@ -380,6 +402,7 @@ def _three_d_layout(fig, chrome):
         getattr(fig.layout.scene, name).update(backgroundcolor=chrome["plot"], gridcolor=chrome["grid"],
             linecolor=chrome["axis"], tickfont=dict(size=METRICS["tick"], color=chrome["muted"]),
             title_font=dict(size=METRICS["axis"], color=chrome["text"]))
+    _figure_sizing(fig)
 
 
 def _diagram_layout(fig, chrome):

@@ -8,24 +8,84 @@ an accepted Kit API.
 from __future__ import annotations
 
 import math
+import inspect
 import random
 
 import plotly.graph_objects as go
-from design import SEQUENCES
+from plotly.subplots import make_subplots
+from design import SCALES, SEQUENCES
 
 from design import (CHROME, CONFIG, FONT, METRICS, OUTER, STANDOFF,
                     TITLE_LEADING, TITLE_DESCENT, apply_layout, _frame, _text_px)
 
 LIGHT, DARK = CHROME["light"], CHROME["dark"]
 SCREEN = PRINT = METRICS
+PRINT_CHROME = {
+    "paper": "#ffffff", "plot": "#ffffff", "text": "#171717",
+    "muted": "#343434", "axis": "#555555", "grid": "#dedede",
+}
+PRINT_SVG_WIDTH = 704
+_PRINT_GREYS = ("#171717", "#444444", "#737373", "#a1a1a1")
+_PRINT_COLORS = ("#244D91", "#0B746A", "#884582", "#914416")
+_PRINT_BAR_FILLS = ("#E2EAF8", "#D9EFE9")
+_PRINT_TABLE_HEADER = "#E4EEF6"
 
 
-def apply(fig: go.Figure, *, reading: str, appearance: str) -> go.Figure:
+def apply(fig: go.Figure, *, reading: str, appearance: str,
+          print_color: bool = False) -> go.Figure:
     _share_origin(fig)
     kind = "heatmap" if any(trace.type == "heatmap" for trace in fig.data) else "cartesian"
-    apply_layout(fig, appearance, kind=kind)
+    print_appearance = "light" if reading == "print" and print_color else appearance
+    apply_layout(fig, print_appearance, kind=kind,
+                 chrome=PRINT_CHROME if reading == "print" else None)
+    if reading == "print":
+        _apply_print_encoding(fig, use_color=print_color)
     fig.update_layout(hovermode="x unified" if reading == "screen" else False)
     return fig
+
+
+def _apply_print_encoding(fig: go.Figure, *, use_color: bool = False) -> None:
+    """Use line and marker form as well as color on the paper profile."""
+    dashes = ("solid", "dash", "dot", "dashdot", "longdash", "longdashdot")
+    marker_symbols = ("circle", "square", "diamond", "triangle-up", "x", "cross")
+    series_colors = _PRINT_COLORS if use_color else _PRINT_GREYS
+    for index, trace in enumerate(fig.data):
+        color = series_colors[index % len(series_colors)]
+        if trace.type == "scatter":
+            if trace.mode and "lines" in trace.mode:
+                trace.line.color = color
+                trace.line.dash = dashes[index % len(dashes)]
+            if trace.mode and "markers" in trace.mode:
+                trace.marker.color = color
+                trace.marker.symbol = marker_symbols[index % len(marker_symbols)]
+        elif trace.type == "bar":
+            fill = _PRINT_BAR_FILLS[index % len(_PRINT_BAR_FILLS)] if use_color else "#ffffff"
+            ink = color if use_color else "#252525"
+            trace.marker.color = fill
+            trace.marker.line = {"color": ink, "width": 1}
+            trace.marker.pattern.shape = ("/", "\\", "x", ".")[index % 4]
+            trace.marker.pattern.fgcolor = ink
+            trace.marker.pattern.bgcolor = fill
+        elif trace.type == "heatmap" and not use_color:
+            if trace.zmid is not None:
+                # Keep the authored z values and zmid. Grey stops encode the
+                # negative, neutral, and positive sides around the same zero.
+                trace.colorscale = [[0, "#171717"], [0.5, "#ffffff"], [1, "#777777"]]
+            else:
+                trace.colorscale = [[0, "#ffffff"], [1, "#171717"]]
+        elif trace.type == "table":
+            trace.header.fill.color = _PRINT_TABLE_HEADER if use_color else "#e6e6e6"
+            trace.header.font.color = "#171717"
+            trace.header.line.color = "#777777"
+            trace.cells.fill.color = "#ffffff"
+            trace.cells.font.color = "#171717"
+            trace.cells.line.color = "#d0d0d0"
+
+
+def _svg_dimensions(fig: go.Figure) -> tuple[int, int, float, float]:
+    width = PRINT_SVG_WIDTH
+    height = int(fig.layout.height or 450)
+    return width, height, width * 25.4 / 96, height * 25.4 / 96
 
 
 def _shot(rng: random.Random, p: float, n: int = 2000) -> float:
@@ -56,7 +116,10 @@ def _share_origin(fig: go.Figure) -> None:
     fig.update_yaxes(zeroline=False)
     if xs and min(xs) >= 0:
         fig.update_xaxes(range=[0, max(xs)])
-    if ys and min(ys) >= 0:
+    y_axes = [name for name in fig.layout.to_plotly_json()
+              if name == "yaxis" or (name.startswith("yaxis") and name[5:].isdigit())]
+    has_log_axis = any(fig.layout[name].type == "log" for name in y_axes)
+    if ys and min(ys) >= 0 and not has_log_axis and len(y_axes) <= 1:
         hi = max(ys)
         hi = 1 if hi <= 1 else hi * 1.08
         fig.update_yaxes(range=[0, hi])
@@ -566,11 +629,57 @@ def show_palette(theme: str, size: str, *, reading: str, appearance: str) -> Non
     display_figure(fig, config=config)
 
 
-def display_figure(fig, *, config=CONFIG):
+def display_figure(fig, *, config=CONFIG, print_svg=False):
     """Embed Plotly in Quarto without loading a second document math engine."""
     from IPython.display import HTML, display
-    display(HTML(fig.to_html(full_html=False, include_plotlyjs="cdn",
-                             include_mathjax=False, auto_play=False, config=config)))
+    from uuid import uuid4
+
+    graph_id = f"embla-plot-{uuid4().hex}"
+    if print_svg and fig.layout.legend.orientation == "h":
+        config = {**config, "responsive": False}
+    html = fig.to_html(full_html=False, include_plotlyjs="cdn", div_id=graph_id,
+                       include_mathjax=False, auto_play=False, config=config)
+    if any(trace.type == "table" for trace in fig.data):
+        # Quarto scans column-* classes at startup. Plotly tables use those
+        # names inside their SVG, so draw them after Quarto initializes.
+        before, opening, last_script = html.rpartition("<script>")
+        script, closing, after = last_script.partition("</script>")
+        html = (before + opening + 'window.addEventListener("load", () => {'
+                + script + '}, {once: true});' + closing + after)
+    if print_svg:
+        width, height, width_mm, height_mm = _svg_dimensions(fig)
+        button_id = f"embla-print-svg-{uuid4().hex}"
+        html += f'''<div class="embla-print-export" style="display:flex;align-items:center;gap:.6rem;margin:.5rem 0 1rem;font-family:{FONT};font-size:14px;color:#343434">
+<button id="{button_id}" type="button" style="border:1px solid #a3a3a3;border-radius:4px;background:#fff;color:#171717;padding:.45rem .7rem;font:inherit;cursor:pointer">Download print-ready SVG · {width_mm:.1f} × {height_mm:.1f} mm</button>
+<span role="status" aria-live="polite"></span></div>
+<script>
+document.getElementById("{button_id}").addEventListener("click", async (event) => {{
+  const button = event.currentTarget;
+  const status = button.nextElementSibling;
+  try {{
+    const graph = document.getElementById("{graph_id}");
+    const quarto = document.querySelector('script[src$="site_libs/quarto-html/quarto.js"]');
+    const renderer = quarto && new URL("../../outputs/embla-responsive.mjs", quarto.src);
+    const url = renderer
+      ? await (await import(renderer)).toPrintSvg(Plotly, graph, {width}, {height})
+      : await Plotly.toImage(graph, {{format: "svg", width: {width}, height: {height}}});
+    const source = await (await fetch(url)).text();
+    const xml = new DOMParser().parseFromString(source, "image/svg+xml");
+    const svg = xml.documentElement;
+    svg.setAttribute("width", "{width_mm:.1f}mm");
+    svg.setAttribute("height", "{height_mm:.1f}mm");
+    if (!svg.hasAttribute("viewBox")) svg.setAttribute("viewBox", "0 0 {width} {height}");
+    const blob = new Blob([new XMLSerializer().serializeToString(svg)], {{type: "image/svg+xml"}});
+    const download = document.createElement("a");
+    download.href = URL.createObjectURL(blob);
+    download.download = "embla-print.svg";
+    download.click();
+    URL.revokeObjectURL(download.href);
+    status.textContent = "SVG exported at the stated physical size.";
+  }} catch (error) {{ status.textContent = `SVG export failed: ${{error.message}}`; }}
+}});
+</script>'''
+    display(HTML(html))
 
 
 def for_renderings(draw) -> None:
@@ -579,11 +688,35 @@ def for_renderings(draw) -> None:
         draw(appearance)
 
 
-def show(fig: go.Figure, *, reading: str, appearance: str) -> go.Figure:
-    apply(fig, reading=reading, appearance=appearance)
-    config = {"staticPlot": True, "displayModeBar": False} if reading == "print" else CONFIG
-    display_figure(fig, config=config)
+def show(fig: go.Figure, *, reading: str, appearance: str,
+         print_color: bool = False) -> go.Figure:
+    apply(fig, reading=reading, appearance=appearance, print_color=print_color)
+    if reading == "print":
+        show_print(fig)
+    else:
+        display_figure(fig, config=CONFIG)
     return fig
+
+
+def show_print(fig: go.Figure) -> None:
+    """Display a paper-ready figure and its physical-size SVG download."""
+    config = {"staticPlot": True, "displayModeBar": False}
+    display_figure(fig, config=config, print_svg=True)
+
+
+def copyable_source(function, imports: str) -> None:
+    """Expose the exact rendered figure builder as a collapsed, copyable block."""
+    from html import escape
+    from IPython.display import HTML, display
+
+    source = imports.rstrip() + "\n\n" + inspect.getsource(function)
+    source += (f"\n\nfigure = {function.__name__}()"
+               "\napply_layout(figure, appearance=\"light\", colors=5)"
+               "\nfigure.show(config=CONFIG)")
+    display(HTML(
+        "<details class='embla-copyable-source'><summary>Copyable Plotly recipe</summary>"
+        f"<pre><code>{escape(source)}</code></pre></details>"
+    ))
 
 
 def lines() -> go.Figure:
@@ -598,10 +731,127 @@ def lines() -> go.Figure:
         for t in ts:
             p = 0.5 + 0.5 * math.exp(-t / t2) * math.cos(2 * math.pi * delta * t)
             ys.append(_shot(rng, p))
-        fig.add_trace(go.Scatter(x=ts, y=ys, mode="lines", name=f"δ/2π = {delta} MHz", line={"width": 2}))
+        fig.add_trace(go.Scatter(
+            x=ts, y=ys, mode="lines", name=f"δ/2π = {delta} MHz", line={"width": 2},
+            hovertemplate="P(|1⟩) = %{y:.1%}",
+        ))
     fig.update_layout(title_text="Ramsey")
-    fig.update_xaxes(title_text="t (µs)")
+    fig.update_layout(hoverlabel_namelength=-1)
+    fig.update_xaxes(title_text="t (µs)", unifiedhovertitle_text="t = %{x:.2f} µs")
     fig.update_yaxes(title_text="P(|1⟩)")
+    return fig
+
+
+def uncertainty_example(appearance: str = "light") -> go.Figure:
+    """Synthetic exponential samples, a log-linear least-squares fit, and guide band."""
+    rng = random.Random(18)
+    ts = [i * 0.5 for i in range(25)]
+    relative_sigma = 0.075
+    ideal = [0.82 * math.exp(-t / 5.5) for t in ts]
+    observed = [value * math.exp(rng.gauss(0, relative_sigma)) for value in ideal]
+    # Ordinary least squares on ln(y) = intercept + slope * t. All generated
+    # observations are positive by construction, so no values are discarded.
+    mean_t = sum(ts) / len(ts)
+    log_values = [math.log(value) for value in observed]
+    mean_log_y = sum(log_values) / len(log_values)
+    slope = sum((t - mean_t) * (value - mean_log_y)
+                for t, value in zip(ts, log_values)) / sum((t - mean_t) ** 2 for t in ts)
+    intercept = mean_log_y - slope * mean_t
+    fitted = lambda t: math.exp(intercept + slope * t)
+    color = SEQUENCES[appearance][5][0]
+    rgb = tuple(int(color[index:index + 2], 16) for index in (1, 3, 5))
+    band_color = f"rgba({rgb[0]}, {rgb[1]}, {rgb[2]}, 0.15)"
+    curve_t = [i * 0.1 for i in range(121)]
+    curve = [fitted(t) for t in curve_t]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(
+        x=curve_t, y=[value * (1 + relative_sigma) for value in curve], mode="lines",
+        line={"width": 0}, showlegend=False, hoverinfo="skip",
+    ))
+    fig.add_trace(go.Scatter(
+        x=curve_t, y=[value * (1 - relative_sigma) for value in curve], mode="lines",
+        line={"width": 0}, fill="tonexty", fillcolor=band_color,
+        name="Illustrative ±7.5% band", hoverinfo="skip",
+    ))
+    fig.add_trace(go.Scatter(
+        x=curve_t, y=curve, mode="lines", name="Log-linear least-squares fit",
+        line={"width": 2.5, "color": color},
+    ))
+    fig.add_trace(go.Scatter(
+        x=ts, y=observed, mode="markers", name="Synthetic samples",
+        marker={"size": 8, "color": color}, error_y={"type": "data", "array": [value * relative_sigma for value in observed],
+                                     "color": color, "visible": True, "thickness": 1.5, "width": 4},
+        customdata=[[value * relative_sigma] for value in observed],
+        hovertemplate="t = %{x:.1f} s<br>value = %{y:.3f}<br>assigned σ = %{customdata[0]:.3f}<extra></extra>",
+    ))
+    fig.update_layout(title_text="Uncertainty and model")
+    fig.update_xaxes(title_text="Time (s)")
+    fig.update_yaxes(title_text="Normalized response")
+    return fig
+
+
+def log_axis_example() -> go.Figure:
+    """Positive exponential decay illustrating a logarithmic response axis."""
+    ts = [i * 0.5 for i in range(25)]
+    taus = (2.0, 4.0, 8.0)
+    fig = go.Figure()
+    for tau in taus:
+        fig.add_trace(go.Scatter(
+            x=ts, y=[math.exp(-t / tau) for t in ts], mode="lines+markers",
+            name=f"τ = {tau:g} s", line={"width": 2}, marker={"size": 5},
+        ))
+    fig.update_layout(title_text="Exponential decay on a log axis")
+    fig.update_xaxes(title_text="Time (s)")
+    fig.update_yaxes(title_text="Normalized response", type="log",
+                     range=[-2.7, 0], tickmode="array",
+                     tickvals=[1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005, 0.002],
+                     ticktext=["1", "0.5", "0.2", "0.1", "0.05", "0.02", "0.01", "0.005", "0.002"])
+    return fig
+
+
+def shared_axis_subplots() -> go.Figure:
+    """Four analytic decay examples with one shared time axis."""
+    amplitudes_and_taus = ((0.08, 0.8), (0.03, 1.6), (0.012, 3.2), (0.004, 6.4))
+    fig = make_subplots(
+        rows=2, cols=2, shared_xaxes=True,
+        vertical_spacing=0.18, horizontal_spacing=0.18,
+    )
+    ts = [i * 0.2 for i in range(101)]
+    for (row, col), (amplitude, tau) in zip(((1, 1), (1, 2), (2, 1), (2, 2)), amplitudes_and_taus):
+        fig.add_trace(go.Scatter(
+            x=ts, y=[amplitude * math.exp(-t / tau) for t in ts],
+            mode="lines", name=f"A = {amplitude:g}, τ = {tau:g} s", line={"width": 2},
+        ), row=row, col=col)
+    for axis_name in ("xaxis", "xaxis2", "xaxis4"):
+        fig.layout[axis_name].matches = "x3"
+    fig.update_layout(title_text="Shared-axis decay comparison", height=600)
+    fig.update_yaxes(title_text="Response (a.u.)", row=1, col=1)
+    responsive = {
+        "breakpoint": 560,
+        "wide": {
+            "height": 600,
+            "xaxis.domain": [0, 0.44], "xaxis2.domain": [0.56, 1],
+            "xaxis3.domain": [0, 0.44], "xaxis4.domain": [0.56, 1],
+            "yaxis.domain": [0.56, 1], "yaxis2.domain": [0.56, 1],
+            "yaxis3.domain": [0, 0.44], "yaxis4.domain": [0, 0.44],
+            "xaxis.showticklabels": False, "xaxis2.showticklabels": False,
+            "xaxis3.showticklabels": True, "xaxis4.showticklabels": True,
+            "xaxis3.title.text": "Time (s)", "xaxis4.title.text": "",
+        },
+        "narrow": {
+            "height": 960,
+            "xaxis.domain": [0, 1], "xaxis2.domain": [0, 1],
+            "xaxis3.domain": [0, 1], "xaxis4.domain": [0, 1],
+            "yaxis.domain": [0.77, 1], "yaxis2.domain": [0.52, 0.75],
+            "yaxis3.domain": [0.27, 0.50], "yaxis4.domain": [0, 0.25],
+            "xaxis.showticklabels": False, "xaxis2.showticklabels": False,
+            "xaxis3.showticklabels": False, "xaxis4.showticklabels": True,
+            "xaxis3.title.text": "", "xaxis4.title.text": "Time (s)",
+        },
+    }
+    meta = dict(fig.layout.meta or {})
+    meta["embla_responsive"] = responsive
+    fig.update_layout(meta=meta)
     return fig
 
 
@@ -650,9 +900,10 @@ def heatmaps() -> list[go.Figure]:
         population.append(row_p)
         bloch.append(row_z)
     figures = []
+    scales = SCALES["shared"]
     for name, z, scale, zmid in (
-        ("Rabi chevron", population, "Blues", None),
-        ("⟨Z⟩ chevron", bloch, "RdBu", 0),
+        ("Rabi chevron", population, scales["sequential"], None),
+        ("⟨Z⟩ chevron", bloch, scales["diverging"], 0),
     ):
         fig = go.Figure(go.Heatmap(z=z, x=times, y=deltas, colorscale=scale, zmid=zmid, showscale=True))
         fig.update_layout(title_text=name)
@@ -662,7 +913,7 @@ def heatmaps() -> list[go.Figure]:
     return figures
 
 
-def table(appearance: str, reading: str = "screen") -> go.Figure:
+def table(appearance: str, reading: str = "screen", *, print_color: bool = False) -> go.Figure:
     colors = {"light": LIGHT, "dark": DARK}[appearance]
     metrics = {"screen": SCREEN, "print": PRINT}[reading]
     header_fill = colors["text"]
@@ -676,7 +927,11 @@ def table(appearance: str, reading: str = "screen") -> go.Figure:
             ["13.9", "16.8", "11.5", "21.0"],
         ], "fill_color": colors["paper"], "font": {"family": FONT, "color": colors["text"], "size": metrics["tick"]}, "align": "left", "height": 32 if reading == "screen" else 26, "line_color": colors["grid"]},
     )])
-    return apply_layout(fig, appearance, kind="table")
+    apply_layout(fig, appearance, kind="table",
+                 chrome=PRINT_CHROME if reading == "print" else None)
+    if reading == "print":
+        _apply_print_encoding(fig, use_color=print_color)
+    return fig
 
 
 def anchors(appearance: str, reading: str = "screen") -> list[go.Figure]:
@@ -728,13 +983,14 @@ def _check() -> None:
     apply(fig, reading="screen", appearance="light")
     assert fig.data[0].name.startswith("δ/2π")
     assert 0 <= min(fig.data[0].y) and max(fig.data[0].y) <= 1
-    assert fig.layout.paper_bgcolor == "#faf8f8"
+    assert fig.layout.paper_bgcolor == "#FAF8F8"
     assert fig.layout.yaxis.range[0] == 0
     assert fig.layout.xaxis.range[0] == 0
     assert fig.layout.font.size == 16
     assert fig.layout.title.font.size == 22
     assert fig.layout.legend.orientation == "h"
-    assert fig.layout.legend.y == -0.28
+    assert fig.layout.legend.yref == "container"
+    assert fig.layout.legend.y == 0
     assert fig.layout.title.pad.b == OUTER + TITLE_LEADING + TITLE_DESCENT
     assert fig.layout.title.pad.l == OUTER
     assert _text_px("0.8", 16) == 20
@@ -744,7 +1000,7 @@ def _check() -> None:
     heat = heatmaps()[0]
     apply(heat, reading="screen", appearance="light")
     assert heat.data[0].colorbar.len is None
-    assert heat.layout.margin.b == fig.layout.margin.b
+    assert heat.layout.margin.b < fig.layout.margin.b
     assert fig.layout.margin.r < heat.layout.margin.r
     assert heat.layout.yaxis.range is None
     anchor = anchors("light")[0]
@@ -754,8 +1010,24 @@ def _check() -> None:
     fig = lines()
     apply(fig, reading="print", appearance="dark")
     assert fig.layout.font.size == 16
-    assert fig.layout.paper_bgcolor == "#161618"
+    assert fig.layout.paper_bgcolor == "#ffffff"
+    assert fig.layout.plot_bgcolor == "#ffffff"
+    assert [trace.line.dash for trace in fig.data] == ["solid", "dash", "dot", "dashdot"]
     assert fig.layout.hovermode is False
+    bars_fig = bars()
+    apply(bars_fig, reading="print", appearance="light")
+    assert [trace.marker.pattern.shape for trace in bars_fig.data if trace.type == "bar"] == ["/", "\\"]
+    assert [trace.marker.symbol for trace in bars_fig.data if trace.type == "scatter"] == ["diamond", "triangle-up"]
+    z_fig = heatmaps()[1]
+    original_z = [list(row) for row in z_fig.data[0].z]
+    original_zmid = z_fig.data[0].zmid
+    apply(z_fig, reading="print", appearance="light")
+    assert [list(row) for row in z_fig.data[0].z] == original_z
+    assert z_fig.data[0].zmid == original_zmid == 0
+    assert z_fig.data[0].colorscale[0][1] == "#171717"
+    table_fig = table("light", "print")
+    assert table_fig.layout.paper_bgcolor == "#ffffff"
+    assert table_fig.layout.width is None
     sample = palette_lines("Embla", "6", "light")
     assert len(sample.data) == 6
     assert sample.data[0].line.color == THEME_LINES["Embla"]["light"]["6"]["colors"][0]

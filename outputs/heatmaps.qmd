@@ -1,65 +1,131 @@
 ---
 title: "Heatmaps"
-subtitle: "Screen and print"
+subtitle: "Population, signed response, and analytical fields"
 jupyter: python3
 ---
 
-Each scale is its own figure. The chevron is the driven two-level population
+Heatmaps use Embla scales for sequential and diverging quantities. Light and
+Dark keep the same plot surface and scale; only the figure surround follows the
+documentation theme. Compare available ramps in [Colors](heatmaps-colors.qmd),
+[Documentation](heatmaps-docs.qmd), and [Slides](heatmaps-slides.qmd#/rabi-population).
+
+The driven two-level population is
 
 $$
-P(t)=\frac{\Omega^2}{\Omega_R^2}\sin^2\!\left(\frac{\Omega_R t}{2}\right)
+P_{|1\rangle}(t)=\frac{\Omega^2}{\Omega_R^2}\sin^2\!\left(\frac{\Omega_R t}{2}\right)
 \exp(-\Gamma t),\qquad \Omega_R=\sqrt{\Omega^2+\delta^2}.
 $$
 
-with $\Omega/(2\pi)=20\,\mathrm{MHz}$ and shot noise.
-$\langle Z\rangle=1-2P$ uses a diverging scale.
-Synthetic example, not a measurement. The page mode selects the matching figure.
+Here $\Omega/(2\pi)=20\,\mathrm{MHz}$; $\langle Z\rangle=1-2P_{|1\rangle}$
+is centered on zero. All data are illustrative, not measurements.
 
-## Screen
+## Rabi chevron {#rabi-chevron}
 
-### Rabi chevron
+The population $P_{|1\rangle}$ and its signed transformation
+$\langle Z\rangle=1-2P_{|1\rangle}$ come from the same underlying data. Each
+view fixes its data range and midpoint so the color scale preserves meaning.
 
-```{python}
-#| renderings: [light, dark]
-from review import for_renderings, heatmaps, show
-
-def heatmap(name):
-    return next(fig for fig in heatmaps() if fig.layout.title.text == name)
-
-for_renderings(lambda appearance: show(heatmap("Rabi chevron"), reading="screen", appearance=appearance))
-```
-
-### ⟨Z⟩ chevron
-
-```{python}
-#| renderings: [light, dark]
-for_renderings(lambda appearance: show(heatmap("⟨Z⟩ chevron"), reading="screen", appearance=appearance))
-```
-
-## Print
-
-### Rabi chevron
-
-```{python}
-#| renderings: [light, dark]
-for_renderings(lambda appearance: show(heatmap("Rabi chevron"), reading="print", appearance=appearance))
-```
-
-### ⟨Z⟩ chevron
-
-```{python}
-#| renderings: [light, dark]
-for_renderings(lambda appearance: show(heatmap("⟨Z⟩ chevron"), reading="print", appearance=appearance))
-```
-
-## Analytical diverging field
-
-The analytical function sin(x) cos(y) uses Plotly's native RdBu scale, centered
-at the function's zero value.
+::: {.panel-tabset}
+### Blue · P(|1⟩)
 
 ```{python}
 #| echo: false
-#| renderings: [light, dark]
-from gallery import show as show_candidate
-for_renderings(lambda mode: show_candidate("heatmap", mode))
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("rabi-population", "examples")
+```
+
+### Multicolor · P(|1⟩)
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("rabi-population", "examples", colorful=True)
+```
+
+### Red–blue · ⟨Z⟩
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("signed-chevrons", "examples")
+```
+
+### Purple–green · ⟨Z⟩
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("signed-chevrons", "examples", colorful=True)
+```
+:::
+
+## Qubit readout assignment matrix {#readout-matrix}
+
+Rows show prepared states and columns show reported states. The diagonal cells
+show correct assignment probability; off-diagonal cells expose confusion.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("readout-matrix", "examples")
+```
+
+## Frequency bias response {#frequency-bias-map}
+
+An analytical response map shows frequency shift across bias and drive offset.
+It is illustrative data, not a device measurement.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("frequency-bias-map", "examples")
+```
+
+## Analytical signed field {#analytical-field}
+
+The multicolor diverging ramp shows positive and negative regions of the
+continuous field $\sin(x)\cos(y)$.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("analytical-field", "examples", colorful=True)
+```
+
+## Print profile {#print}
+
+Both profiles use white paper. Color uses the shared Embla Light scales.
+Grayscale uses lightness for population and preserves a white midpoint at zero
+in the signed figure. Both exports use the same samples and value ranges.
+
+::: {.panel-tabset}
+### Color
+
+```{python}
+#| echo: false
+from chart_contexts import heatmap_example
+from review import show
+
+print_examples = (("rabi-population", "Rabi population"), ("signed-chevrons", "⟨Z⟩ chevron"))
+for example, title in print_examples:
+    figure = heatmap_example(example, "light")
+    figure.update_layout(title_text=title)
+    _ = show(figure, reading="print", appearance="light", print_color=True)
+```
+
+### Grayscale
+
+```{python}
+#| echo: false
+for example, title in print_examples:
+    figure = heatmap_example(example, "light")
+    figure.update_layout(title_text=title)
+    _ = show(figure, reading="print", appearance="light")
+```
+:::
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
 ```

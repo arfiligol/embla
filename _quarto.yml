@@ -5,6 +5,12 @@ project:
     - outputs/embla-layout.mjs
     - outputs/embla-responsive.mjs
     - outputs/embla-tokens.json
+    - outputs/lines-context.mjs
+    - outputs/chart-contexts.mjs
+    - outputs/bloch-controls.mjs
+    - outputs/field-slice.mjs
+    - outputs/table-slide-palettes.json
+    - outputs/table-slides.mjs
   render:
     - "*.qmd"
     - "outputs/*.qmd"
@@ -33,30 +39,72 @@ website:
     - id: outputs
       title: "Pages"
       style: docked
-      collapse-level: 2
+      collapse-level: 1
       contents:
         - text: "Overview"
           href: outputs/index.qmd
-        - text: "Lines"
-          href: outputs/lines.qmd
-        - text: "Bars and markers"
-          href: outputs/bars.qmd
-        - text: "Heatmaps"
-          href: outputs/heatmaps.qmd
-        - text: "Table"
-          href: outputs/table.qmd
-        - text: "3D"
-          href: outputs/three-d.qmd
-        - text: "Diagrams"
-          href: outputs/diagrams.qmd
-        - text: "Colors"
-          href: outputs/themes.qmd
+        - section: "Lines"
+          contents:
+            - text: "Examples"
+              href: outputs/lines.qmd
+            - text: "Styles"
+              href: outputs/lines-styles.qmd
+            - text: "Documentation"
+              href: outputs/lines-docs.qmd
+            - text: "Slides"
+              href: outputs/lines-slides.qmd#/five-series
+            - text: "Live example"
+              href: outputs/live.qmd
+        - section: "Bars and markers"
+          contents:
+            - text: "Examples"
+              href: outputs/bars.qmd
+            - text: "Styles"
+              href: outputs/bars-styles.qmd
+            - text: "Documentation"
+              href: outputs/bars-docs.qmd
+            - text: "Slides"
+              href: outputs/bars-slides.qmd#/coherence
+        - section: "Heatmaps"
+          contents:
+            - text: "Examples"
+              href: outputs/heatmaps.qmd
+            - text: "Colors"
+              href: outputs/heatmaps-colors.qmd
+            - text: "Documentation"
+              href: outputs/heatmaps-docs.qmd
+            - text: "Slides"
+              href: outputs/heatmaps-slides.qmd#/rabi-population
+        - section: "Table"
+          contents:
+            - text: "Examples"
+              href: outputs/table.qmd
+            - text: "Styles"
+              href: outputs/table-styles.qmd
+            - text: "Documentation"
+              href: outputs/table-docs.qmd
+            - text: "Slides"
+              href: outputs/table-slides.qmd#/coherence-table
+        - section: "3D"
+          contents:
+            - text: "Examples"
+              href: outputs/three-d.qmd
+            - text: "Colors"
+              href: outputs/three-d-colors.qmd
+            - text: "Documentation"
+              href: outputs/three-d-docs.qmd
+            - text: "Slides"
+              href: outputs/three-d-slides.qmd#/chip-geometry
+        - section: "Diagrams"
+          contents:
+            - text: "Examples"
+              href: outputs/diagrams.qmd
 
 lang: en
 
 format:
   askr-html:
-    include-after-body: outputs/quantum-view.html
+    include-in-header: outputs/quantum-view.html
     toc: true
     toc-title: "Sections"
     toc-location: right

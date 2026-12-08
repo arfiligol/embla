@@ -155,7 +155,9 @@ function formatTick(value, step) {
 function axisSpan(data, layout, axisName) {
   if (layout[axisName].range != null) return layout[axisName].range.map(Number);
   const attribute = axisName.startsWith('x') ? 'x' : 'y';
-  const values = data.flatMap(trace => Array.from(trace[attribute] ?? []))
+  const traceAxis = attribute + axisName.slice(5);
+  const values = data.filter(trace => (trace[`${attribute}axis`] ?? attribute) === traceAxis)
+    .flatMap(trace => Array.from(trace[attribute] ?? []))
     .filter(value => typeof value === 'number');
   return values.length ? values.reduce(([low, high], value) => [Math.min(low, value), Math.max(high, value)], [Infinity, -Infinity]) : null;
 }
@@ -201,10 +203,13 @@ function frame(data, layout) {
     pad: {b: titleGap, l: spacing.outer, t: 0},
   });
   let leftInk = 0;
-  if (layout.yaxis.visible !== false) {
-    leftInk = spacing.axisTickGap + (layout.yaxis.showticklabels !== false ? tickWidth(data, layout, 'yaxis') : 0);
-    if (layout.yaxis.title.text) leftInk += spacing.standoff + metrics.axis + spacing.axisTitleHeightExtra;
-  }
+  leftInk = Math.max(0, ...Object.keys(layout).filter(axisName => /^yaxis\d*$/.test(axisName)).map(axisName => {
+    const axis = layout[axisName];
+    if (axis.visible === false || axis.side === 'right') return 0;
+    let ink = spacing.axisTickGap + (axis.showticklabels !== false ? tickWidth(data, layout, axisName) : 0);
+    if (axis.title.text) ink += spacing.standoff + metrics.axis + spacing.axisTitleHeightExtra;
+    return ink;
+  }));
   let bottomInk = 0;
   if (layout.xaxis.visible !== false) {
     bottomInk = spacing.axisTickGap + metrics.tick + spacing.xTickHeightExtra;
@@ -215,7 +220,8 @@ function frame(data, layout) {
       l: leftInk + spacing.outer,
       r: rightMargin(data, layout),
       t: layout.title.text ? spacing.outer + metrics.title + titleGap : spacing.outer,
-      b: bottomInk + spacing.outer, autoexpand: true,
+      b: bottomInk + spacing.outer + (names.length
+        ? metrics.legend + spacing.legendRowGap + spacing.legendGap : 0), autoexpand: true,
     }, title: {automargin: false},
   });
   layout.meta ??= {};
@@ -223,6 +229,8 @@ function frame(data, layout) {
     height: layout.height || spacing.defaultHeight,
     itemWidths: names.map(name => spacing.legendSymbolWidth + textPixels(name, metrics.legend)),
     rowHeight: metrics.legend + spacing.legendRowGap,
+    legendGap: spacing.legendGap,
+    marginBottom: layout.margin.b,
     sideMargins: layout.margin.l + layout.margin.r,
     toolbarBreakpoint: spacing.toolbarBreakpoint, toolbarTop: layout.margin.t,
   };

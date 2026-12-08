@@ -1,0 +1,30 @@
+---
+title: "Lines in documentation"
+---
+
+In an Askr article, match the figure surround to the page. The margin uses
+the article's chart paper color. The plotting surface, grid, and series use
+Embla's Light or Dark defaults. Switch the page appearance to compare. See
+[Styles](lines-styles.qmd) for line dashes, marker symbols, and color roles.
+
+## Five series
+
+```{=html}
+<div data-line-series-count="5"></div>
+```
+
+## Ten series
+
+```{=html}
+<div data-line-series-count="10"></div>
+```
+
+## Twenty series
+
+```{=html}
+<div data-line-series-count="20"></div>
+<script type="module" src="lines-context.mjs"></script>
+```
+
+Compare these curves in [Slides](lines-slides.qmd#/five-series) or copy the
+[line layout recipe](../usage.qmd#use-a-page-palette).

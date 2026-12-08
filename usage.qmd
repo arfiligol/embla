@@ -33,13 +33,36 @@ the title and plotted data.
 The default legend is horizontal below the plot;
 the pulse example uses its container-specific rule described below.
 
-### Use a page palette
+### Match the figure surround {#use-a-page-palette}
 
-Pass `chrome` to override any of `paper`, `plot`, `text`, `muted`, `grid`,
-or `axis`. Each omitted or null entry uses Embla's token for the selected appearance.
-Pass `sequence` with your own trace colors to replace the 5-, 10- or 20-color
-Embla sequence. These options use the same names in Python and JavaScript and
-keep Embla's typography, spacing, legend and interaction settings.
+For lines, select Embla's Light or Dark appearance and a shared 5-, 10-, or
+20-color sequence. Pass only `chrome.paper` to adapt the area outside the plot.
+In an Askr article, use `--askr-chart-paper`. In Askr Slides, try
+`--askr-slide-surface` for a figure that sits on its own surface. The plot
+background, grid, and series colors continue to come from Embla.
+
+```python
+size = 5 if series_count <= 5 else 10 if series_count <= 10 else 20
+apply_layout(figure, appearance=appearance, colors=size,
+             chrome={"paper": figure_surround})
+```
+
+```javascript
+const root = document.documentElement;
+const role = inSlides ? "--askr-slide-surface" : "--askr-chart-paper";
+const paper = getComputedStyle(root).getPropertyValue(role).trim();
+const size = seriesCount <= 5 ? 5 : seriesCount <= 10 ? 10 : 20;
+const styled = applyLayout(data, layout, {
+  appearance: root.dataset.askrTheme ?? "light",
+  colors: size,
+  chrome: {paper: paper || undefined},
+});
+```
+
+In the browser, read the CSS property again on `askr:theme-change`. Use explicit
+trace colors if the same series must keep its color across figures.
+[Documentation example](outputs/lines-docs.qmd) ·
+[Slides example](outputs/lines-slides.qmd#/five-series)
 
 The [live recipe](outputs/live.qmd#redraw-one-container) reads the six
 `--askr-chart-*` custom properties on every Askr theme change. A figure
@@ -65,7 +88,7 @@ The three categorical sequences follow an indigo-to-red family. Light mode uses
 bright purple, cyan, green, yellow, and warm orange-red. The recipe samples linear
 RGB interpolation between six reference colors at equal intervals. A sequence
 need not include every reference color: the five-color midpoint falls between
-green and yellow. See [Colors](outputs/themes.qmd) for swatches and cycling
+green and yellow. See [Line styles](outputs/lines-styles.qmd#colors) for swatches and cycling
 examples with 7, 12, and 22 curves.
 
 ```{python}
@@ -82,6 +105,11 @@ print("```python\n" + recipe_path.read_text(encoding="utf-8") + "\n```")
 This example computes six sine and cosine curves to illustrate appearance.
 They are not device measurements. `x` is a phase parameter; sampling is specific
 to this plotting example. Switch the page appearance to compare matching figures.
+The six series are distinct categories. This example passes an explicit six-color
+`sequence` and alternates solid and dashed lines for overlapping curves. Each
+color reaches at least 3:1 against its plot background. The nearest pair exceeds
+6 on the OKLab distance scale (×100) under normal vision and simulated
+red–green color vision deficiency.
 
 The executed documentation uses `review.display_figure`, a small HTML display
 adapter that disables Plotly's MathJax injection and leaves Quarto as the page's
@@ -102,6 +130,10 @@ from design import CONFIG, SEQUENCES, apply_layout
 from review import display_figure
 
 x = [2 * math.pi * index / 240 for index in range(241)]
+example_colors = {
+    "light": ["#1F77B4", "#E36A00", "#2CA02C", "#8C564B", "#7F7F7F", "#149AAB"],
+    "dark": ["#4477AA", "#E36A00", "#70CB72", "#B67167", "#C0C0C0", "#54ACBF"],
+}
 series = [
     ("cos(x)", [math.cos(value) for value in x]),
     ("sin(x)", [math.sin(value) for value in x]),
@@ -116,14 +148,17 @@ series = [
 #| renderings: [light, dark]
 for appearance in ("light", "dark"):
     fig = go.Figure()
-    for name, values in series:
-        fig.add_trace(go.Scatter(x=x, y=values, name=name, mode="lines"))
+    for index, (name, values) in enumerate(series):
+        fig.add_trace(go.Scatter(
+            x=x, y=values, name=name, mode="lines",
+            line={"dash": "solid" if index % 2 == 0 else "dash"},
+        ))
     fig.update_layout(
         title="Analytical trigonometric curves",
         xaxis_title="Phase parameter x (rad)",
         yaxis_title="Amplitude (dimensionless)",
     )
-    apply_layout(fig, appearance, colors=10, kind="cartesian")
+    apply_layout(fig, appearance, sequence=example_colors[appearance])
     display_figure(fig, config=CONFIG)
 ```
 
@@ -183,6 +218,101 @@ paired_fig.show(config=CONFIG)
 html = paired_fig.to_html(config=CONFIG, include_plotlyjs=True, full_html=True)
 Path("figure.html").write_text(html, encoding="utf-8")
 ```
+
+## Export a figure for print {#print-profiles}
+
+The gallery's Print recipe uses white paper and dark labels in either site
+appearance. Color uses a paper palette and distinguishes the Ramsey series by
+line style as well as hue. Set `print_color=False` for a grayscale copy.
+
+```{python}
+from review import lines, show
+
+_ = show(lines(), reading="print", appearance="light", print_color=True)
+```
+
+Select **Download print-ready SVG** to export at 186.3 mm wide. The export height
+comes from the figure layout. Compare Color and Grayscale on the same data in
+the [Lines print profile](outputs/lines.qmd#print).
+
+## Use the page palette in Askr Slides
+
+The floating 2Q1C lesson uses a bar chart shared by the audience deck and the
+presenter's current-slide preview. Each window draws the chart with its own
+Askr palette and keeps its own zoom. Give the chart, traces, and points stable
+identities across redraws so the presenter can relay a hover to the matching
+point. [Askr Slides](https://github.com/arfiligol/askr/issues/41)
+
+Serve `embla-layout.mjs` and `embla-tokens.json` alongside the chart script.
+Use the Plotly bundle already loaded by the deck. In the lesson's chart
+script, keep the existing slider and bar data. Replace its initial draw and
+theme redraw with the following. Here `host` is the existing chart element,
+`data` is its trace array, and `layout` and `config` are the lesson's existing
+geometry and Plotly options. Make the lesson's `start` function async and
+replace its draw and chart-creation block, immediately before it looks up
+`regional-mixing-angle-value`. Keep `barColors` for the bar colors and
+`resizeAfterPdfLayout` for fitting the graph to Reveal's print page. The
+replacement registers the theme listener, so remove the original listener
+near the end of `start`.
+[2Q1C chart source](https://github.com/arfiligol/askr/blob/v0.17.0/slides/floating-2q1c/assets/plotly-slide.js)
+
+```javascript
+const {applyLayout, config: emblaConfig} = await import("./embla-layout.mjs");
+
+function slideAppearance() {
+  const root = document.documentElement;
+  const style = getComputedStyle(root);
+  const chrome = {};
+  for (const role of ["paper", "plot", "text", "muted", "grid", "axis"]) {
+    const value = style.getPropertyValue(`--askr-chart-${role}`).trim();
+    if (value) chrome[role] = value;
+  }
+  return {appearance: root.dataset.askrTheme ?? "light", chrome};
+}
+
+const printing = new URLSearchParams(location.search).has("print-pdf");
+const plotConfig = {
+  ...emblaConfig,
+  ...config,
+  modeBarButtonsToRemove: [
+    ...emblaConfig.modeBarButtonsToRemove,
+    ...(config.modeBarButtonsToRemove ?? []),
+  ],
+};
+if (printing) {
+  Object.assign(plotConfig, {staticPlot: true, displayModeBar: false});
+}
+
+let drawing = Promise.resolve();
+function redraw() {
+  drawing = drawing.then(() => {
+    const theme = slideAppearance();
+    data[0].marker.color = barColors(theme.appearance);
+    const styled = applyLayout(data, {...layout, uirevision: "2q1c"}, theme);
+    styled.margin.t = layout.margin.t;
+    return window.Plotly.react(host, data, styled, plotConfig);
+  });
+  return drawing;
+}
+
+document.addEventListener("askr:theme-change", redraw);
+await redraw();
+if (printing) {
+  if (host.closest(".pdf-page")) resizeAfterPdfLayout();
+  else window.Reveal.on("pdf-ready", resizeAfterPdfLayout);
+}
+```
+
+The 2Q1C slide sets `layout.height` to 360 and `layout.margin.t` to 40 in
+slide pixels. Its host already allocates this space to the chart and toolbar.
+The main deck and the preview scale that same layout. Keep the same
+`uirevision` and figure element while changing the palette or slider value.
+Change `uirevision` when the figure changes what its axes mean.
+
+For PDF, draw from the source's initial slider value of 45°. Keep the lesson's
+post-layout resize after Reveal's `pdf-ready` event so the chart fits the final
+page. The playback slide continues to use Askr's presenter controls and hover
+relay.
 
 ## Reuse pulse and Bloch container interactions
 
@@ -244,10 +374,12 @@ camera choice, axis ranges, aspect ratios, shapes, and annotations. See
 [3D](outputs/three-d.qmd), [Diagrams](outputs/diagrams.qmd), and
 [Lines](outputs/lines.qmd) for complete examples.
 
-Heatmaps of numerical values use a continuous `colorscale`. Categorical
-`SEQUENCES` distinguish named series and do not encode numerical magnitude.
-Choose the scale, colorbar units, normalization, and numerical range explicitly
-for the data.
+Use the same explicit `colorscale` stop array in Python and JavaScript when
+the charts must match. Copy a sequential or diverging array from
+[Heatmap Colors](outputs/heatmaps-colors.qmd#embla-scale-stops). Embla's gallery
+uses the same stops in Light and Dark. Set the colorbar title and the numerical
+domain in the figure. For traces that share a `coloraxis`, set the color scale
+and domain on that shared axis.
 
 See Plotly's official [template documentation](https://plotly.com/python/templates/)
 and [configuration documentation](https://plotly.com/python/configuration-options/)

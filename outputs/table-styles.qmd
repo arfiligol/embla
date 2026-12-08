@@ -1,0 +1,152 @@
+---
+title: "Table styles"
+subtitle: "Row structure and semantic cell fills"
+aliases:
+  - table-colors.html
+jupyter: python3
+---
+
+Examples show which table form fits a task. This page compares four table
+styles across Askr Slides' four themes in Light and Dark: alternating rows,
+categorical status, signed change, and a shared pass-rate scale. All numbers
+come from the Table examples and are illustrative.
+
+## Theme and appearance comparison
+
+Each sample combines the selected theme's header, row, rule, and text colors
+with the table example's semantic fills. The pass-rate ramp uses the same
+0–100% endpoints as the Slides examples.
+
+```{python}
+#| echo: false
+#| output: asis
+import json
+import math
+import re
+from html import escape
+from pathlib import Path
+
+import chart_contexts
+from chart_contexts import delta_table_example, status_example, table_example, yield_table_example
+
+palette_path = Path(chart_contexts.__file__).with_name("table-slide-palettes.json")
+slide_palettes = json.loads(palette_path.read_text())
+rate_figure = yield_table_example("light", slides=True)
+rates = rate_figure.data[0].meta["passRates"]
+coherence_values = table_example("light", slides=True).data[0].cells.values
+
+def blend_hex(start, end, fraction):
+    start_rgb = [int(start[offset:offset + 2], 16) for offset in (1, 3, 5)]
+    end_rgb = [int(end[offset:offset + 2], 16) for offset in (1, 3, 5)]
+    channels = [math.floor(a + (b - a) * fraction + 0.5) for a, b in zip(start_rgb, end_rgb)]
+    return "#" + "".join(f"{channel:02X}" for channel in channels)
+
+for theme, appearances in slide_palettes.items():
+    print(f'<section class="embla-table-style-theme"><h2>{escape(theme.replace("-", " ").title())}</h2><div class="embla-table-style-modes">')
+    for appearance, palette in appearances.items():
+        status_trace = status_example(appearance, slides=True).data[0]
+        delta_trace = delta_table_example(appearance, slides=True).data[0]
+        statuses = [re.sub(r"</?b>", "", value) for value in status_trace.cells.values[-1][:3]]
+        status_fills = status_trace.cells.fill.color[-1][:3]
+        changes = [re.sub(r"</?b>", "", value) for value in delta_trace.cells.values[-1][:3]]
+        delta_fills = delta_trace.cells.fill.color[-1][:3]
+        rate_fills = [blend_hex(*palette["rate"], rate / 100) for rate in rates[:3]]
+        style = (
+            f'--table-header:{palette["header"]};--table-row:{palette["row"]};'
+            f'--table-stripe:{palette["stripe"]};--table-rule:{palette["rule"]};'
+            f'--table-text:{palette["text"]}'
+        )
+        print(f'<article class="embla-table-style-mode" style="{style}"><h3>{appearance.title()}</h3><div class="embla-table-style-samples">')
+
+        print('<div class="embla-table-style-sample"><h4>Row banding</h4><table class="embla-style-mini-table"><thead><tr><th>Qubit</th><th>T₁</th></tr></thead><tbody>')
+        for index, (qubit, value) in enumerate(zip(coherence_values[0][:2], coherence_values[2][:2])):
+            print(f'<tr><td>{escape(qubit)}</td><td>{escape(value)} µs</td></tr>')
+        print('</tbody></table></div>')
+
+        print('<div class="embla-table-style-sample"><h4>Status</h4><div class="embla-style-chips">')
+        for state, fill in zip(statuses, status_fills):
+            print(f'<span style="background:{fill}">{escape(state)}</span>')
+        print('</div></div>')
+
+        print('<div class="embla-table-style-sample"><h4>Signed Δ T₁</h4><div class="embla-style-chips">')
+        for change, fill in zip(changes, delta_fills):
+            print(f'<span style="background:{fill}">{escape(change)}</span>')
+        print('</div></div>')
+
+        print('<div class="embla-table-style-sample"><h4>Pass rate</h4><div class="embla-style-chips">')
+        for rate, fill in zip(rates[:3], rate_fills):
+            print(f'<span style="background:{fill}">{rate}%</span>')
+        print('</div><small>Shared 0–100% scale</small></div>')
+
+        print('</div></article>')
+    print('</div></section>')
+```
+
+```{=html}
+<style>
+  .embla-table-style-theme { margin-block: 2.5rem; }
+  .embla-table-style-theme > h2 { margin-bottom: 0.8rem; }
+  .embla-table-style-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .embla-table-style-mode {
+    min-width: 0;
+    padding: 0.9rem;
+    border: 1px solid var(--table-rule);
+    border-radius: 0.75rem;
+    color: var(--table-text);
+    background: var(--table-row);
+  }
+  .embla-table-style-mode > h3 { margin: 0 0 0.7rem; font-size: 1rem; color: var(--table-text); }
+  .embla-table-style-samples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+  .embla-table-style-sample {
+    min-width: 0;
+    padding: 0.55rem;
+    border: 1px solid var(--table-rule);
+    border-radius: 0.5rem;
+    background: var(--table-stripe);
+  }
+  .embla-table-style-sample h4 { margin: 0 0 0.4rem; font-size: 0.82rem; color: var(--table-text); }
+  .embla-style-mini-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  .embla-style-mini-table th,
+  .embla-style-mini-table td { padding: 0.22rem 0.3rem; border: 1px solid var(--table-rule); text-align: center; }
+  .embla-style-mini-table th { background: var(--table-header); }
+  .embla-style-mini-table tbody tr:nth-child(odd) { background: var(--table-row); }
+  .embla-style-mini-table tbody tr:nth-child(even) { background: var(--table-stripe); }
+  .embla-style-chips { display: flex; flex-wrap: wrap; gap: 0.28rem; }
+  .embla-style-chips span {
+    display: inline-block;
+    min-width: 2.6rem;
+    padding: 0.2rem 0.38rem;
+    border: 1px solid var(--table-rule);
+    border-radius: 0.35rem;
+    color: var(--table-text);
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 650;
+  }
+  .embla-table-style-sample small { display: block; margin-top: 0.25rem; font-size: 0.68rem; opacity: 0.75; }
+  @media (max-width: 720px) {
+    .embla-table-style-modes { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+```
+
+## Plotly values and recipe
+
+The [slide palette values](table-slide-palettes.json) set theme-specific
+headers, row bands, rules, text, and rate-ramp endpoints. Status and signed
+change colors remain semantic cues. For the shared Light/Dark article recipe,
+see the swatches and copyable Plotly code below.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_color_recipe, show_color_swatches
+
+show_color_swatches("table")
+show_color_recipe("table")
+```
+
+Compare the actual use cases in [Examples](table.qmd), [Documentation](table-docs.qmd),
+and [Slides](table-slides.qmd#/coherence-table). The
+[pass-rate customization tutorial](table-docs.qmd#customize-pass-rate-colors)
+shows how to choose a shared scale and check its endpoints.
