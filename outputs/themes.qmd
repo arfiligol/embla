@@ -18,10 +18,11 @@ candidates. All analytical curves are illustrative, not measurements.
 ```{python}
 #| include: false
 import math
+from itertools import combinations
 from IPython.display import HTML, display
 import plotly.graph_objects as go
-from design import CONFIG, SEQUENCES, apply_layout
-from review import anchors, display_figure
+from design import CHROME, CONFIG, SEQUENCES, apply_layout
+from review import THEME_CHROME, THEME_LINES, display_figure
 
 def swatches(appearance, size):
     colors = SEQUENCES[appearance][size]
@@ -33,9 +34,10 @@ def swatches(appearance, size):
         for index, color in enumerate(colors)
     )
     return HTML(f'<div role="group" aria-label="{appearance} {size} colors" '
-                f'style="display:flex;flex-wrap:wrap;gap:.7rem">{items}</div>')
+                f'style="display:flex;flex-wrap:wrap;gap:.7rem">{items}</div>'
+                + swatch_metrics(colors, CHROME[appearance]["plot"]))
 
-def cycling(appearance, size, count):
+def cycling(appearance, size, count, *, title=None, chrome=None, showlegend=True):
     x = [index / 80 for index in range(161)]
     fig = go.Figure()
     for index in range(count):
@@ -45,13 +47,91 @@ def cycling(appearance, size, count):
                for value in x],
             mode="lines", name=f"Series {index + 1}",
         ))
-    fig.update_layout(title=f"{size} colors · {count} analytical series",
+    fig.update_layout(title=title or f"{size} colors · {count} analytical series",
                       xaxis_title="Illustrative parameter",
-                      yaxis_title="Illustrative offset + cosine")
-    return apply_layout(fig, appearance, colors=size, kind="cartesian")
+                      yaxis_title="Illustrative offset + cosine", showlegend=showlegend)
+    if showlegend:
+        fig.update_layout(height=433)
+    return apply_layout(fig, appearance, colors=size, kind="cartesian", chrome=chrome)
+
+
+def linear_rgb(hex_color):
+    rgb = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return tuple(v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in rgb)
+
+
+def luminance(hex_color):
+    return sum(value * weight for value, weight in zip(linear_rgb(hex_color), (.2126, .7152, .0722)))
+
+
+def contrast_ratios(sequence, background):
+    plot = luminance(background)
+    values = [luminance(color) for color in sequence]
+    return [(max(plot, value) + .05) / (min(plot, value) + .05) for value in values]
+
+
+def contrast_count(ratios):
+    return f"{sum(ratio >= 3 for ratio in ratios)}/{len(ratios)} at 3:1 or higher"
+
+
+# Machado et al., severity 1.0, applied to linear sRGB before the Oklab conversion.
+VISION_SIMULATIONS = {
+    "Deuteranopia": ((.367322, .860646, -.227968), (.280085, .672501, .047413), (-.011820, .042940, .968881)),
+    "Protanopia": ((.152286, 1.052583, -.204868), (.114503, .786281, .099216), (-.003882, -.048116, 1.051998)),
+}
+
+
+def oklab(rgb):
+    r, g, b = rgb
+    l = (.4122214708 * r + .5363325363 * g + .0514459929 * b) ** (1 / 3)
+    m = (.2119034982 * r + .6806995451 * g + .1073969566 * b) ** (1 / 3)
+    s = (.0883024619 * r + .2817188376 * g + .6299787005 * b) ** (1 / 3)
+    return (
+        .2104542553 * l + .7936177850 * m - .0040720468 * s,
+        1.9779984951 * l - 2.4285922050 * m + .4505937099 * s,
+        .0259040371 * l + .7827717662 * m - .8086757660 * s,
+    )
+
+
+def simulate(rgb, matrix):
+    return tuple(max(0, min(1, sum(c * k for c, k in zip(rgb, row)))) for row in matrix)
+
+
+def swatch_metrics(sequence, background):
+    ratios = contrast_ratios(sequence, background)
+    rgb = [linear_rgb(color) for color in sequence]
+    samples = {"Normal": rgb}
+    samples.update({name: [simulate(color, matrix) for color in rgb]
+                    for name, matrix in VISION_SIMULATIONS.items()})
+    minima = {name: min(math.dist(a, b) for a, b in combinations(map(oklab, colors), 2))
+              for name, colors in samples.items()}
+    distances = " · ".join(f"{name} {minimum * 100:.2f}" for name, minimum in minima.items())
+    return (f'<p class="embla-swatch-metrics"><strong>Contrast</strong> {contrast_count(ratios)} '
+            f'(minimum {min(ratios):.2f}:1)<br><strong>Nearest color pair</strong> {distances}</p>')
+
+
+def theme_example(theme, appearance):
+    chrome = dict(THEME_CHROME[theme][appearance])
+    chrome["text"] = chrome.pop("ink")
+    choices = {"embla": SEQUENCES[appearance][20],
+               "theme": THEME_LINES[theme][appearance]["10"]["colors"]}
+    fig = cycling(appearance, 20, 20, title=theme, chrome=chrome, showlegend=False)
+    fig.update_traces(hovertemplate="%{y:.2f}<extra>%{fullData.name}</extra>")
+    fig.update_layout(meta={**fig.layout.meta, "embla_theme_sequences": choices})
+    embla = contrast_count(contrast_ratios(choices["embla"], chrome["plot"]))
+    themed = contrast_count(contrast_ratios(choices["theme"], chrome["plot"]))
+    chart = fig.to_html(full_html=False, include_plotlyjs="cdn", include_mathjax=False,
+                        auto_play=False, config=CONFIG)
+    display(HTML(f"<p>Line-to-plot contrast · Embla {embla} · Theme {themed}</p>" + chart))
 ```
 
 ## 5 colors
+
+The review compares line-to-background contrast against 3:1 and the nearest
+pair against 6 on the Oklab distance scale (×100). Distances cover every pair in
+each row and include simulated deuteranopia and protanopia at full severity.
+These are palette diagnostics. Markers, line styles, and direct labels can
+provide additional cues in a chart. [Review criteria](https://github.com/arfiligol/embla/issues/13) · [Oklab](https://bottosson.github.io/posts/oklab/) · [Color vision simulation](https://pubmed.ncbi.nlm.nih.gov/19834201/)
 
 Seven curves: series 6 and 7 reuse colors 1 and 2. The swatches list the current
 hexadecimal values.
@@ -108,10 +188,22 @@ for appearance in ("light", "dark"):
 
 ## Paper and plot backgrounds
 
-Four presentation backgrounds remain as pairing references: `paper_bgcolor`
-is the outer figure background and `plot_bgcolor` is the plotting surface.
-Each sample uses one accent color; the sequence order above is unchanged.
-The curves are analytical Rabi oscillation examples, not device measurements.
+Each theme shows the same 20 illustrative curves. Embla uses the same 20-color
+sequence across the four themes in each appearance. Theme colors use that theme's
+10-color sequence and repeat it for curves 11 through 20. The chart background,
+axes and grid follow the selected theme in both modes.
+
+The contrast count compares each distinct line color with the plot surface at
+3:1. It describes visibility against the background. For dense or overlapping
+series, match important lines with labels, markers, or dashes as well.
+
+```{=html}
+<p><label for="embla-comparison-sequence">Line colors</label>
+<select id="embla-comparison-sequence" class="form-select w-auto d-inline-block ms-2">
+  <option value="embla">Embla 20 colors</option>
+  <option value="theme">Follow the theme</option>
+</select></p>
+```
 
 ::: {.panel-tabset}
 ### Tech Slate
@@ -120,7 +212,7 @@ The curves are analytical Rabi oscillation examples, not device measurements.
 #| echo: false
 #| renderings: [light, dark]
 for appearance in ("light", "dark"):
-    display_figure(next(fig for fig in anchors(appearance) if fig.layout.title.text == "Tech Slate"), config=CONFIG)
+    theme_example("Tech Slate", appearance)
 ```
 
 ### Spring Glass
@@ -129,7 +221,7 @@ for appearance in ("light", "dark"):
 #| echo: false
 #| renderings: [light, dark]
 for appearance in ("light", "dark"):
-    display_figure(next(fig for fig in anchors(appearance) if fig.layout.title.text == "Spring Glass"), config=CONFIG)
+    theme_example("Spring Glass", appearance)
 ```
 
 ### Nordic Calm
@@ -138,7 +230,7 @@ for appearance in ("light", "dark"):
 #| echo: false
 #| renderings: [light, dark]
 for appearance in ("light", "dark"):
-    display_figure(next(fig for fig in anchors(appearance) if fig.layout.title.text == "Nordic Calm"), config=CONFIG)
+    theme_example("Nordic Calm", appearance)
 ```
 
 ### Coffee Terminal
@@ -147,10 +239,23 @@ for appearance in ("light", "dark"):
 #| echo: false
 #| renderings: [light, dark]
 for appearance in ("light", "dark"):
-    display_figure(next(fig for fig in anchors(appearance) if fig.layout.title.text == "Coffee Terminal"), config=CONFIG)
+    theme_example("Coffee Terminal", appearance)
 ```
 :::
 
-See [Usage Tutorial](../usage.qmd) to copy the current recipe, choose a sequence,
-and assign consistent series colors across figures. Heatmaps of continuous values
-still need a `colorscale` appropriate to the data.
+```{=html}
+<script type="module">
+const sequencePicker = document.getElementById("embla-comparison-sequence");
+const comparison = document.getElementById("paper-and-plot-backgrounds");
+sequencePicker.addEventListener("change", () => {
+  const plots = comparison.querySelectorAll(".plotly-graph-div");
+  for (const plot of plots) {
+    const sequence = plot.layout?.meta?.embla_theme_sequences?.[sequencePicker.value];
+    if (sequence) window.Plotly.relayout(plot, {colorway: sequence});
+  }
+});
+</script>
+```
+
+See [Usage Tutorial](../usage.qmd#use-a-page-palette) to choose the two color
+sources independently. Use a continuous `colorscale` for heatmap values.

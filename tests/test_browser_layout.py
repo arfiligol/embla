@@ -124,6 +124,36 @@ class BrowserLayoutParity(unittest.TestCase):
                 self.assertEqual(figure.layout.meta["caller"], "kept")
                 self.assertNotIn("embla_sequence", figure.layout.meta)
 
+    def test_bottom_legend_anchor_and_pulse_breakpoints(self):
+        figure = go.Figure([
+            go.Scatter(x=[0, 1], y=[1, 2], name="Coupler"),
+            go.Scatter(x=[0, 1], y=[2, 1], name="Qubit"),
+        ])
+        figure.update_xaxes(title="Time (ns)")
+        design.apply_layout(figure, kind="pulse")
+        responsive = figure.layout.meta["embla_responsive"]
+
+        self.assertEqual(figure.layout.legend.orientation, "v")
+        self.assertEqual(figure.layout.legend.xref, "paper")
+        self.assertEqual(figure.layout.legend.yref, "paper")
+        self.assertEqual(responsive["wide"]["legend.orientation"], "v")
+        self.assertEqual(responsive["wide"]["legend.xref"], "paper")
+        self.assertEqual(responsive["wide"]["margin.b"], figure.layout.margin.b)
+        self.assertEqual(responsive["narrow"]["legend.orientation"], "h")
+        self.assertEqual(responsive["narrow"]["legend.xref"], "container")
+        self.assertEqual(responsive["narrow"]["legend.yref"], "container")
+        self.assertEqual(responsive["narrow"]["legend.yanchor"], "bottom")
+        self.assertGreater(responsive["narrow"]["margin.b"], responsive["wide"]["margin.b"])
+        self.assertEqual(len(figure.layout.meta["embla_sizing"]["itemWidths"]), 2)
+
+        no_legend = go.Figure(figure.data, layout={"showlegend": False})
+        ordinary = go.Figure(no_legend)
+        design.apply_layout(ordinary)
+        design.apply_layout(no_legend, kind="pulse")
+        profiles = no_legend.layout.meta["embla_responsive"]
+        self.assertEqual(profiles["wide"]["margin.b"], ordinary.layout.margin.b)
+        self.assertEqual(profiles["narrow"]["margin.b"], ordinary.layout.margin.b)
+
 
 def _fixtures():
     examples = [
