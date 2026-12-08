@@ -1,0 +1,24 @@
+---
+title: "Tables in documentation"
+jupyter: python3
+---
+
+The example data compare qubit frequency and coherence. Numeric values align
+to the right. Units appear on a second line so headers stay short in narrow
+articles. The highlighted column is the one the discussion refers to.
+
+## Coherence summary
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("coherence-table", "docs")
+```
+
+[Color recipe](table-colors.qmd) · [Slides](table-slides.qmd#/coherence-table)
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
+```

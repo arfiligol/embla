@@ -4,6 +4,10 @@ subtitle: "Screen and print"
 jupyter: python3
 ---
 
+[Colors](table-colors.qmd) shows row bands, alignment, and column emphasis.
+Compare the same values in [Documentation](table-docs.qmd) and
+[Slides](table-slides.qmd#/coherence-table).
+
 Example coherence numbers used by the other diagrams: f01, T1, and T2*.
 Not a measured device. The page mode selects the matching table.
 

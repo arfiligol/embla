@@ -1,0 +1,31 @@
+---
+title: "Table colors"
+jupyter: python3
+---
+
+A tinted header separates labels from data. Quiet alternating rows help the
+eye follow a record across the table. A muted teal fill and bold values
+highlight the column discussed in the text.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart, show_color_recipe, show_color_swatches
+
+show_chart("coherence-table", "colors")
+```
+
+## Palette values
+
+```{python}
+#| echo: false
+#| output: asis
+show_color_swatches("table")
+show_color_recipe("table")
+```
+
+Compare the [article](table-docs.qmd) and the [slides](table-slides.qmd#/coherence-table).
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
+```

@@ -1,0 +1,34 @@
+---
+title: "Bars and markers in documentation"
+jupyter: python3
+---
+
+The figure surround follows the Askr article. Hover a bar or marker to inspect
+its value, or use the legend to isolate a series.
+
+## Coherence by qubit
+
+The four qubits and values are illustrative. Squares indicate the model,
+and diamonds indicate the coherence limit.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("coherence", "docs")
+```
+
+## Grouped comparison
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("grouped", "docs")
+```
+
+[Color recipe](bars-colors.qmd) · [Slides](bars-slides.qmd#/coherence)
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
+```

@@ -1,0 +1,43 @@
+---
+title: "Bars and markers in Askr Slides"
+jupyter: python3
+format:
+  askr-revealjs:
+    footer: "Embla · Bars and markers"
+---
+
+## Coherence by qubit {#coherence}
+
+Bars show illustrative lifetimes. Squares show the model and diamonds the limit.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("coherence", "slides")
+```
+
+## Grouped comparison {#grouped-comparison}
+
+Color, outline, and pattern identify the series.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("grouped", "slides")
+```
+
+## Compare the article
+
+[Documentation](bars-docs.qmd) · [Colors](bars-colors.qmd)
+
+```{=html}
+<style>
+  .reveal [data-embla-chart="slides"] {
+    border-radius: 16px;
+    overflow: clip;
+  }
+</style>
+<script type="module" src="chart-contexts.mjs"></script>
+```

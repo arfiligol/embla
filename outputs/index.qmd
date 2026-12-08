@@ -8,9 +8,11 @@ between matching light and dark figures.
 
 - [Lines](lines.qmd) · [Colors](themes.qmd) · [Documentation](lines-docs.qmd)
   · [Slides](lines-slides.qmd#/five-series) · [Live complex-plane example](live.qmd)
-- [Bars and markers](bars.qmd): bars and markers
+- [Bars and markers](bars.qmd) · [Colors](bars-colors.qmd) · [Documentation](bars-docs.qmd)
+  · [Slides](bars-slides.qmd#/coherence)
 - [Heatmaps](heatmaps.qmd): continuous and diverging scales
-- [Table](table.qmd): headers and cells
+- [Table](table.qmd) · [Colors](table-colors.qmd) · [Documentation](table-docs.qmd)
+  · [Slides](table-slides.qmd#/coherence-table)
 - [3D](three-d.qmd): Bloch sphere animations with and without axes
 - [Diagrams](diagrams.qmd): control timelines, waveforms, spectra, and physical concepts
 

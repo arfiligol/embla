@@ -1,0 +1,34 @@
+---
+title: "Tables in Askr Slides"
+jupyter: python3
+format:
+  askr-revealjs:
+    footer: "Embla · Tables"
+---
+
+## Coherence summary {#coherence-table}
+
+Larger labels, taller rows, and centered numeric columns keep the same four
+records readable at slide size.
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart
+
+show_chart("coherence-table", "slides")
+```
+
+## Compare the article
+
+[Documentation](table-docs.qmd) · [Colors](table-colors.qmd)
+
+```{=html}
+<style>
+  .reveal [data-embla-chart="slides"] {
+    border-radius: 16px;
+    overflow: clip;
+  }
+</style>
+<script type="module" src="chart-contexts.mjs"></script>
+```

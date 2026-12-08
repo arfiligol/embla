@@ -4,6 +4,10 @@ subtitle: "Screen and print"
 jupyter: python3
 ---
 
+[Colors](bars-colors.qmd) compares fills, outlines, and marker shapes.
+See the same examples in [Documentation](bars-docs.qmd) and
+[Slides](bars-slides.qmd#/coherence).
+
 Illustrative mean T1 and T2* values for four example qubits, with synthetic
 cooldown scatter. Squares show a slightly lower illustrative simulation series.
 Diamonds show the 2 T1 coherence limit. These are not device measurements. Screen keeps hover. Print is static. The page mode selects

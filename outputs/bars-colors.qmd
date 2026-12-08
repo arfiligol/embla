@@ -1,0 +1,44 @@
+---
+title: "Bar and marker colors"
+jupyter: python3
+---
+
+Use a fill and a darker or lighter outline to define each bar. Use a solid
+square for a model value and an outlined diamond for a reference limit.
+Switch Light and Dark to compare their visibility over the bars.
+
+## Mixed marks
+
+```{python}
+#| echo: false
+#| output: asis
+from chart_contexts import show_chart, show_color_recipe, show_color_swatches
+
+show_chart("coherence", "colors")
+```
+
+## Grouped bars
+
+Repeat the same fill, outline, and pattern within each series. The solid,
+diagonal, and dotted fills give overlapping hue families a second cue.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("grouped", "colors")
+```
+
+## Palette values
+
+```{python}
+#| echo: false
+#| output: asis
+show_color_swatches("bars")
+show_color_recipe("bars")
+```
+
+Compare the [article](bars-docs.qmd) and the [slides](bars-slides.qmd#/coherence).
+
+```{=html}
+<script type="module" src="chart-contexts.mjs"></script>
+```

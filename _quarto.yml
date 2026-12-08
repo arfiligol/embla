@@ -6,6 +6,7 @@ project:
     - outputs/embla-responsive.mjs
     - outputs/embla-tokens.json
     - outputs/lines-context.mjs
+    - outputs/chart-contexts.mjs
   render:
     - "*.qmd"
     - "outputs/*.qmd"
@@ -52,6 +53,12 @@ website:
           contents:
             - text: "Examples"
               href: outputs/bars.qmd
+            - text: "Colors"
+              href: outputs/bars-colors.qmd
+            - text: "Documentation"
+              href: outputs/bars-docs.qmd
+            - text: "Slides"
+              href: outputs/bars-slides.qmd#/coherence
         - section: "Heatmaps"
           contents:
             - text: "Examples"
@@ -60,6 +67,12 @@ website:
           contents:
             - text: "Examples"
               href: outputs/table.qmd
+            - text: "Colors"
+              href: outputs/table-colors.qmd
+            - text: "Documentation"
+              href: outputs/table-docs.qmd
+            - text: "Slides"
+              href: outputs/table-slides.qmd#/coherence-table
         - section: "3D"
           contents:
             - text: "Examples"
