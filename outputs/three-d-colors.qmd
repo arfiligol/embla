@@ -24,8 +24,8 @@ show_chart("chip-geometry", "colors")
 
 ## Continuous field
 
-The normalized nonnegative scalar field uses a sequential color scale. The
-vector arrows remain categorical marks so direction is still readable.
+The 3D isosurfaces and the selected heatmap slice share a sequential color
+axis. Sweep the depth to compare the same normalized magnitudes across slices.
 
 ```{python}
 #| echo: false

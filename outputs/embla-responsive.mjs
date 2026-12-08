@@ -50,7 +50,8 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
               plot.layout.legend?.orientation === "h" && plot.layout.legend?.yref === "container") {
             continue;
           }
-          const existing = key.split(".").reduce((item, part) => item?.[part], plot.layout);
+          const path = key.replace(/\[(\d+)\]/g, ".$1").split(".");
+          const existing = path.reduce((item, part) => item?.[part], plot.layout);
           if (!sameLayoutValue(existing, value)) patch[key] = value;
         }
       }
