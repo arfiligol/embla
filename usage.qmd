@@ -184,6 +184,85 @@ html = paired_fig.to_html(config=CONFIG, include_plotlyjs=True, full_html=True)
 Path("figure.html").write_text(html, encoding="utf-8")
 ```
 
+## Use the page palette in Askr Slides
+
+The floating 2Q1C lesson uses a bar chart shared by the audience deck and the
+presenter's current-slide preview. Each window draws the chart with its own
+Askr palette and keeps its own zoom. Give the chart, traces, and points stable
+identities across redraws so the presenter can relay a hover to the matching
+point. [Askr Slides](https://github.com/arfiligol/askr/issues/41)
+
+Serve `embla-layout.mjs` and `embla-tokens.json` alongside the chart script.
+Use the Plotly bundle already loaded by the deck. In the lesson's chart
+script, keep the existing slider and bar data. Replace its initial draw and
+theme redraw with the following. Here `host` is the existing chart element,
+`data` is its trace array, and `layout` and `config` are the lesson's existing
+geometry and Plotly options. Make the lesson's `start` function async and
+replace its draw and chart-creation block, immediately before it looks up
+`regional-mixing-angle-value`. Keep `barColors` for the bar colors and
+`resizeAfterPdfLayout` for fitting the graph to Reveal's print page. The
+replacement registers the theme listener, so remove the original listener
+near the end of `start`.
+[2Q1C chart source](https://github.com/arfiligol/askr/blob/v0.17.0/slides/floating-2q1c/assets/plotly-slide.js)
+
+```javascript
+const {applyLayout, config: emblaConfig} = await import("./embla-layout.mjs");
+
+function slideAppearance() {
+  const root = document.documentElement;
+  const style = getComputedStyle(root);
+  const chrome = {};
+  for (const role of ["paper", "plot", "text", "muted", "grid", "axis"]) {
+    const value = style.getPropertyValue(`--askr-chart-${role}`).trim();
+    if (value) chrome[role] = value;
+  }
+  return {appearance: root.dataset.askrTheme ?? "light", chrome};
+}
+
+const printing = new URLSearchParams(location.search).has("print-pdf");
+const plotConfig = {
+  ...emblaConfig,
+  ...config,
+  modeBarButtonsToRemove: [
+    ...emblaConfig.modeBarButtonsToRemove,
+    ...(config.modeBarButtonsToRemove ?? []),
+  ],
+};
+if (printing) {
+  Object.assign(plotConfig, {staticPlot: true, displayModeBar: false});
+}
+
+let drawing = Promise.resolve();
+function redraw() {
+  drawing = drawing.then(() => {
+    const theme = slideAppearance();
+    data[0].marker.color = barColors(theme.appearance);
+    const styled = applyLayout(data, {...layout, uirevision: "2q1c"}, theme);
+    styled.margin.t = layout.margin.t;
+    return window.Plotly.react(host, data, styled, plotConfig);
+  });
+  return drawing;
+}
+
+document.addEventListener("askr:theme-change", redraw);
+await redraw();
+if (printing) {
+  if (host.closest(".pdf-page")) resizeAfterPdfLayout();
+  else window.Reveal.on("pdf-ready", resizeAfterPdfLayout);
+}
+```
+
+The 2Q1C slide sets `layout.height` to 360 and `layout.margin.t` to 40 in
+slide pixels. Its host already allocates this space to the chart and toolbar.
+The main deck and the preview scale that same layout. Keep the same
+`uirevision` and figure element while changing the palette or slider value.
+Change `uirevision` when the figure changes what its axes mean.
+
+For PDF, draw from the source's initial slider value of 45°. Keep the lesson's
+post-layout resize after Reveal's `pdf-ready` event so the chart fits the final
+page. The playback slide continues to use Askr's presenter controls and hover
+relay.
+
 ## Reuse pulse and Bloch container interactions
 
 These interactions remain **CONVERGING** candidates. `outputs/quantum.py` owns
