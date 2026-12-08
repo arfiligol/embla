@@ -1,119 +1,143 @@
 ---
 title: "3D colors"
-subtitle: "Materials, mesh, fields, and state vectors"
-jupyter: python3
+subtitle: "Choose a color encoding and customize it in Plotly"
 ---
 
-Use categorical colors to identify parts, a neutral edge and node pairing to
-read a mesh, and one continuous scale for a scalar field. In a Bloch view,
-reserve separate colors for the ideal and damped state paths. These roles are
-customizable: the colors below are the current Embla defaults, not fixed
-material meanings.
+Start with what the color needs to communicate. Pick the Plotly setting in the
+table, then copy the recipe and substitute your own trace names or data.
 
-## Geometry and packaging · categorical roles
+| Use color to show | Plotly setting | Recipe |
+| --- | --- | --- |
+| Part or material identity | `Mesh3d.color` | [Highlight a component](#geometry-and-packaging-categorical-roles) |
+| Faces, mesh edges, or nodes | `facecolor`, `line.color`, `marker.color` | [Style mesh layers](#mesh-boundary-edges-and-nodes) |
+| A scalar value or signed component | `layout.coloraxis` | [Share a color scale](#field-one-continuous-scale-across-views) |
+| An animated state or vector | `line.color` and `Cone.colorscale` | [Match a path and arrow](#bloch-paths-distinguish-physical-cases) |
+| The figure surround | `chrome.paper` | [Match the host background](#figure-surround) |
 
-The CPW and package examples use the first five values in Embla's 10-color
-sequence. Light and Dark each have their own sequence. These are role pairings,
-not fixed material meanings:
+For discrete roles, start with an [Embla color sequence](lines-styles.qmd#colors)
+in the figure's Light or Dark mode. For numerical values, pick from the
+[Embla Scale Stops](heatmaps-colors.qmd#embla-scale-stops). The
+[3D Examples](three-d.qmd) show the complete interactive figures.
 
-| Sequence index | CPW role | Package role |
-|---|---|---|
-| 0 | Substrate | Carrier |
-| 1 | Center trace | Chip |
-| 2 | Ground planes | Enclosure walls |
-| 3 | Airbridge and stems | Bump contacts |
-| 4 | Ground landings and ports | Lid |
+## Highlight a component {#geometry-and-packaging-categorical-roles}
 
-`Mesh3d` parts expose `color` and `opacity`. Use opacity sparingly: too many
-transparent overlapping shells hide their depth order. Change the existing CPW
-traces by semantic name:
+Use one accent when the reader needs to find a specific part. In this recipe,
+the airbridge span and both stems share the accent, while the other metal parts
+use a quieter color. For a material key, give parts made of the same material
+the same color, and label their material in the legend or hover text.
 
 ```python
-from design import SEQUENCES
+from design import CHROME
+from three_d_examples import three_d_example
 
-appearance = "light"  # choose "dark" for a dark figure
-palette = SEQUENCES[appearance][10]
-fig.update_traces(color=palette[0], opacity=0.32,
-                  selector=dict(type="mesh3d", name="Substrate"))
-fig.update_traces(color=palette[3], opacity=1.0,
-                  selector=dict(type="mesh3d", name="Airbridge"))
+appearance = "light"
+fig = three_d_example("chip-geometry", appearance)
+accent = {"light": "#006E62", "dark": "#63D5BA"}[appearance]
+metal = CHROME[appearance]["muted"]
+
+part_colors = {
+    "Ground": metal,
+    "Center trace": metal,
+    "Ground landing": metal,
+    "Airbridge": accent,
+    "Bridge stem": accent,
+}
+for name, color in part_colors.items():
+    fig.update_traces(color=color, selector=dict(type="mesh3d", name=name))
 ```
 
-For a package, use the same selector with `name="Carrier"`, `"Chip"`,
-`"Enclosure walls"`, or `"Lid · exploded"`. `appearance` is `"light"` or
-`"dark"`; use `SEQUENCES[appearance][5]`, `[10]`, or `[20]` when the number of
-distinct roles calls for a different Embla sequence.
+Use `opacity` to reveal a part behind a cover or boundary. Check the view from
+more than one angle, since overlapping transparent surfaces can hide edges.
 
-## Mesh · boundary, edges, and nodes
+## Style mesh layers {#mesh-boundary-edges-and-nodes}
 
-The mesh is not colored as a scalar field: its translucent `Mesh3d` boundary,
-`Scatter3d` element edges, and node markers are separate traces. Keep the edge
-contrast high enough to read connectivity while leaving the boundary quiet.
+Use a quiet boundary tint, a visible edge color, and a distinct node marker.
+When the mesh is dense, thin the lines before adding stronger colors.
 
 ```python
 from design import CHROME, SEQUENCES
+from three_d_examples import three_d_example
 
-appearance = "light"  # choose "dark" for a dark figure
-palette = SEQUENCES[appearance][10]
-ink = CHROME[appearance]["text"]
-fig.update_traces(color=palette[0], opacity=0.16,
-                  selector=dict(type="mesh3d", name="Mesh boundary"))
-fig.update_traces(line=dict(color=ink, width=2.5),
-                  selector=dict(type="scatter3d", name="Unique element edges"))
-fig.update_traces(marker=dict(color=palette[3], size=4),
-                  selector=dict(type="scatter3d", name="Nodes · 324"))
+appearance = "dark"
+fig = three_d_example("tetrahedral-mesh", appearance)
+palette = SEQUENCES[appearance][5]
+
+fig.update_traces(color=palette[0], opacity=0.12, selector=dict(name="Mesh boundary"))
+fig.update_traces(line_color=CHROME[appearance]["text"], line_width=2,
+                  selector=dict(name="Unique element edges"))
+fig.update_traces(marker_color=palette[1], marker_size=4,
+                  selector=lambda trace: trace.type == "scatter3d" and trace.mode == "markers")
 ```
 
-Use the actual node trace name from the figure if the mesh resolution changes.
-These names are Plotly `trace.name` values, not legend labels guessed from the
-visualization.
+For tagged boundaries, pass one categorical color per triangle to
+`Mesh3d.facecolor`, in the order of the `i`, `j`, and `k` face arrays. For a
+measured value per vertex or face, use `intensity` with `intensitymode="vertex"`
+or `"cell"` and give the colorbar the name and unit of the quantity.
+[Plotly Mesh3d reference](https://plotly.com/python/reference/mesh3d/)
 
-## Field · one continuous scale across views
+## Share a color scale across views {#field-one-continuous-scale-across-views}
 
-The 3D isosurfaces, selected slice, and 2D heatmap all reference
-`layout.coloraxis`. Keeping `cmin` and `cmax` fixed makes values comparable as
-the slice normal or offset changes. Use a sequential scale for this nonnegative
-magnitude; use a diverging scale centered at zero for signed components.
+Assign the volume, slice plane, and 2D heatmap to the same color axis. A fixed
+domain keeps a value the same color as the slice moves or the scale changes.
 
 ```python
 from design import SCALES
+from three_d_examples import three_d_example
 
-fig.update_layout(coloraxis=dict(
-    colorscale=SCALES["colorful"]["sequential"],
-    cmin=0, cmax=1,
-    colorbar=dict(title="|E| / E₀"),
-))
+fig = three_d_example("electric-field", "light")
+for trace in fig.data:
+    trace.coloraxis = "coloraxis"
+
+fig.update_coloraxes(
+    colorscale=SCALES["shared"]["sequential"],
+    cmin=0,
+    cmax=1,
+    colorbar_title="|E| / E₀",
+)
 ```
 
-In a new figure, assign `coloraxis="coloraxis"` to each `Isosurface`,
-`Mesh3d`, or `Heatmap` trace that should share the same numeric mapping.
-Choose physical bounds and units from the data; the normalized bounds above
-belong to the illustrative field only.
+The 0–1 domain belongs to this normalized magnitude. For a signed field
+component, use a diverging scale and set the fixed limits to equal magnitudes
+on either side of zero. To supply your own scale, give `colorscale` ordered
+`[position, color]` pairs that start at `0` and end at `1`.
+[Plotly color axis reference](https://plotly.com/python/reference/layout/coloraxis/)
 
-## Bloch paths · distinguish physical cases
+## Match a trajectory and arrow {#bloch-paths-distinguish-physical-cases}
 
-Keep the no-decay path and the $T_1/T_2$ path visibly distinct. The animation
-uses those exact names on its `Scatter3d` trajectory and vector-shaft traces.
-Changing the line color by name updates both traces for each path:
+Apply the same color to a state's trajectory, vector shaft, and cone. The
+Bloch example creates the cones in path order, and its frames update the
+coordinates while inheriting the trace colors.
 
 ```python
 from design import SEQUENCES
+from quantum import bloch
 
-appearance = "light"  # choose "dark" for a dark figure
-palette = SEQUENCES[appearance][10]
-path_colors = {"No decay": palette[0], "With T₁/T₂": palette[8]}
+appearance = "dark"
+fig = bloch(dark=appearance == "dark")
+palette = SEQUENCES[appearance][5]
+path_colors = {"No decay": palette[0], "With T₁/T₂": palette[3]}
+
 for name, color in path_colors.items():
-    fig.update_traces(line=dict(color=color),
-                      selector=dict(type="scatter3d", name=name))
+    fig.update_traces(line_color=color, selector=dict(type="scatter3d", name=name))
 
-arrowheads = [trace for trace in fig.data if trace.type == "cone"]
-for arrowhead, color in zip(arrowheads, path_colors.values()):
-    arrowhead.colorscale = [[0, color], [1, color]]
+cones = fig.select_traces(selector=dict(type="cone"))
+for cone, color in zip(cones, path_colors.values(), strict=True):
+    cone.colorscale = [[0, color], [1, color]]
 ```
 
-The animation appends its `Cone` arrowheads in path order: no decay, then
-$T_1/T_2$. Keep the translucent sphere and axis wire neutral so they do not
-compete with the state trajectory.
+In a new animation, give each cone a stable name to match it to its path. If
+your frames also set a color, update the frame colors along with the base traces.
 
-[3D Examples](three-d.qmd) · [Documentation](three-d-docs.qmd) ·
-[Slides](three-d-slides.qmd#/chip-geometry)
+## Figure surround
+
+Pass only a paper override when an Askr theme should tint the margin around
+the 3D scene. Keep the scene background on Embla's Light or Dark surface.
+
+```python
+from design import apply_layout
+
+# fig is your 3D figure. Use the host's paper color for the chosen mode.
+apply_layout(fig, appearance="light", kind="three-d", chrome={"paper": "#EDE6DE"})
+```
+
+[3D Documentation](three-d-docs.qmd) · [3D Slides](three-d-slides.qmd#/chip-geometry)
