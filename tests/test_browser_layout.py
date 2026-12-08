@@ -196,6 +196,15 @@ def _fixtures():
                        "yaxis2": {"title": {"text": "y2"}, "overlaying": "y"}},
             "options": options,
         })
+    fixtures.append({
+        "label": "implicit trace axis belongs only to the primary axis",
+        "data": [
+            {"x": [0, 1], "y": [-900000, 900000], "yaxis": None},
+            {"x": [0, 1], "y": [-1, 1], "yaxis": "y2"},
+        ],
+        "layout": {"height": 360, "yaxis": {"side": "right"}, "yaxis2": {"side": "left"}},
+        "options": {"kind": "cartesian"},
+    })
     return fixtures
 
 

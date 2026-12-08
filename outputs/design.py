@@ -136,7 +136,7 @@ def _span(fig: go.Figure, axis: str) -> tuple[float, float] | None:
     trace_axis = axis[0] + axis[5:]
     values: list[float] = []
     for trace in fig.data:
-        if getattr(trace, f"{attr}axis", None) not in (None, "", trace_axis):
+        if (getattr(trace, f"{attr}axis", None) or attr) != trace_axis:
             continue
         if getattr(trace, "type", None) == "heatmap":
             values.extend(_numbers(getattr(trace, attr)))
