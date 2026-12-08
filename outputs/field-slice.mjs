@@ -317,13 +317,16 @@ async function updateSlice(Plotly, host, state) {
   const plane = samplePlane(state.normal, state.offset, model);
   const camera = state.camera ?? readCamera(host);
   await Plotly.update(host, {
-    x: [plane.x, plane.coordinates],
-    y: [plane.y, plane.coordinates],
+    x: [plane.x, plane.uCoordinates],
+    y: [plane.y, plane.vCoordinates],
     z: [plane.z, plane.values],
+    i: [plane.i, null],
+    j: [plane.j, null],
+    k: [plane.k, null],
     intensity: [plane.flatValues, null],
   }, {
-    "xaxis.range": [-plane.extent, plane.extent],
-    "yaxis.range": [-plane.extent, plane.extent],
+    "xaxis.range": plane.uRange,
+    "yaxis.range": plane.vRange,
     "xaxis.title.text": "u (plane coordinate)",
     "yaxis.title.text": "v (plane coordinate)",
     "scene.uirevision": "embla-field-camera",
@@ -376,28 +379,30 @@ function isInitialSlice(state, model) {
 
 function samplePlane(normal, offset, model) {
   const center = normal.map(component => component * offset);
-  const references = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const references = [[0, 1, 0], [1, 0, 0], [0, 0, 1]];
   references.sort((left, right) =>
     Math.abs(dot(left, normal)) - Math.abs(dot(right, normal)));
-  const u = normalize(cross(normal, references[0]));
+  const u = normalize(cross(references[0], normal));
   const v = cross(normal, u);
-  const extent = planeExtent(center, u, v, model.domain);
-  const coordinates = Array.from(
-    {length: model.planeSamples},
-    (_, index) => extent * (2 * index / (model.planeSamples - 1) - 1),
-  );
+  const boundary = sliceBoundary(normal, offset, model.domain);
+  const uRange = projectedRange(boundary, u);
+  const vRange = projectedRange(boundary, v);
+  const count = model.planeSamples;
+  const uCoordinates = sampleRange(uRange, count);
+  const vCoordinates = sampleRange(vRange, count);
   const x = [];
   const y = [];
   const z = [];
   const flatValues = [];
   const values = [];
 
-  for (const vCoordinate of coordinates) {
+  for (const vCoordinate of vCoordinates) {
     const row = [];
-    for (const uCoordinate of coordinates) {
+    for (const uCoordinate of uCoordinates) {
       const point = center.map((value, axis) =>
         value + u[axis] * uCoordinate + v[axis] * vCoordinate);
-      const field = dipoleMagnitude(point, model);
+      const inside = point.every(value => Math.abs(value) <= model.domain + 1e-10);
+      const field = inside ? dipoleMagnitude(point, model) : null;
       x.push(point[0]);
       y.push(point[1]);
       z.push(point[2]);
@@ -406,17 +411,60 @@ function samplePlane(normal, offset, model) {
     }
     values.push(row);
   }
-  return {x, y, z, flatValues, values, coordinates, extent};
+  return {
+    x, y, z, flatValues, values, uCoordinates, vCoordinates, uRange, vRange,
+    ...sliceTriangles(flatValues, count),
+  };
 }
 
-function planeExtent(center, u, v, domain) {
-  let extent = Infinity;
-  for (let axis = 0; axis < 3; axis += 1) {
-    const width = Math.abs(u[axis]) + Math.abs(v[axis]);
-    if (width < 1e-12) continue;
-    extent = Math.min(extent, (domain - Math.abs(center[axis])) / width);
+function sliceBoundary(normal, offset, domain) {
+  const corners = [-domain, domain].flatMap(x =>
+    [-domain, domain].flatMap(y => [-domain, domain].map(z => [x, y, z])));
+  const distances = corners.map(point => dot(point, normal) - offset);
+  const intersections = corners.filter((_, index) => Math.abs(distances[index]) < 1e-10);
+  for (const [index, mask] of [4, 2, 1].entries()) {
+    for (let start = 0; start < corners.length; start += 1) {
+      if (start & mask) continue;
+      const end = start | mask;
+      if (distances[start] * distances[end] >= 0) continue;
+      const fraction = distances[start] / (distances[start] - distances[end]);
+      const point = [...corners[start]];
+      point[index] += 2 * domain * fraction;
+      intersections.push(point);
+    }
   }
-  return Math.max(0, extent);
+  return intersections;
+}
+
+function projectedRange(points, axis) {
+  const coordinates = points.map(point => dot(point, axis));
+  return [Math.min(...coordinates), Math.max(...coordinates)];
+}
+
+function sampleRange([lower, upper], count) {
+  return Array.from({length: count}, (_, index) =>
+    lower + (upper - lower) * index / (count - 1));
+}
+
+function sliceTriangles(values, count) {
+  const i = [];
+  const j = [];
+  const k = [];
+  for (let row = 0; row < count - 1; row += 1) {
+    for (let col = 0; col < count - 1; col += 1) {
+      const a = row * count + col;
+      const b = a + 1;
+      const c = a + count;
+      const d = c + 1;
+      for (const [first, second, third] of [[a, b, d], [a, d, c]]) {
+        if (values[first] === null || values[second] === null || values[third] === null) continue;
+        i.push(first);
+        j.push(second);
+        k.push(third);
+      }
+    }
+  }
+  return {i, j, k};
 }
 
 function dipoleMagnitude(point, model) {

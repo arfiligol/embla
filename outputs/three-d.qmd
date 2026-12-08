@@ -50,7 +50,8 @@ show_chart("tetrahedral-mesh", "examples")
 Drag the 3D view to rotate it or scroll over it to zoom. Enter a plane normal
 $(n_x,n_y,n_z)$ and apply it, then move the signed offset slider to sweep
 parallel slices. The normal is normalized to unit length. The 3D plane and 2D
-heatmap show the same samples on a 0–1 color scale.
+heatmap show the same samples on a 0–1 color scale. Blank cells lie outside
+the sampled volume.
 
 ```{python}
 #| echo: false
