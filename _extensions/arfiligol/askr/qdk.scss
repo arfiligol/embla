@@ -933,13 +933,34 @@ footer.footer .nav-link .bi { line-height: 1; font-size: 1rem; }
   #quarto-header .quarto-navbar-tools { margin-inline-end: var(--qdk-nav-gap); }
   #quarto-header .quarto-btn-toggle .bi { font-size: calc(var(--qdk-version-size) * var(--qdk-ui) * var(--_qdk-ui-scale)); line-height: 1; }
 }
-.sidebar-navigation .sidebar-item a.sidebar-link, #TOC a { color: var(--qdk-text); font-size: calc(15px * var(--qdk-ui) * var(--_qdk-ui-scale) - 2px); font-weight: 400; line-height: 1.35; }
-.sidebar-navigation .sidebar-item a.sidebar-link { border-radius: var(--qdk-radius); padding: .2rem .45rem; }
+.sidebar-navigation .sidebar-item a.sidebar-link,
+.sidebar-navigation .sidebar-item button.sidebar-item-toggle.sidebar-item-text,
+#TOC a { color: var(--qdk-text); font-size: calc(15px * var(--qdk-ui) * var(--_qdk-ui-scale) - 2px); font-weight: 400; line-height: 1.35; }
+.sidebar-navigation .sidebar-item a.sidebar-link,
+.sidebar-navigation .sidebar-item button.sidebar-item-toggle.sidebar-item-text {
+  border-radius: var(--qdk-radius);
+  padding: .2rem .45rem;
+}
+.sidebar-navigation .sidebar-item button.sidebar-item-toggle.sidebar-item-text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+.sidebar-navigation .sidebar-item button.sidebar-item-toggle.sidebar-item-text:focus-visible { outline-offset: -2px; }
 @media (min-width: 992px) {
   .sidebar-navigation .sidebar-item { margin: 0 0 .125rem; }
-  .sidebar-navigation .sidebar-item a.sidebar-link { padding-block: .15rem; }
+  .sidebar-navigation .sidebar-item a.sidebar-link,
+  .sidebar-navigation .sidebar-item button.sidebar-item-toggle.sidebar-item-text { padding-block: .15rem; }
   .sidebar-navigation .sidebar-item a.sidebar-link:focus-visible { outline-offset: -2px; }
-  .sidebar-navigation .sidebar-item a.sidebar-link:not(.active):hover { background-color: color-mix(in srgb, var(--qdk-link) 5%, transparent); }
+  .sidebar-navigation .sidebar-item a.sidebar-link:not(.active):hover,
+  .sidebar-navigation .sidebar-item button.sidebar-item-toggle.sidebar-item-text:not(.active):hover { background-color: color-mix(in srgb, var(--qdk-link) 5%, transparent); }
 }
 // Areas has one panel presentation, independent of the Pages breakpoint.
 #quarto-header .navbar-brand { display: block; min-width: 0; max-width: 100%; }
