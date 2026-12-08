@@ -317,7 +317,7 @@ def apply_layout(fig, appearance="light", colors=5, kind="cartesian", *,
     # Layout profiles reserve content space without owning data or coordinate ranges.
     if kind == "heatmap":
         _cartesian_layout(fig, chrome, use_heatmap_template=True)
-        _heatmap_scale_defaults(fig, appearance, chrome)
+        _heatmap_scale_defaults(fig, chrome)
     else:
         {"cartesian": _cartesian_layout, "complex-plane": _complex_plane_layout,
          "pulse": _pulse_layout, "three-d": _three_d_layout,
@@ -356,10 +356,10 @@ def _cartesian_layout(fig, chrome, *, use_heatmap_template=False):
     _figure_sizing(fig, legend_widths=legend_widths)
 
 
-def _heatmap_scale_defaults(fig, appearance, chrome):
+def _heatmap_scale_defaults(fig, chrome):
     """Keep each heatmap's defaults in its template slot so trace options win."""
     defaults = fig.layout.template.data.heatmap
-    scales = _TOKENS["scales"][appearance]
+    scales = _TOKENS["scales"]["shared"]
     heatmaps = [trace for trace in fig.data if trace.type == "heatmap"]
     fig.layout.template.data.heatmap = [
         _heatmap_template_entry(defaults[index % len(defaults)], scales, trace, chrome)

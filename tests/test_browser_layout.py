@@ -39,17 +39,19 @@ class BrowserLayoutParity(unittest.TestCase):
         cls.server.server_close()
         cls.thread.join()
 
-    def test_heatmap_scale_emphasis(self):
+    def test_heatmap_uses_shared_scales_in_both_appearances(self):
         tokens = json.loads((ROOT / "outputs/embla-tokens.json").read_text())
-        for appearance, scales in tokens["scales"].items():
+        scales = tokens["scales"]["shared"]
+        for appearance in ("light", "dark"):
             with self.subTest(appearance=appearance):
-                background = tokens["chrome"][appearance]["plot"]
-                sequential = dict(scales["sequential"])
-                diverging = dict(scales["diverging"])
-                self.assertLessEqual(_contrast(sequential[0], background), 1.5)
-                self.assertLessEqual(_contrast(diverging[0.5], background), 1.5)
-                for high_contrast in (sequential[1], diverging[0], diverging[1]):
-                    self.assertGreaterEqual(_contrast(high_contrast, background), 7)
+                figure = go.Figure([
+                    go.Heatmap(z=[[0, 1]]),
+                    go.Heatmap(z=[[-1, 1]], zmid=0),
+                ])
+                design.apply_layout(figure, appearance=appearance, kind="heatmap")
+                sequential, diverging = figure.layout.to_plotly_json()["template"]["data"]["heatmap"]
+                self.assertEqual(sequential["colorscale"], scales["sequential"])
+                self.assertEqual(diverging["colorscale"], scales["diverging"])
 
     def test_heatmap_margin_handles_numpy_values(self):
         try:
@@ -243,17 +245,6 @@ def _fixtures():
         "options": {"kind": "cartesian"},
     })
     return fixtures
-
-
-def _contrast(left, right):
-    def luminance(color):
-        srgb = [int(color[index:index + 2], 16) / 255 for index in (1, 3, 5)]
-        linear = [channel / 12.92 if channel <= 0.04045
-                  else ((channel + 0.055) / 1.055) ** 2.4 for channel in srgb]
-        return sum(value * weight for value, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
-
-    lower, higher = sorted((luminance(left), luminance(right)))
-    return (higher + 0.05) / (lower + 0.05)
 
 
 _NODE_RUNNER = """

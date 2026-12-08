@@ -35,7 +35,7 @@ export function applyLayout(data, layout = {}, {
   });
   // Replace an authored template, just as Python apply_layout does.
   result.template = template(appearance, chrome, colorSequence, Object.keys(overrides).length > 0);
-  if (kind === 'heatmap') applyHeatmapDefaults(data, result.template, tokens.scales[appearance], chrome);
+  if (kind === 'heatmap') applyHeatmapDefaults(data, result.template, tokens.scales.shared, chrome);
   applySequence(result, sequence);
   for (const axisName of new Set(['xaxis', 'yaxis', ...Object.keys(result).filter(key => /^[xy]axis\d*$/.test(key))])) {
     const axis = result[axisName] ??= {};
