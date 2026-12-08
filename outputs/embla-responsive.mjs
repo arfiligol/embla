@@ -52,9 +52,14 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
           fixedWidth = undefined;
         }
         const figureWidth = fixedWidth ?? width;
-        const reserve = sizing.reserveToolbar || width < sizing.toolbarBreakpoint;
         const left = figureWidth > width;
         const toolbar = plot.querySelector(".modebar");
+        configureToolbar(toolbar, false, width, left);
+        const previousToolbarRow = Math.max(0,
+          (plot.layout.margin?.t ?? sizing.toolbarTop) - sizing.toolbarTop) *
+          figureScale(plot);
+        const reserve = sizing.reserveToolbar || width < sizing.toolbarBreakpoint ||
+          toolbarOverlapsContent(plot, toolbar, previousToolbarRow);
         const stripHeight = configureToolbar(toolbar, reserve, width, left);
         const marginTop = sizing.toolbarTop + stripHeight;
         const height = sizing.height + stripHeight + legendOverflow(sizing, figureWidth) +
@@ -103,6 +108,28 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
     plot.removeListener?.("plotly_afterplot", schedule);
     configureToolbar(plot.querySelector(".modebar"), false, 0);
   };
+}
+
+function toolbarOverlapsContent(plot, toolbar, previousToolbarRow) {
+  if (!toolbar?.getClientRects?.().length) return false;
+  const toolbarBounds = toolbar.getBoundingClientRect();
+  if (!toolbarBounds.width || !toolbarBounds.height) return false;
+  const content = plot.querySelectorAll?.(
+    ".nsewdrag, .gl-canvas, canvas, .scene, .gtitle, .legend, .colorbar",
+  ) ?? [];
+  return [...content].some((element) => {
+    if (!element.getClientRects().length) return false;
+    const bounds = element.getBoundingClientRect();
+    const top = bounds.top - previousToolbarRow;
+    return toolbarBounds.left < bounds.right && toolbarBounds.right > bounds.left &&
+      toolbarBounds.top < top + bounds.height && toolbarBounds.bottom > top;
+  });
+}
+
+function figureScale(plot) {
+  if (!Number.isFinite(plot.offsetHeight) || plot.offsetHeight <= 0) return 1;
+  const renderedHeight = plot.getBoundingClientRect().height;
+  return renderedHeight > 0 ? renderedHeight / plot.offsetHeight : 1;
 }
 
 function pixelHeightElement(plot) {
