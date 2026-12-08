@@ -20,8 +20,8 @@ Compare a figure in [Colors](three-d-colors.qmd),
 ## CPW geometry
 
 A simplified coplanar waveguide shows the substrate, center trace, ground
-planes, and two port markers. Rotate the view to see both airbridge feet
-land on the ground planes while the span clears the center trace.
+planes, and two port markers. Rotate the view to see the airbridge feet set
+back from the gap edges and the span clearing the center trace.
 
 ```{python}
 #| echo: false
