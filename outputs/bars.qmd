@@ -4,8 +4,8 @@ subtitle: "Choose a chart for your data"
 jupyter: python3
 ---
 
-Choose a chart form to match the question. [Colors](bars-colors.qmd) lists
-the exact Light and Dark color roles and gives a copyable Plotly recipe.
+Explore five uses for bars and markers. Find fill patterns, color roles, and
+copyable Plotly settings in [Styles](bars-styles.qmd).
 
 - [Compare estimates with reference markers](#coherence)
 - [Compare grouped categories](#grouped-comparison)

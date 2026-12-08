@@ -95,7 +95,7 @@ figure = go.Figure(go.Table(
 figure.show()
 ```
 
-[Color recipe](table-colors.qmd) · [Pass-rate slide](table-slides.qmd#/yield-table)
+[Styles](table-styles.qmd) · [Pass-rate slide](table-slides.qmd#/yield-table)
 
 ```{=html}
 <script type="module" src="chart-contexts.mjs"></script>

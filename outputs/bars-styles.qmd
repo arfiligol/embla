@@ -1,8 +1,55 @@
 ---
-title: "Bar and marker colors"
-subtitle: "Light and Dark palette reference"
+title: "Bar and marker styles"
+subtitle: "Fills, outlines, markers, and palettes"
+aliases:
+  - bars-colors.html
 jupyter: python3
 ---
+
+## Fill patterns
+
+Compare four fills with the same bar height, color, and outline. Use a solid
+fill for a single series, or repeat a texture wherever the same category
+appears. On colored bars, use `fillmode="overlay"` to keep the base color
+visible. For monochrome printing, try `fillmode="replace"` with contrasting
+foreground and background colors.
+
+```{python}
+#| echo: false
+#| renderings: [light, dark]
+from chart_contexts import BAR_COLORS
+from design import apply_layout
+from review import display_figure, for_renderings
+import plotly.graph_objects as go
+
+patterns = [("Solid", ""), ("Diagonal", "/"), ("Dots", "."), ("Crosshatch", "x")]
+
+def pattern_samples(appearance):
+    colors = BAR_COLORS[appearance]
+    fill, outline = colors["fills"][0], colors["outlines"][0]
+    names, shapes = zip(*patterns)
+    figure = go.Figure(go.Bar(
+        x=names, y=[1] * len(patterns), width=0.72,
+        marker=dict(color=fill, line=dict(color=outline, width=1.5),
+                    pattern=dict(shape=shapes, fgcolor=outline,
+                                 fillmode="overlay", solidity=0.2)),
+    ))
+    figure.update_layout(height=160, showlegend=False)
+    figure.update_xaxes(fixedrange=True, showgrid=False, showline=False, ticks="")
+    figure.update_yaxes(visible=False, fixedrange=True, range=[0, 1.12])
+    return display_figure(apply_layout(figure, appearance), config={
+        "staticPlot": True, "displayModeBar": False,
+    })
+
+for_renderings(pattern_samples)
+```
+
+| Fill | Plotly `marker.pattern.shape` |
+| --- | --- |
+| Solid | `""` |
+| Diagonal | `"/"` |
+| Dots | `"."` |
+| Crosshatch | `"x"` |
 
 ## Palette swatches
 
@@ -19,10 +66,11 @@ from chart_contexts import show_color_swatches
 show_color_swatches("bars")
 ```
 
-## Apply the palette in Plotly
+## Apply a style in Plotly
 
 Set `appearance` to match your figure and use the same series order for fills,
-outlines, and patterns. The example uses a neutral Plotly canvas in each
+outlines, and patterns. Adjust `marker.line.width` for outline weight and
+`marker.pattern.solidity` for texture density. The example uses a neutral Plotly canvas in each
 appearance. In an Embla figure, use the shared layout recipe for the canvas
 and keep these settings on the traces.
 

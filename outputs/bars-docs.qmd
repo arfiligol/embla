@@ -65,7 +65,7 @@ horizontal ±1σ intervals. A small vertical offset separates overlapping marks.
 show_chart("interval", "docs")
 ```
 
-[Color recipe](bars-colors.qmd) · [Slides](bars-slides.qmd#/coherence)
+[Styles](bars-styles.qmd) · [Slides](bars-slides.qmd#/coherence)
 
 ```{=html}
 <script type="module" src="chart-contexts.mjs"></script>

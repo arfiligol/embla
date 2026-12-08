@@ -459,11 +459,11 @@ def show_color_swatches(example):
         swatch = (f'<span aria-hidden="true" style="display:inline-block;width:.7rem;height:.7rem;'
                   f'vertical-align:middle;{style}"></span> ')
         if fill is not None and outline is not None:
-            return (swatch + f'Fill <code>{fill}</code><br>'
+            return (swatch + f'Fill <code class="text-nowrap">{fill}</code><br>'
                     f'<span aria-hidden="true" style="display:inline-block;width:.7rem;height:.7rem;'
                     f'vertical-align:middle;background:transparent;border:2px solid {outline};"></span> '
-                    f'Outline <code>{outline}</code>')
-        return swatch + f'<code>{color}</code>'
+                    f'Outline <code class="text-nowrap">{outline}</code>')
+        return swatch + f'<code class="text-nowrap">{color}</code>'
 
     for title, group in role_groups:
         rows = "".join(
@@ -472,6 +472,8 @@ def show_color_swatches(example):
         )
         print(
             f'<h3>{title}</h3><table class="table table-sm" aria-label="{title} color roles">'
+            '<colgroup><col style="width:36%"><col style="width:32%">'
+            '<col style="width:32%"></colgroup>'
             '<thead><tr><th scope="col">Role</th><th scope="col">Light</th>'
             f'<th scope="col">Dark</th></tr></thead><tbody>{rows}</tbody></table>'
         )

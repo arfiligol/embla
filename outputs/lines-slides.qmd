@@ -31,8 +31,8 @@ The plot and lines use Embla's Light or Dark defaults.
 
 ## Compare the article
 
-See the same curves in [Documentation](lines-docs.qmd) and inspect the
-individual swatches under [Colors](themes.qmd).
+See the same curves in [Documentation](lines-docs.qmd) and inspect line
+styles and color roles under [Styles](lines-styles.qmd).
 
 ```{=html}
 <style>

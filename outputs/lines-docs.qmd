@@ -4,7 +4,8 @@ title: "Lines in documentation"
 
 In an Askr article, match the figure surround to the page. The margin uses
 the article's chart paper color. The plotting surface, grid, and series use
-Embla's Light or Dark defaults. Switch the page appearance to compare.
+Embla's Light or Dark defaults. Switch the page appearance to compare. See
+[Styles](lines-styles.qmd) for line dashes, marker symbols, and color roles.
 
 ## Five series
 

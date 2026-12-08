@@ -65,7 +65,7 @@ show_chart("interval", "slides")
 
 ## Compare the article
 
-[Documentation](bars-docs.qmd) · [Colors](bars-colors.qmd)
+[Documentation](bars-docs.qmd) · [Styles](bars-styles.qmd)
 
 ```{=html}
 <style>
