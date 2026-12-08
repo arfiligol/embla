@@ -11,9 +11,10 @@ P_{|1\rangle}(t)=\frac12+\frac12\exp(-t/T_2^{*})\cos(2\pi\delta t)
 $$
 
 with $T_2^{*}=3\,\mu\mathrm{s}$ and shot noise for 2000 repetitions. These are synthetic
-examples, not a device measurement. Screen is interactive. Print is static.
-The page's light or dark mode selects the matching figure. The four traces
-use the Embla palette for five or fewer series.
+examples, not a device measurement. The screen figure is interactive. The
+print profile is static, uses a white page and plot surface, and separates the
+four traces with grayscale and line dashes. SVG export uses CSS's 96 px per
+inch conversion.
 
 ## Screen
 
@@ -24,17 +25,18 @@ from review import display_figure, for_renderings, lines, show
 for_renderings(lambda appearance: show(lines(), reading="screen", appearance=appearance))
 ```
 
-## Print
+## Print profile {#print}
 
 ```{python}
-#| renderings: [light, dark]
-for_renderings(lambda appearance: show(lines(), reading="print", appearance=appearance))
+_ = show(lines(), reading="print", appearance="light")
 ```
 
-## Dense lines and markers
+## Dense series: focus and context {#dense-lines-and-markers}
 
-Analytical functions illustrate overlapping lines and markers. These are not
-measurements. Colors cycle when there are more series than colors in the sequence.
+The six traces reuse the same illustrative data at every width. One series is
+highlighted with markers and the other five become thin grey context lines.
+This gives a dense figure a clear focal series without hiding any data. The
+22-series color cycle stress test is on the Colors page.
 
 ```{python}
 #| echo: false

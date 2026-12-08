@@ -20,14 +20,64 @@ from design import (CHROME, CONFIG, FONT, METRICS, OUTER, STANDOFF,
 
 LIGHT, DARK = CHROME["light"], CHROME["dark"]
 SCREEN = PRINT = METRICS
+PRINT_CHROME = {
+    "paper": "#ffffff", "plot": "#ffffff", "text": "#171717",
+    "muted": "#343434", "axis": "#555555", "grid": "#dedede",
+}
+PRINT_SVG_WIDTH = 704
+_PRINT_GREYS = ("#171717", "#444444", "#737373", "#a1a1a1")
 
 
 def apply(fig: go.Figure, *, reading: str, appearance: str) -> go.Figure:
     _share_origin(fig)
     kind = "heatmap" if any(trace.type == "heatmap" for trace in fig.data) else "cartesian"
-    apply_layout(fig, appearance, kind=kind)
+    apply_layout(fig, appearance, kind=kind,
+                 chrome=PRINT_CHROME if reading == "print" else None)
+    if reading == "print":
+        _apply_print_encoding(fig)
     fig.update_layout(hovermode="x unified" if reading == "screen" else False)
     return fig
+
+
+def _apply_print_encoding(fig: go.Figure) -> None:
+    """Use line and marker form as well as luminance on the paper profile."""
+    dashes = ("solid", "dash", "dot", "dashdot", "longdash", "longdashdot")
+    marker_symbols = ("circle", "square", "diamond", "triangle-up", "x", "cross")
+    for index, trace in enumerate(fig.data):
+        grey = _PRINT_GREYS[index % len(_PRINT_GREYS)]
+        if trace.type == "scatter":
+            if trace.mode and "lines" in trace.mode:
+                trace.line.color = grey
+                trace.line.dash = dashes[index % len(dashes)]
+            if trace.mode and "markers" in trace.mode:
+                trace.marker.color = grey
+                trace.marker.symbol = marker_symbols[index % len(marker_symbols)]
+        elif trace.type == "bar":
+            trace.marker.color = "#ffffff"
+            trace.marker.line = {"color": "#252525", "width": 1}
+            trace.marker.pattern.shape = ("/", "\\", "x", ".")[index % 4]
+            trace.marker.pattern.fgcolor = "#252525"
+            trace.marker.pattern.bgcolor = "#ffffff"
+        elif trace.type == "heatmap":
+            if trace.zmid is not None:
+                # Keep the authored z values and zmid. Grey stops encode the
+                # negative, neutral, and positive sides around the same zero.
+                trace.colorscale = [[0, "#171717"], [0.5, "#ffffff"], [1, "#777777"]]
+            else:
+                trace.colorscale = [[0, "#ffffff"], [1, "#171717"]]
+        elif trace.type == "table":
+            trace.header.fill.color = "#e6e6e6"
+            trace.header.font.color = "#171717"
+            trace.header.line.color = "#777777"
+            trace.cells.fill.color = "#ffffff"
+            trace.cells.font.color = "#171717"
+            trace.cells.line.color = "#d0d0d0"
+
+
+def _svg_dimensions(fig: go.Figure) -> tuple[int, int, float, float]:
+    width = PRINT_SVG_WIDTH
+    height = int(fig.layout.height or 450)
+    return width, height, width * 25.4 / 96, height * 25.4 / 96
 
 
 def _shot(rng: random.Random, p: float, n: int = 2000) -> float:
@@ -571,11 +621,44 @@ def show_palette(theme: str, size: str, *, reading: str, appearance: str) -> Non
     display_figure(fig, config=config)
 
 
-def display_figure(fig, *, config=CONFIG):
+def display_figure(fig, *, config=CONFIG, print_svg=False):
     """Embed Plotly in Quarto without loading a second document math engine."""
     from IPython.display import HTML, display
-    display(HTML(fig.to_html(full_html=False, include_plotlyjs="cdn",
-                             include_mathjax=False, auto_play=False, config=config)))
+    from uuid import uuid4
+
+    graph_id = f"embla-plot-{uuid4().hex}"
+    html = fig.to_html(full_html=False, include_plotlyjs="cdn", div_id=graph_id,
+                       include_mathjax=False, auto_play=False, config=config)
+    if print_svg:
+        width, height, width_mm, height_mm = _svg_dimensions(fig)
+        button_id = f"embla-print-svg-{uuid4().hex}"
+        html += f'''<div class="embla-print-export" style="display:flex;align-items:center;gap:.6rem;margin:.5rem 0 1rem;font-family:{FONT};font-size:14px;color:#343434">
+<button id="{button_id}" type="button" style="border:1px solid #a3a3a3;border-radius:4px;background:#fff;color:#171717;padding:.45rem .7rem;font:inherit;cursor:pointer">Download print-ready SVG · {width_mm:.1f} × {height_mm:.1f} mm</button>
+<span role="status" aria-live="polite"></span></div>
+<script>
+document.getElementById("{button_id}").addEventListener("click", async (event) => {{
+  const button = event.currentTarget;
+  const status = button.nextElementSibling;
+  try {{
+    const graph = document.getElementById("{graph_id}");
+    const url = await Plotly.toImage(graph, {{format: "svg", width: {width}, height: {height}}});
+    const source = await (await fetch(url)).text();
+    const xml = new DOMParser().parseFromString(source, "image/svg+xml");
+    const svg = xml.documentElement;
+    svg.setAttribute("width", "{width_mm:.1f}mm");
+    svg.setAttribute("height", "{height_mm:.1f}mm");
+    if (!svg.hasAttribute("viewBox")) svg.setAttribute("viewBox", "0 0 {width} {height}");
+    const blob = new Blob([new XMLSerializer().serializeToString(svg)], {{type: "image/svg+xml"}});
+    const download = document.createElement("a");
+    download.href = URL.createObjectURL(blob);
+    download.download = "embla-print.svg";
+    download.click();
+    URL.revokeObjectURL(download.href);
+    status.textContent = "SVG exported at the stated physical size.";
+  }} catch (error) {{ status.textContent = `SVG export failed: ${{error.message}}`; }}
+}});
+</script>'''
+    display(HTML(html))
 
 
 def for_renderings(draw) -> None:
@@ -587,7 +670,7 @@ def for_renderings(draw) -> None:
 def show(fig: go.Figure, *, reading: str, appearance: str) -> go.Figure:
     apply(fig, reading=reading, appearance=appearance)
     config = {"staticPlot": True, "displayModeBar": False} if reading == "print" else CONFIG
-    display_figure(fig, config=config)
+    display_figure(fig, config=config, print_svg=(reading == "print"))
     return fig
 
 
@@ -813,7 +896,11 @@ def table(appearance: str, reading: str = "screen") -> go.Figure:
             ["13.9", "16.8", "11.5", "21.0"],
         ], "fill_color": colors["paper"], "font": {"family": FONT, "color": colors["text"], "size": metrics["tick"]}, "align": "left", "height": 32 if reading == "screen" else 26, "line_color": colors["grid"]},
     )])
-    return apply_layout(fig, appearance, kind="table")
+    apply_layout(fig, appearance, kind="table",
+                 chrome=PRINT_CHROME if reading == "print" else None)
+    if reading == "print":
+        _apply_print_encoding(fig)
+    return fig
 
 
 def anchors(appearance: str, reading: str = "screen") -> list[go.Figure]:
@@ -865,7 +952,7 @@ def _check() -> None:
     apply(fig, reading="screen", appearance="light")
     assert fig.data[0].name.startswith("δ/2π")
     assert 0 <= min(fig.data[0].y) and max(fig.data[0].y) <= 1
-    assert fig.layout.paper_bgcolor == "#faf8f8"
+    assert fig.layout.paper_bgcolor == "#FAF8F8"
     assert fig.layout.yaxis.range[0] == 0
     assert fig.layout.xaxis.range[0] == 0
     assert fig.layout.font.size == 16
@@ -891,8 +978,24 @@ def _check() -> None:
     fig = lines()
     apply(fig, reading="print", appearance="dark")
     assert fig.layout.font.size == 16
-    assert fig.layout.paper_bgcolor == "#161618"
+    assert fig.layout.paper_bgcolor == "#ffffff"
+    assert fig.layout.plot_bgcolor == "#ffffff"
+    assert [trace.line.dash for trace in fig.data] == ["solid", "dash", "dot", "dashdot"]
     assert fig.layout.hovermode is False
+    bars_fig = bars()
+    apply(bars_fig, reading="print", appearance="light")
+    assert [trace.marker.pattern.shape for trace in bars_fig.data if trace.type == "bar"] == ["/", "\\"]
+    assert [trace.marker.symbol for trace in bars_fig.data if trace.type == "scatter"] == ["diamond", "triangle-up"]
+    z_fig = heatmaps()[1]
+    original_z = [list(row) for row in z_fig.data[0].z]
+    original_zmid = z_fig.data[0].zmid
+    apply(z_fig, reading="print", appearance="light")
+    assert [list(row) for row in z_fig.data[0].z] == original_z
+    assert z_fig.data[0].zmid == original_zmid == 0
+    assert z_fig.data[0].colorscale[0][1] == "#171717"
+    table_fig = table("light", "print")
+    assert table_fig.layout.paper_bgcolor == "#ffffff"
+    assert table_fig.layout.width is None
     sample = palette_lines("Embla", "6", "light")
     assert len(sample.data) == 6
     assert sample.data[0].line.color == THEME_LINES["Embla"]["light"]["6"]["colors"][0]

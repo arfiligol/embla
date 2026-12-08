@@ -1,13 +1,15 @@
 ---
 title: "Bars and markers"
-subtitle: "Screen and print"
+subtitle: "Color and non-color encodings"
 jupyter: python3
 ---
 
 Illustrative mean T1 and T2* values for four example qubits, with synthetic
-cooldown scatter. Squares show a slightly lower illustrative simulation series.
-Diamonds show the 2 T1 coherence limit. These are not device measurements. Screen keeps hover. Print is static. The page mode selects
-the matching figure.
+cooldown scatter. In Screen, squares show a slightly lower illustrative
+simulation series and diamonds mark the 2 T1 coherence limit. Print encodes
+those series as monochrome diamonds and triangles, and uses patterned bars.
+These are not device measurements. Screen keeps hover; Print is static on
+paper white.
 
 ## Screen
 
@@ -18,11 +20,10 @@ from review import bars, for_renderings, show
 for_renderings(lambda appearance: show(bars(), reading="screen", appearance=appearance))
 ```
 
-## Print
+## Print profile {#print}
 
 ```{python}
-#| renderings: [light, dark]
-for_renderings(lambda appearance: show(bars(), reading="print", appearance=appearance))
+_ = show(bars(), reading="print", appearance="light")
 ```
 
 ## Grouped bars

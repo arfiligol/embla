@@ -1,6 +1,6 @@
 ---
 title: "Heatmaps"
-subtitle: "Screen and print"
+subtitle: "Sequential and diverging fields"
 jupyter: python3
 ---
 
@@ -13,7 +13,10 @@ $$
 
 with $\Omega/(2\pi)=20\,\mathrm{MHz}$ and shot noise.
 $\langle Z\rangle=1-2P$ uses a diverging scale.
-Synthetic example, not a measurement. The page mode selects the matching figure.
+Synthetic example, not a measurement. The screen examples preserve Plotly's
+sequential and diverging scales. Print uses grayscale while retaining the
+original z arrays and zero midpoint. The diverging colorbar documents negative
+values in dark grey, zero in white, and positive values in medium grey.
 
 ## Screen
 
@@ -36,20 +39,18 @@ for_renderings(lambda appearance: show(heatmap("Rabi chevron"), reading="screen"
 for_renderings(lambda appearance: show(heatmap("⟨Z⟩ chevron"), reading="screen", appearance=appearance))
 ```
 
-## Print
+## Print profile {#print}
 
 ### Rabi chevron
 
 ```{python}
-#| renderings: [light, dark]
-for_renderings(lambda appearance: show(heatmap("Rabi chevron"), reading="print", appearance=appearance))
+_ = show(heatmap("Rabi chevron"), reading="print", appearance="light")
 ```
 
 ### ⟨Z⟩ chevron
 
 ```{python}
-#| renderings: [light, dark]
-for_renderings(lambda appearance: show(heatmap("⟨Z⟩ chevron"), reading="print", appearance=appearance))
+_ = show(heatmap("⟨Z⟩ chevron"), reading="print", appearance="light")
 ```
 
 ## Analytical diverging field

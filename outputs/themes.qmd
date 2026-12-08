@@ -86,11 +86,12 @@ for appearance in ("light", "dark"):
     display_figure(cycling(appearance, size=10, count=12), config=CONFIG)
 ```
 
-## 20 colors
+## 20 colors {#20-colors}
 
-Twenty-two curves: series 21 and 22 reuse colors 1 and 2. Neighboring colors
-are closer in dense figures; use native hover and legend toggles to identify
-series. The figure author should explicitly define any semantic line styles.
+Cycling stress test: 22 analytical series, where series 21 and 22
+reuse colors 1 and 2. Neighboring colors are closer together, so use native
+hover and legend toggles to identify a series. This stress test is not a
+recommendation to encode 22 traces with color alone.
 
 ```{python}
 #| echo: false
