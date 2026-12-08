@@ -410,6 +410,7 @@ test('uses tick bounds when native automargin keeps the bottom legend too far aw
   };
   try {
     let tickBottom = 250;
+    let afterplot;
     const tick = {
       getClientRects: () => [{}],
       getBoundingClientRect: () => ({bottom: tickBottom}),
@@ -440,8 +441,8 @@ test('uses tick bounds when native automargin keeps the bottom legend too far aw
       isConnected: true,
       getClientRects: () => [{}],
       querySelector: selector => selector === '.legend' ? legend : null,
-      querySelectorAll: () => [upperTick, tick],
-      on() {},
+      querySelectorAll: selector => selector.includes('.xaxislayer-above') ? [upperTick, tick] : [],
+      on(_event, callback) { afterplot = callback; },
       layout,
       _fullLayout: {_size: {b: 98}},
     };
@@ -474,6 +475,16 @@ test('uses tick bounds when native automargin keeps the bottom legend too far aw
       assert.deepEqual(preserveFigureSize(plot, titled).xaxis2, titled.xaxis2);
       const manual = {...updated, xaxis2: {automargin: false}};
       assert.equal(preserveFigureSize(plot, manual).xaxis2.automargin, false);
+
+      plot.layout = preserveFigureSize(plot, custom);
+      plot._fullLayout._size.b = 110;
+      tickBottom = 240;
+      const next = preserveFigureSize(plot, updated);
+      assert.equal(next.margin.b, 83, 'a caller margin is not reused as an observer correction');
+      afterplot();
+      await frame();
+      assert.equal(plot.layout.margin.b, 110, 'live redraw respects an explicit bottom margin');
+      assert.equal(patches.length, 1);
     } finally {
       stop();
     }
