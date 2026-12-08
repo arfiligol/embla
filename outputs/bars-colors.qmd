@@ -14,25 +14,45 @@ decrease. The chart examples live on the [Examples page](bars.qmd).
 ```{python}
 #| echo: false
 #| output: asis
-from chart_contexts import show_color_recipe, show_color_swatches
+from chart_contexts import show_color_swatches
 
 show_color_swatches("bars")
 ```
 
 ## Copyable Plotly recipe
 
-Expand the recipe to inspect and copy the palette values and the Plotly code
-that applies them to the example series.
+Use one fill, outline, and pattern for each series. The snippet reads the
+same values as the swatches. Set `appearance` to `"dark"` or adjust the
+palettes before passing the marker settings to Plotly.
 
 ```{python}
 #| echo: false
 #| output: asis
-show_color_recipe("bars")
+from chart_contexts import BAR_COLORS
+from pprint import pformat
+
+print("```python\nimport plotly.graph_objects as go\n")
+print("palettes = " + pformat(BAR_COLORS, sort_dicts=False))
+print('''
+appearance = "light"
+palette = palettes[appearance]
+categories = ["Q1", "Q2", "Q3"]
+series = [("A", [3, 5, 4]), ("B", [5, 6, 5]), ("C", [2, 4, 3])]
+figure = go.Figure()
+for index, (name, values) in enumerate(series):
+    outline = palette["outlines"][index]
+    figure.add_bar(
+        x=categories, y=values, name=name,
+        marker=dict(
+            color=palette["fills"][index],
+            line=dict(color=outline, width=1.5),
+            pattern=dict(shape=("", "/", ".")[index], fgcolor=outline),
+        ),
+    )
+figure.update_layout(barmode="group")
+figure.show()
+```''')
 ```
 
 For complete examples, see [Bars and markers](bars.qmd), the
 [article layout](bars-docs.qmd), or the [slide layout](bars-slides.qmd#/coherence).
-
-```{=html}
-<script type="module" src="chart-contexts.mjs"></script>
-```
