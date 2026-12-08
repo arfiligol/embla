@@ -83,6 +83,8 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
         if (meta?.embla_kind === "bloch") await Plotly.redraw(plot);
       }
     } finally {
+      // Leave native controls usable if Plotly cannot apply the layout.
+      plot.classList?.add("embla-toolbar-ready");
       busy = false;
       // Relayout can redraw the toolbar while a newer container size arrives.
       if (pending) {
