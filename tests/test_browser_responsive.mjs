@@ -415,6 +415,11 @@ test('uses tick bounds when native automargin keeps the bottom legend too far aw
       getBoundingClientRect: () => ({bottom: tickBottom}),
       getAttribute: () => 'x2tick',
     };
+    const upperTick = {
+      getClientRects: () => [{}],
+      getBoundingClientRect: () => ({bottom: 180}),
+      getAttribute: () => 'xtick',
+    };
     const legendText = {
       getClientRects: () => [{}],
       getBoundingClientRect: () => ({top: 299}),
@@ -425,7 +430,7 @@ test('uses tick bounds when native automargin keeps the bottom legend too far aw
     };
     const layout = {
       width: 630, height: 360, margin: {t: 16, b: 83},
-      xaxis2: {automargin: true},
+      xaxis: {automargin: true}, xaxis2: {automargin: true},
       legend: {orientation: 'h', yref: 'container'},
       meta: {embla_sizing: {height: 360, toolbarTop: 16, toolbarBreakpoint: 540,
         itemWidths: [80], sideMargins: 32, rowHeight: 24, legendGap: 18, marginBottom: 83}},
@@ -435,7 +440,7 @@ test('uses tick bounds when native automargin keeps the bottom legend too far aw
       isConnected: true,
       getClientRects: () => [{}],
       querySelector: selector => selector === '.legend' ? legend : null,
-      querySelectorAll: () => [tick],
+      querySelectorAll: () => [upperTick, tick],
       on() {},
       layout,
       _fullLayout: {_size: {b: 98}},
@@ -444,6 +449,7 @@ test('uses tick bounds when native automargin keeps the bottom legend too far aw
     const stop = observeFigure({async relayout(target, patch) {
       patches.push(patch);
       target.layout.margin.b = patch['margin.b'];
+      target.layout.xaxis.automargin = patch['xaxis.automargin'];
       target.layout.xaxis2.automargin = patch['xaxis2.automargin'];
       target._fullLayout._size.b = patch['margin.b'];
       tickBottom = 281;
@@ -451,9 +457,15 @@ test('uses tick bounds when native automargin keeps the bottom legend too far aw
     try {
       await frame();
       await frame();
-      assert.deepEqual(patches, [{'margin.b': 67, 'xaxis2.automargin': 'left+right+top'}]);
+      assert.deepEqual(patches, [{
+        'margin.b': 67,
+        'xaxis.automargin': 'left+right+top',
+        'xaxis2.automargin': 'left+right+top',
+      }]);
 
-      const updated = {...layout, margin: {...layout.margin, b: 83}, xaxis2: {automargin: true}};
+      const updated = {...layout, margin: {...layout.margin, b: 83},
+        xaxis: {automargin: true}, xaxis2: {automargin: true}};
+      assert.equal(preserveFigureSize(plot, updated).xaxis.automargin, 'left+right+top');
       assert.equal(preserveFigureSize(plot, updated).xaxis2.automargin, 'left+right+top');
       assert.equal(updated.xaxis2.automargin, true);
       const custom = {...updated, margin: {...updated.margin, b: 110}};

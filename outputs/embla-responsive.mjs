@@ -37,7 +37,7 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
     const sizing = meta?.embla_sizing;
     const patch = {};
 
-    let adjustedAxis;
+    const adjustedAxes = [];
     busy = true;
     try {
       const profile = responsive && (width < responsive.breakpoint ? responsive.narrow : responsive.wide);
@@ -81,17 +81,18 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
         const horizontalLegend = plot.layout.legend?.orientation === "h" &&
           plot.layout.legend?.yref === "container" && sizing.itemWidths?.length;
         if (horizontalLegend) {
-          const {correction: gapCorrection, axis} = legendGapCorrection(plot, sizing);
+          const {correction: gapCorrection, axes} = legendGapCorrection(plot, sizing);
           if (gapCorrection !== 0) {
             const authored = plot.layout.margin?.b ?? 0;
             const effective = plot._fullLayout?._size?.b ?? authored;
             const bottom = Math.max(0, effective + gapCorrection);
-            if (gapCorrection < 0 && effective > authored + 1 &&
-                plot.layout[axis]?.automargin === true) {
-              // Native bottom automargin can reserve the same space as the legend.
-              // The measured tick and title bounds already account for bottom ink.
-              patch[`${axis}.automargin`] = autoMarginWithoutBottom;
-              adjustedAxis = axis;
+            if (gapCorrection < 0 && (effective > authored + 1 || legendManagedAxes.has(plot))) {
+              // Other subplot axes can also reserve bottom space for their labels.
+              for (const axis of axes) {
+                if (plot.layout[axis]?.automargin !== true) continue;
+                patch[`${axis}.automargin`] = autoMarginWithoutBottom;
+                adjustedAxes.push(axis);
+              }
             }
             if (Math.abs(bottom - authored) >= 1) patch["margin.b"] = bottom;
           }
@@ -100,7 +101,10 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
 
       if (Object.keys(patch).length) {
         await Plotly.relayout(plot, patch);
-        if (adjustedAxis) legendManagedAxes.set(plot, adjustedAxis);
+        if (adjustedAxes.length) {
+          legendManagedAxes.set(plot, new Set([...(legendManagedAxes.get(plot) ?? []), ...adjustedAxes]));
+          pending = true;
+        }
       }
       if (heightElement && sizing && heightElement.style.height !== `${plot.layout.height}px`) {
         heightElement.style.height = `${plot.layout.height}px`;
@@ -218,10 +222,11 @@ export function preserveFigureSize(plot, layout) {
       // Carry the measured correction, rather than replacing the incoming margin.
       next.margin = {...layout.margin,
         b: Math.max(0, layout.margin.b + drawn.margin.b - previous.marginBottom)};
-      const axis = legendManagedAxes.get(plot);
-      if (axis && drawn[axis]?.automargin === autoMarginWithoutBottom &&
-          layout[axis]?.automargin === true && drawn[axis].title?.text === layout[axis].title?.text) {
-        next[axis] = {...layout[axis], automargin: autoMarginWithoutBottom};
+      for (const axis of legendManagedAxes.get(plot) ?? []) {
+        if (drawn[axis]?.automargin === autoMarginWithoutBottom &&
+            layout[axis]?.automargin === true && drawn[axis].title?.text === layout[axis].title?.text) {
+          next[axis] = {...layout[axis], automargin: autoMarginWithoutBottom};
+        }
       }
     }
   }
@@ -282,19 +287,17 @@ function legendGapCorrection(plot, sizing) {
     ".xaxislayer-above > g[class$='tick'], .xaxislayer-below > g[class$='tick']",
   ) ?? [])].filter(element => element.getClientRects().length);
   if (!axisInk.length) return {correction: 0};
+  const axes = new Set();
   let axisBottom = -Infinity;
-  let axis = "xaxis";
   for (const element of axisInk) {
-    const bottom = element.getBoundingClientRect().bottom;
-    if (bottom <= axisBottom) continue;
-    axisBottom = bottom;
+    axisBottom = Math.max(axisBottom, element.getBoundingClientRect().bottom);
     const className = element.getAttribute?.("class") ?? "";
     const axisNumber = className.match(/^x(\d*)(?:title|tick)$/)?.[1] ?? "";
-    axis = `xaxis${axisNumber}`;
+    axes.add(`xaxis${axisNumber}`);
   }
   const scale = figureScale(plot);
   const gap = (legendTop - axisBottom) / scale;
   const correction = sizing.legendGap - gap;
   return {correction: Math.abs(correction) >= 1.5 ? Math.round(correction * 10) / 10 : 0,
-    axis};
+    axes};
 }
