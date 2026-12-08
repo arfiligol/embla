@@ -5,12 +5,15 @@
 }
 </style>
 <script type="module">
-const quartoScript = document.querySelector('script[src$="site_libs/quarto-html/quarto.js"]');
-const moduleURL = new URL("../../outputs/embla-responsive.mjs", quartoScript.src);
-const { observeFigure } = await import(moduleURL).catch((error) => {
+let observeFigure;
+try {
+  const quartoScript = document.querySelector('script[src$="site_libs/quarto-html/quarto.js"]');
+  const moduleURL = new URL("../../outputs/embla-responsive.mjs", quartoScript.src);
+  ({ observeFigure } = await import(moduleURL));
+} catch (error) {
   document.getElementById("embla-initial-toolbar")?.remove();
   throw error;
-});
+}
 
 const boundPlots = new WeakMap();
 function discoverPlots() {
