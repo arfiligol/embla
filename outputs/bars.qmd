@@ -20,7 +20,12 @@ matching Light or Dark figure.
 #| renderings: [light, dark]
 from review import bars, for_renderings, show
 
-for_renderings(lambda appearance: show(bars(), reading="screen", appearance=appearance))
+def screen_coherence(appearance):
+    figure = bars()
+    figure.update_layout(height=404)
+    return show(figure, reading="screen", appearance=appearance)
+
+for_renderings(screen_coherence)
 ```
 
 ## Print

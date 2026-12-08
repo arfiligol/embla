@@ -25,7 +25,12 @@ use the Embla palette for five or fewer series.
 #| renderings: [light, dark]
 from review import display_figure, for_renderings, lines, show
 
-for_renderings(lambda appearance: show(lines(), reading="screen", appearance=appearance))
+def screen_ramsey(appearance):
+    figure = lines()
+    figure.update_layout(height=434)
+    return show(figure, reading="screen", appearance=appearance)
+
+for_renderings(screen_ramsey)
 ```
 
 ## Print

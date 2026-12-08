@@ -49,7 +49,7 @@ def cycling(appearance, size, count):
         ))
     fig.update_layout(title=f"{size} colors · {count} analytical series",
                       xaxis_title="Illustrative parameter",
-                      yaxis_title="Illustrative offset + cosine")
+                      yaxis_title="Illustrative offset + cosine", height=433)
     return apply_layout(fig, appearance, colors=size, kind="cartesian")
 
 
