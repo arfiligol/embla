@@ -59,8 +59,9 @@ for_renderings(lambda mode: display_figure(pulse(dark=mode == "dark"), config=CO
 
 ## Decay envelopes
 
-A family of analytical decay envelopes illustrates the color sequence. These
-are illustrative curves, not measurements from the report.
+The six decay envelopes sample the full Embla gradient in descending order of
+$\tau$. The first and last traces use opposite ends of the gradient. These curves
+are analytical examples.
 
 ```{python}
 #| echo: false
