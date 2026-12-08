@@ -14,8 +14,10 @@ SolidWorks-style CAD authoring or a mesh/field solver. The cases are motivated
 by public workflows for CPW geometry, electrostatic and eigenmode analysis, and
 field visualization.
 
-Compare a figure in [Colors](three-d-colors.qmd),
-[Documentation](three-d-docs.qmd), and [Slides](three-d-slides.qmd#/chip-geometry).
+To customize your own figure, copy a Plotly recipe from
+[3D Colors](three-d-colors.qmd). See
+[Documentation](three-d-docs.qmd) and [Slides](three-d-slides.qmd#/chip-geometry)
+for examples in those formats.
 
 ## CPW geometry
 
