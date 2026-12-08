@@ -71,6 +71,8 @@ show_chart("packaging-assembly", "examples")
 from quantum import bloch
 from design import CONFIG
 from review import display_figure, for_renderings
+
+bloch_config = {**CONFIG, "scrollZoom": "gl3d"}
 ```
 
 ## Bloch sphere animation {#bloch-sphere-animation}
@@ -86,13 +88,13 @@ different physical interpretation.
 ```{python}
 #| echo: false
 #| renderings: [light, dark]
-for_renderings(lambda mode: display_figure(bloch(dark=mode == "dark", axes=False), config=CONFIG))
+for_renderings(lambda mode: display_figure(bloch(dark=mode == "dark", axes=False), config=bloch_config))
 ```
 ### With axes
 ```{python}
 #| echo: false
 #| renderings: [light, dark]
-for_renderings(lambda mode: display_figure(bloch(dark=mode == "dark", axes=True), config=CONFIG))
+for_renderings(lambda mode: display_figure(bloch(dark=mode == "dark", axes=True), config=bloch_config))
 ```
 :::
 

@@ -58,6 +58,7 @@ function redraw() {
         const hasScene = Boolean(layout.scene);
         await Plotly.react(host, data, preserveFigureSize(host, layout), {
           ...config, displayModeBar: hasScene ? "hover" : false,
+          scrollZoom: hasScene ? "gl3d" : config.scrollZoom,
           staticPlot: new URLSearchParams(location.search).has("print-pdf"),
         });
         figure.stopObserving ??= observeFigure(Plotly, host);
