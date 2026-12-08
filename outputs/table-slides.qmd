@@ -44,8 +44,8 @@ show_chart("delta-table", "slides")
 
 ## Pass rate by qubit {#yield-table}
 
-Hypothetical pass-rate fills follow the same percentage domain in every
-theme, while the values remain explicit for comparison.
+The pass-rate column follows the selected theme and appearance. Its color
+scale runs from 0% to 100% in every view.
 
 ```{python}
 #| echo: false
@@ -55,7 +55,8 @@ show_chart("yield-table", "slides")
 
 ## Compare the article
 
-[Documentation](table-docs.qmd) · [Colors](table-colors.qmd)
+[Customize the pass-rate colors](table-docs.qmd#customize-pass-rate-colors) ·
+[Colors](table-colors.qmd)
 
 ```{=html}
 <style>
