@@ -237,7 +237,7 @@ def _signed(value):
     return f"{value:+.1f}".replace("-", "−") if value else "0.0"
 
 
-def heatmap_example(example, appearance, *, slides=False):
+def heatmap_example(example, appearance, *, slides=False, colorful=False):
     """Apply the shared sequential or zero-centered scale to the same data."""
     if example == "analytical-field":
         figure = analytical_field()
@@ -246,7 +246,8 @@ def heatmap_example(example, appearance, *, slides=False):
         figure = sequential if example == "rabi-population" else signed
     trace = figure.data[0]
     scale = "sequential" if trace.zmid is None else "diverging"
-    trace.update(colorscale=SCALES[appearance][scale], autocolorscale=False,
+    stops = SCALES["colorful" if colorful else "shared"][scale]
+    trace.update(colorscale=stops, autocolorscale=False,
                  zmin=0 if scale == "sequential" else -1, zmax=1,
                  colorbar=dict(title_text={
                      "rabi-population": "P(|1⟩)", "signed-chevrons": "⟨Z⟩",
@@ -256,7 +257,7 @@ def heatmap_example(example, appearance, *, slides=False):
     return apply_layout(figure, appearance, kind="heatmap")
 
 
-def show_chart(example, context):
+def show_chart(example, context, *, colorful=False):
     """Embed the two figure appearances for one live Askr chart."""
     def figure(appearance):
         if example == "coherence-table":
@@ -264,7 +265,7 @@ def show_chart(example, context):
         elif example in ("coherence", "grouped"):
             return bar_example(example, appearance, slides=context == "slides")
         elif example in ("rabi-population", "signed-chevrons", "analytical-field"):
-            return heatmap_example(example, appearance, slides=context == "slides")
+            return heatmap_example(example, appearance, slides=context == "slides", colorful=colorful)
         elif example in ("chip-geometry", "tetrahedral-mesh", "electric-field", "packaging-assembly"):
             from three_d_examples import three_d_example
 
@@ -279,7 +280,8 @@ def show_chart(example, context):
 
     light, dark = (figure(appearance).to_json() for appearance in ("light", "dark"))
     print(
-        f'<div data-embla-chart="{context}" data-example="{example}" data-embla-managed>'
+        f'<div data-embla-chart="{context}" data-example="{example}" '
+        f'data-color-scale="{"colorful" if colorful else "shared"}" data-embla-managed>'
         f'<script type="application/json" data-appearance="light">{light}</script>'
         f'<script type="application/json" data-appearance="dark">{dark}</script>'
         '</div>'
@@ -342,9 +344,9 @@ def show_color_swatches(example):
 
 def show_heatmap_scales():
     """Show the same ordered ramp stops that the figures use."""
-    for appearance, kinds in SCALES.items():
+    for palette, kinds in SCALES.items():
         for kind, stops in kinds.items():
-            name = f"{appearance.capitalize()} · {kind.capitalize()}"
+            name = f"{palette.capitalize()} · {kind.capitalize()}"
             gradient = ", ".join(f"{color} {position * 100:g}%" for position, color in stops)
             keys = ("0", "1") if kind == "sequential" else ("−1", "0", "+1")
             labels = " &nbsp; · &nbsp; ".join(keys)

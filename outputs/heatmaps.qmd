@@ -4,8 +4,9 @@ subtitle: "Population, signed response, and analytical fields"
 jupyter: python3
 ---
 
-Heatmaps use Embla's sequential scale for nonnegative quantities and its
-diverging scale for values centered on zero. The plot surface and color scale
+Heatmaps use Embla's shared sequential scale for nonnegative quantities and its
+diverging scale for values centered on zero. Light and Dark use the same ramps.
+The plot surface and color scale
 stay Embla-owned in both Light and Dark; the figure surround follows the
 documentation theme. Compare the same examples in [Colors](heatmaps-colors.qmd),
 [Documentation](heatmaps-docs.qmd), and [Slides](heatmaps-slides.qmd#/rabi-population).
@@ -52,6 +53,29 @@ an analytical illustration of a continuous diverging scale.
 #| echo: false
 #| output: asis
 show_chart("analytical-field", "examples")
+```
+
+## Multicolor chevron {#multicolor-chevron}
+
+Violet, teal, and yellow show a single progression from low to high
+population. The colorbar runs from 0 to 1. Compare the same samples in
+[Colors](heatmaps-colors.qmd#sequential-scale).
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("rabi-population", "examples", colorful=True)
+```
+
+## Multicolor signed field {#multicolor-signed-field}
+
+Purple and green distinguish opposite signs. A pale midpoint marks zero,
+so the location of the boundary stays visible.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("analytical-field", "examples", colorful=True)
 ```
 
 ## Print profile {#print}
