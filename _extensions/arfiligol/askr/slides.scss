@@ -202,18 +202,18 @@ html.print-pdf body.reveal-viewport { height: 100vh; }
   position: static;
   text-align: left;
 }
-.reveal #title-slide .subtitle { color: var(--askr-slide-accent-ink); font-size: .86em; font-weight: 650; margin: .65em 0 0; }
+.reveal #title-slide .subtitle { color: var(--askr-slide-accent); font-size: .86em; font-weight: 650; margin: .65em 0 0; }
 .reveal #title-slide .quarto-title-authors,
 .reveal #title-slide .date {
   bottom: 9%;
-  color: var(--askr-slide-muted);
+  color: var(--askr-slide-text);
   font-size: .66em;
   margin: 0;
   position: absolute;
   right: 3.7%;
   text-align: right;
 }
-.reveal #title-slide .date { bottom: 5%; }
+.reveal #title-slide .date { bottom: 5%; color: var(--askr-slide-muted); }
 
 /* The PPTX content master uses a 48px band and a 48px inset on a 1280 × 720 canvas. */
 .reveal .slides section.slide:not(.askr-section):not(#title-slide) {
@@ -292,7 +292,7 @@ html.reveal-print .reveal .slides section:is(#title-slide, .askr-section) {
   width: 11%;
 }
 .reveal .slides section.slide.askr-section .askr-slide-kicker {
-  color: var(--askr-slide-accent-ink);
+  color: var(--askr-slide-accent);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: .06em;

@@ -1,6 +1,6 @@
 # Embla
 
-The visual review gallery is organized by chart type: lines, bars/markers, heatmaps, tables, 3D and diagrams. Lines has its own Colors, Documentation, and Slides pages. Scientific examples include control timelines,
+The visual review gallery is organized by chart type: lines, bars/markers, heatmaps, tables, 3D and diagrams. A unified Colors page contains 5/10/20-color sequences and theme surfaces. Scientific examples include control timelines,
 pulse tracks, Bloch sphere animations, and annotated physical concept diagrams.
 Example geometry and analytic illustrations are explicitly identified; consumers
 retain scientific interpretation and device data.
@@ -13,9 +13,9 @@ This repository is at the beginning of a **CONVERGING** V1. The Python API, prof
 
 Development checkpoints are delivered on `develop`; promotion to `main` is a separate decision. Personal-Presentations records an exact child commit as a submodule pin when its root owner integrates one.
 
-The documentation site uses Askr v0.18.0 through the native `askr-html` format.
-To install the same version, run `quarto add arfiligol/askr@v0.18.0`.
-[Askr v0.18.0 release](https://github.com/arfiligol/askr/releases/tag/v0.18.0)
+The documentation site uses Askr v0.18.1 through the native `askr-html` format.
+To install the same version, run `quarto add arfiligol/askr@v0.18.1`.
+[Askr v0.18.1 release](https://github.com/arfiligol/askr/releases/tag/v0.18.1)
 
 ## Contributor planning and delivery
 
