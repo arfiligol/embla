@@ -598,9 +598,13 @@ def lines() -> go.Figure:
         for t in ts:
             p = 0.5 + 0.5 * math.exp(-t / t2) * math.cos(2 * math.pi * delta * t)
             ys.append(_shot(rng, p))
-        fig.add_trace(go.Scatter(x=ts, y=ys, mode="lines", name=f"δ/2π = {delta} MHz", line={"width": 2}))
+        fig.add_trace(go.Scatter(
+            x=ts, y=ys, mode="lines", name=f"δ/2π = {delta} MHz", line={"width": 2},
+            hovertemplate="P(|1⟩) = %{y:.1%}",
+        ))
     fig.update_layout(title_text="Ramsey")
-    fig.update_xaxes(title_text="t (µs)")
+    fig.update_layout(hoverlabel_namelength=-1)
+    fig.update_xaxes(title_text="t (µs)", unifiedhovertitle_text="t = %{x:.2f} µs")
     fig.update_yaxes(title_text="P(|1⟩)")
     return fig
 
