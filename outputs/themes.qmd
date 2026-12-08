@@ -4,9 +4,10 @@ subtitle: "5-, 10-, and 20-color sequences, native cycling, and backgrounds"
 jupyter: python3
 ---
 
-The first five entries in each categorical sequence span the palette. The 10-
-and 20-color sequences put the remaining colors after those five. The swatch
-measurements use the selected appearance and plot surface.
+Each categorical sequence has its own order. The first five entries in each
+sequence span the palette. When you need the same series colors across
+figures, pass an explicit sequence. The swatch measurements use the selected
+appearance and plot surface.
 
 Switch the page appearance to compare treatments. Choose the sequence with
 `apply_layout(fig, appearance, colors=5)`. Plotly cycles from the first color
@@ -80,9 +81,10 @@ def theme_example(theme, appearance):
 
 ## 5 colors
 
-The review compares line-to-background contrast against 3:1 and the nearest
-pair against 6 on the Oklab distance scale (×100). Distances cover every pair in
-each row and include simulated deuteranopia and protanopia at full severity.
+The shared sequences use a 3:1 line-to-background contrast target. The first
+five entries of each sequence target a nearest-pair distance of at least 6 on
+the Oklab scale (×100). The numbers below cover all colors in each set and
+include simulated deuteranopia and protanopia at full severity.
 These are palette diagnostics. Markers, line styles, and direct labels can
 provide additional cues in a chart. [Review criteria](https://github.com/arfiligol/embla/issues/13) · [Oklab](https://bottosson.github.io/posts/oklab/) · [Color vision simulation](https://pubmed.ncbi.nlm.nih.gov/19834201/)
 

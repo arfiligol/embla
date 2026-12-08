@@ -78,11 +78,13 @@ the incoming legend metadata, so the observer can still respond to changes
 in legend entries or container width. A new base height, title margin or
 explicit fixed width takes effect on the next draw.
 
-The categorical sequences put five broadly separated colors first, then
-fill the 10- and 20-color sets with the remaining hues. For a parameter sweep
-whose series have a meaningful order, use a dedicated gradient sampled to the
-number of traces, as in [Decay envelopes](outputs/lines.qmd#decay-envelopes).
-See [Colors](outputs/themes.qmd) for swatches and examples of cycling.
+Each categorical sequence starts with five broadly separated colors.
+Changing the sequence size can reassign series colors. Use an explicit
+`sequence` when the mapping needs to carry across figures. For an ordered
+parameter sweep, sample a dedicated gradient to the number of traces,
+as in Decay envelopes. On white, some of the example gradient's light stops
+have contrast below 3:1.
+[Colors and cycling](outputs/themes.qmd) · [Decay envelopes](outputs/lines.qmd#decay-envelopes)
 
 ```{python}
 #| echo: false
