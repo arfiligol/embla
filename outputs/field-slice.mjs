@@ -13,6 +13,7 @@ export function mountFieldControls(Plotly, host) {
   if (!controls.panel.isConnected) host.parentElement.insertBefore(controls.panel, host);
   controls.attach();
   controls.syncCompact();
+  controls.syncCameraCanvas();
   renderNormal(controls);
   updateOffsetLimit(controls, model);
   if (!isInitialSlice(controls.state, model)) scheduleSlice(Plotly, host, controls);
@@ -26,6 +27,9 @@ function createControls(model, Plotly, host) {
     frame: 0,
     inFlight: null,
     dirty: false,
+    cameraDirty: false,
+    camera: null,
+    drag: null,
   };
   const panel = document.createElement("form");
   panel.setAttribute("aria-label", "Electric field slice controls");
@@ -124,6 +128,10 @@ function createControls(model, Plotly, host) {
     applyButton.style.gridColumn = compact ? "1 / -1" : "auto";
     offsetLabel.style.gridColumn = compact ? "1 / -1" : "auto";
   };
+  controls.syncCameraCanvas = () => host.querySelectorAll(".gl-container canvas").forEach(canvas => {
+    canvas.tabIndex = 0;
+    canvas.setAttribute("aria-label", "3D electric field. Drag to rotate; use the mouse wheel to zoom. Focus and use arrow keys to rotate, plus or minus to zoom.");
+  });
   const resizeObserver = new ResizeObserver(controls.syncCompact);
   resizeObserver.observe(host);
 
@@ -153,11 +161,82 @@ function createControls(model, Plotly, host) {
     scheduleSlice(Plotly, host, controls);
   }
 
+  function isSceneCanvas(target) {
+    return target instanceof Element && target.matches(".gl-container canvas");
+  }
+
+  function suppressSceneEvent(event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+
+  function setCameraFromPointer(event) {
+    if (!state.drag || event.pointerId !== state.drag.pointerId) return;
+    suppressSceneEvent(event);
+    state.camera = orbitCamera(state.drag.camera, event.clientX - state.drag.x,
+      event.clientY - state.drag.y);
+    scheduleCamera(Plotly, host, controls);
+  }
+
+  function beginCameraDrag(event) {
+    if (!isSceneCanvas(event.target) || event.button !== 0) return;
+    suppressSceneEvent(event);
+    const canvas = event.target;
+    state.camera = readCamera(host);
+    state.drag = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      camera: state.camera,
+    };
+    canvas.focus({preventScroll: true});
+    canvas.setPointerCapture?.(event.pointerId);
+  }
+
+  function endCameraDrag(event) {
+    if (!state.drag || event.pointerId !== state.drag.pointerId) return;
+    suppressSceneEvent(event);
+    state.drag = null;
+  }
+
+  function zoomCamera(event) {
+    if (!isSceneCanvas(event.target)) return;
+    suppressSceneEvent(event);
+    state.camera = zoomCameraBy(state.camera ?? readCamera(host), event.deltaY);
+    scheduleCamera(Plotly, host, controls);
+  }
+
+  function keyCamera(event) {
+    if (!isSceneCanvas(event.target)) return;
+    const camera = state.camera ?? readCamera(host);
+    const step = event.shiftKey ? .04 : .1;
+    const updates = {
+      ArrowLeft: () => orbitCamera(camera, -step / .01, 0),
+      ArrowRight: () => orbitCamera(camera, step / .01, 0),
+      ArrowUp: () => orbitCamera(camera, 0, -step / .01),
+      ArrowDown: () => orbitCamera(camera, 0, step / .01),
+      "+": () => zoomCameraBy(camera, -80),
+      "=": () => zoomCameraBy(camera, -80),
+      "-": () => zoomCameraBy(camera, 80),
+    };
+    if (!updates[event.key]) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    state.camera = updates[event.key]();
+    scheduleCamera(Plotly, host, controls);
+  }
+
   controls.attach = () => {
     if (controls.active) return;
     controls.active = true;
     panel.addEventListener("submit", submitNormal);
     offset.addEventListener("input", updateOffset);
+    host.addEventListener("pointerdown", beginCameraDrag, true);
+    host.addEventListener("pointermove", setCameraFromPointer, true);
+    host.addEventListener("pointerup", endCameraDrag, true);
+    host.addEventListener("pointercancel", endCameraDrag, true);
+    host.addEventListener("wheel", zoomCamera, {capture: true, passive: false});
+    host.addEventListener("keydown", keyCamera, true);
     resizeObserver.observe(host);
   };
   controls.cleanup = async () => {
@@ -165,9 +244,17 @@ function createControls(model, Plotly, host) {
     controls.active = false;
     panel.removeEventListener("submit", submitNormal);
     offset.removeEventListener("input", updateOffset);
+    host.removeEventListener("pointerdown", beginCameraDrag, true);
+    host.removeEventListener("pointermove", setCameraFromPointer, true);
+    host.removeEventListener("pointerup", endCameraDrag, true);
+    host.removeEventListener("pointercancel", endCameraDrag, true);
+    host.removeEventListener("wheel", zoomCamera, true);
+    host.removeEventListener("keydown", keyCamera, true);
+    state.drag = null;
     if (state.frame) cancelAnimationFrame(state.frame);
     state.frame = 0;
     state.dirty = false;
+    state.cameraDirty = false;
     resizeObserver.disconnect();
     panel.remove();
     await state.inFlight;
@@ -193,24 +280,42 @@ function updateOffsetLimit(controls, model) {
 
 function scheduleSlice(Plotly, host, controls) {
   controls.state.dirty = true;
+  scheduleUpdate(Plotly, host, controls);
+}
+
+function scheduleCamera(Plotly, host, controls) {
+  controls.state.cameraDirty = true;
+  scheduleUpdate(Plotly, host, controls);
+}
+
+function scheduleUpdate(Plotly, host, controls) {
   if (controls.state.inFlight) return;
   if (controls.state.frame) return;
   controls.state.frame = requestAnimationFrame(() => {
     controls.state.frame = 0;
-    controls.state.dirty = false;
-    const update = updateSlice(Plotly, host, controls.state).catch(error => {
+    const state = controls.state;
+    const updateSliceData = state.dirty;
+    const updateCameraData = state.cameraDirty;
+    state.dirty = false;
+    state.cameraDirty = false;
+    const update = (updateSliceData
+      ? updateSlice(Plotly, host, state)
+      : updateCameraData
+        ? Plotly.relayout(host, {"scene.camera": state.camera})
+        : Promise.resolve()).catch(error => {
       console.error("Could not update the field slice.", error);
     }).finally(() => {
-      controls.state.inFlight = null;
-      if (controls.state.dirty) scheduleSlice(Plotly, host, controls);
+      state.inFlight = null;
+      if (state.dirty || state.cameraDirty) scheduleUpdate(Plotly, host, controls);
     });
-    controls.state.inFlight = update;
+    state.inFlight = update;
   });
 }
 
 async function updateSlice(Plotly, host, state) {
   const model = host.layout.meta.embla_field_model;
   const plane = samplePlane(state.normal, state.offset, model);
+  const camera = state.camera ?? readCamera(host);
   await Plotly.update(host, {
     x: [plane.x, plane.coordinates],
     y: [plane.y, plane.coordinates],
@@ -222,7 +327,46 @@ async function updateSlice(Plotly, host, state) {
     "xaxis.title.text": "u (plane coordinate)",
     "yaxis.title.text": "v (plane coordinate)",
     "scene.uirevision": "embla-field-camera",
+    "scene.camera": camera,
   }, [fieldTraceIndices.plane, fieldTraceIndices.heatmap]);
+}
+
+function readCamera(host) {
+  const camera = host._fullLayout?.scene?._scene?.getCamera?.();
+  return camera ? structuredClone(camera) : structuredClone(host.layout.scene.camera);
+}
+
+function orbitCamera(camera, deltaX, deltaY) {
+  const center = camera.center ?? {x: 0, y: 0, z: 0};
+  const dx = camera.eye.x - center.x;
+  const dy = camera.eye.y - center.y;
+  const dz = camera.eye.z - center.z;
+  const radius = Math.hypot(dx, dy, dz);
+  const azimuth = Math.atan2(dy, dx) - deltaX * .01;
+  const elevation = Math.max(-1.52, Math.min(1.52, Math.asin(dz / radius) + deltaY * .01));
+  return {
+    ...camera,
+    eye: {
+      x: center.x + radius * Math.cos(elevation) * Math.cos(azimuth),
+      y: center.y + radius * Math.cos(elevation) * Math.sin(azimuth),
+      z: center.z + radius * Math.sin(elevation),
+    },
+  };
+}
+
+function zoomCameraBy(camera, deltaY) {
+  const center = camera.center ?? {x: 0, y: 0, z: 0};
+  const dx = camera.eye.x - center.x;
+  const dy = camera.eye.y - center.y;
+  const dz = camera.eye.z - center.z;
+  const radius = Math.hypot(dx, dy, dz);
+  const nextRadius = Math.max(.35, Math.min(30, radius * Math.exp(deltaY * .001)));
+  const scale = nextRadius / radius;
+  return {...camera, eye: {
+    x: center.x + dx * scale,
+    y: center.y + dy * scale,
+    z: center.z + dz * scale,
+  }};
 }
 
 function isInitialSlice(state, model) {
