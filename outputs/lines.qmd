@@ -67,3 +67,80 @@ are illustrative curves, not measurements from the report.
 #| renderings: [light, dark]
 for_renderings(lambda mode: display_figure(curves(dark=mode == "dark"), config=CONFIG))
 ```
+
+## Error bars and an illustrative band
+
+This deterministic synthetic example samples a declared exponential decay,
+adds seeded log-normal noise, assigns a 7.5% relative standard uncertainty to
+each point, and fits a straight line to the log response. The shaded region is
+a visual ±7.5% guide around that fit, not a confidence interval or an
+experimental result. Replace the synthetic arrays and uncertainty with values
+and provenance from the actual measurement before using this pattern for
+scientific claims.
+
+```{python}
+#| renderings: [light, dark]
+from review import uncertainty_example, show
+
+for_renderings(lambda appearance: show(uncertainty_example(appearance), reading="screen", appearance=appearance))
+```
+
+```{python}
+#| echo: false
+from review import uncertainty_example, copyable_source
+copyable_source(
+    uncertainty_example,
+    "import math\nimport random\nimport plotly.graph_objects as go\nfrom design import CONFIG, SEQUENCES, apply_layout",
+)
+```
+
+## Logarithmic axis
+
+Positive exponential responses make a logarithmic y axis meaningful. The
+curves are analytical examples, not measured data; `type="log"` controls the
+axis while each trace retains its original positive values. Specify `range`
+in log10 units only when the display range must be fixed.
+
+```{python}
+#| renderings: [light, dark]
+from review import log_axis_example, show
+
+for_renderings(lambda appearance: show(log_axis_example(), reading="screen", appearance=appearance))
+```
+
+```{python}
+#| echo: false
+from review import log_axis_example, copyable_source
+copyable_source(
+    log_axis_example,
+    "import math\nimport plotly.graph_objects as go\nfrom design import CONFIG, apply_layout",
+)
+```
+
+## Shared-axis subplots
+
+Four analytical decays share the time axis so their horizontal scales can be
+compared directly, including when the time range is zoomed. Each panel keeps
+its own response scale. The figure uses
+the same 2×2 layout at wide widths and stacks its panels below 560 px. The
+interactive page applies the figure's `meta.embla_responsive` axis-domain
+profiles with the shared browser observer, so it uses one data source and
+restores the wide grid when the container grows again. Embla's layout recipe
+reserves the left edge for the widest visible y-axis tick labels and title
+across the subplot axes.
+
+```{python}
+#| renderings: [light, dark]
+from review import shared_axis_subplots, show
+
+for_renderings(lambda appearance: show(shared_axis_subplots(), reading="screen", appearance=appearance))
+```
+
+```{python}
+#| echo: false
+from review import shared_axis_subplots, copyable_source
+copyable_source(
+    shared_axis_subplots,
+    "import math\nimport plotly.graph_objects as go\nfrom plotly.subplots import make_subplots\nfrom design import CONFIG, apply_layout",
+)
+```
