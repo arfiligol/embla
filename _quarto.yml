@@ -5,6 +5,7 @@ project:
     - outputs/embla-layout.mjs
     - outputs/embla-responsive.mjs
     - outputs/embla-tokens.json
+    - outputs/theme-sequences.json
   render:
     - "*.qmd"
     - "outputs/*.qmd"

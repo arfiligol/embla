@@ -53,10 +53,39 @@ const themed = applyLayout(data, layout, {appearance, chrome: themeChrome, seque
 const embla = applyLayout(data, layout, {appearance, chrome: themeChrome, colors: 20});
 ```
 
-On theme change, update `appearance` and `chrome`. To lock a sequence across
-light and dark, pass its explicit colors as `sequence` on each redraw and check
-line-to-plot contrast on both surfaces. Leave individual trace colors unset so
-Plotly can apply the chosen sequence. [Compare all four backgrounds and both line-color options](outputs/themes.qmd#paper-and-plot-backgrounds).
+On theme change, update `appearance`, `chrome`, and the chosen `sequence`.
+Leave individual trace colors unset so Plotly assigns colors in order.
+[Compare all four backgrounds and both line-color options](outputs/themes.qmd#paper-and-plot-backgrounds).
+
+Choose the palette by the number of independently colored series. Use the
+5-color sequence for 1–5 series, the 10-color sequence for 6–10, and the
+20-color sequence for 11 or more. Plotly cycles after the twentieth color.
+Count a measurement and its fitted curve as one series if they share a color.
+Use explicit trace colors when series must keep the same identity across
+figures or when their count changes.
+
+Save [theme-sequences.json](outputs/theme-sequences.json) beside your Python
+script or browser module. Use the same theme name and appearance as the
+chart's background.
+
+```python
+import json
+from pathlib import Path
+
+palettes = json.loads(Path("theme-sequences.json").read_text())
+size = 5 if series_count <= 5 else 10 if series_count <= 10 else 20
+apply_layout(figure, appearance=appearance, chrome=theme_chrome,
+             sequence=palettes[theme_name][appearance][str(size)])
+```
+
+```javascript
+const response = await fetch(new URL("./theme-sequences.json", import.meta.url));
+const palettes = await response.json();
+const size = seriesCount <= 5 ? 5 : seriesCount <= 10 ? 10 : 20;
+const themed = applyLayout(data, layout, {
+  appearance, chrome: themeChrome, sequence: palettes[themeName][appearance][size],
+});
+```
 
 The [live recipe](outputs/live.qmd#redraw-one-container) reads the six
 `--askr-chart-*` custom properties on every Askr theme change. A figure
