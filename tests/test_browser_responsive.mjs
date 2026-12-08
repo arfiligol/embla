@@ -81,6 +81,7 @@ test('reserves wrapped horizontal legend rows and keeps the measured ink gap', a
       querySelector: selector => selector === '.legend' ? legend : toolbar,
       querySelectorAll: selector => selector === '.xtitle, .xtick' ? axisInk : [],
       on(_event, callback) { afterplot = callback; }, removeListener() {},
+      _fullLayout: {_size: {b: 110}},
       layout: {width: 300, height: 260, margin: {t: 16, b: 84},
         legend: {orientation: 'h', yref: 'container'},
         meta: {embla_sizing: {height: 260, toolbarTop: 16, toolbarBreakpoint: 540,
@@ -101,7 +102,7 @@ test('reserves wrapped horizontal legend rows and keeps the measured ink gap', a
       await frame();
       assert.equal(plot.layout.height, 311);
       assert.equal(plot.layout.margin.t, 43);
-      assert.equal(plot.layout.margin.b, 92);
+      assert.equal(plot.layout.margin.b, 118);
       assert.equal(patches.length, 1, 'the observer settles after one corrected relayout');
     } finally {
       stop();

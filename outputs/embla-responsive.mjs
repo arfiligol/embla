@@ -76,7 +76,12 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
         if (horizontalLegend) {
           const gapCorrection = legendGapCorrection(plot, sizing);
           if (gapCorrection !== 0) {
-            patch["margin.b"] = (plot.layout.margin?.b ?? 0) + gapCorrection;
+            const authored = plot.layout.margin?.b ?? 0;
+            const effective = plot._fullLayout?._size?.b ?? authored;
+            // When Plotly has already expanded the margin, further padding
+            // must start beyond that allocation to move the axis at all.
+            const bottom = gapCorrection > 0 ? Math.max(authored, effective) : authored;
+            patch["margin.b"] = bottom + gapCorrection;
           }
         }
       }
