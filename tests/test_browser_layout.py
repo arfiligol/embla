@@ -108,6 +108,22 @@ class BrowserLayoutParity(unittest.TestCase):
                         self.assertEqual(template_axis["title"]["font"]["color"], expected["text"])
         self.assertEqual(actual["restoredColorways"], [["black", "white"], None, ["green", "cyan"]])
 
+        for original, changed, restored in (
+            (["black", "white"], None, ("black", "white")),
+            (None, None, None),
+            (["black", "white"], ["green", "cyan"], ("green", "cyan")),
+        ):
+            with self.subTest(original=original, changed=changed):
+                figure = go.Figure(layout={"colorway": original, "meta": {"caller": "kept"}})
+                design.apply_layout(figure, sequence=["red", "blue"])
+                design.apply_layout(figure, sequence=["orange", "purple"])
+                if changed is not None:
+                    figure.layout.colorway = changed
+                design.apply_layout(figure, appearance="dark", colors=10)
+                self.assertEqual(figure.layout.colorway, restored)
+                self.assertEqual(figure.layout.meta["caller"], "kept")
+                self.assertNotIn("embla_sequence", figure.layout.meta)
+
     def test_bottom_legend_anchor_and_pulse_breakpoints(self):
         figure = go.Figure([
             go.Scatter(x=[0, 1], y=[1, 2], name="Coupler"),
@@ -130,21 +146,13 @@ class BrowserLayoutParity(unittest.TestCase):
         self.assertGreater(responsive["narrow"]["margin.b"], responsive["wide"]["margin.b"])
         self.assertEqual(len(figure.layout.meta["embla_sizing"]["itemWidths"]), 2)
 
-        for original, changed, restored in (
-            (["black", "white"], None, ("black", "white")),
-            (None, None, None),
-            (["black", "white"], ["green", "cyan"], ("green", "cyan")),
-        ):
-            with self.subTest(original=original, changed=changed):
-                figure = go.Figure(layout={"colorway": original, "meta": {"caller": "kept"}})
-                design.apply_layout(figure, sequence=["red", "blue"])
-                design.apply_layout(figure, sequence=["orange", "purple"])
-                if changed is not None:
-                    figure.layout.colorway = changed
-                design.apply_layout(figure, appearance="dark", colors=10)
-                self.assertEqual(figure.layout.colorway, restored)
-                self.assertEqual(figure.layout.meta["caller"], "kept")
-                self.assertNotIn("embla_sequence", figure.layout.meta)
+        no_legend = go.Figure(figure.data, layout={"showlegend": False})
+        ordinary = go.Figure(no_legend)
+        design.apply_layout(ordinary)
+        design.apply_layout(no_legend, kind="pulse")
+        profiles = no_legend.layout.meta["embla_responsive"]
+        self.assertEqual(profiles["wide"]["margin.b"], ordinary.layout.margin.b)
+        self.assertEqual(profiles["narrow"]["margin.b"], ordinary.layout.margin.b)
 
 
 def _fixtures():

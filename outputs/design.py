@@ -372,7 +372,8 @@ def _pulse_layout(fig, chrome):
     base = fig.layout.margin.to_plotly_json()
     names = _legend_names(fig)
     legend_width = max((_text_px(name, METRICS["legend"]) for name in names), default=0) + 40
-    legend_reserve = METRICS["legend"] + _SPACING["legendRowGap"] + _SPACING["legendGap"]
+    legend_reserve = (METRICS["legend"] + _SPACING["legendRowGap"] + _SPACING["legendGap"]
+                      if names else 0)
     wide = {"legend.orientation": "v", "legend.x": 1.02, "legend.y": 1,
             "legend.xanchor": "left", "legend.yanchor": "top",
             "legend.xref": "paper", "legend.yref": "paper",
