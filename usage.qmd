@@ -374,10 +374,21 @@ camera choice, axis ranges, aspect ratios, shapes, and annotations. See
 [3D](outputs/three-d.qmd), [Diagrams](outputs/diagrams.qmd), and
 [Lines](outputs/lines.qmd) for complete examples.
 
-Heatmaps of numerical values use a continuous `colorscale`. Categorical
-`SEQUENCES` distinguish named series and do not encode numerical magnitude.
-Choose the scale, colorbar units, normalization, and numerical range explicitly
-for the data.
+For a heatmap, use `kind="heatmap"` in Python or `{kind: "heatmap"}` in
+`applyLayout`. Embla uses the same default color stops in light and dark.
+Set a trace's `zmid` to switch from the sequential scale to a diverging scale
+around that reference value. An explicit trace `colorscale` takes precedence.
+The figure owns its colorbar units and numerical range. Write an explicit
+scale as a list of stops
+when the Python and browser figures must match. Plotly's named scales can
+resolve differently in the two runtimes.
+
+The recipe assigns template defaults to the heatmap traces in their current
+order. Reapply the layout after adding, removing, or reordering those traces.
+For a shared `coloraxis`, set the color stops and colorbar on the shared axis
+itself. Plotly uses its own shared-axis scale without those settings. The
+canonical stop lists are under `scales.shared` in `embla-tokens.json` and available
+as `tokens.scales.shared` in JavaScript. [Heatmap examples](outputs/heatmaps.qmd)
 
 See Plotly's official [template documentation](https://plotly.com/python/templates/)
 and [configuration documentation](https://plotly.com/python/configuration-options/)
