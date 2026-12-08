@@ -273,8 +273,10 @@ function legendGapCorrection(plot, sizing) {
     .filter(element => element.getClientRects().length);
   if (!legendTexts.length) return 0;
   const legendTop = Math.min(...legendTexts.map(element => element.getBoundingClientRect().top));
-  const axisInk = [...(plot.querySelectorAll?.(".xtitle, .xtick") ?? [])]
-    .filter(element => element.getClientRects().length);
+  const axisInk = [...(plot.querySelectorAll?.(
+    ".xtitle, .xtick, .infolayer > g[class^='g-x'][class$='title'] > text, " +
+    ".xaxislayer-above > g[class$='tick'], .xaxislayer-below > g[class$='tick']",
+  ) ?? [])].filter(element => element.getClientRects().length);
   if (!axisInk.length) return 0;
   const axisBottom = Math.max(...axisInk.map(element => element.getBoundingClientRect().bottom));
   const scale = figureScale(plot);
