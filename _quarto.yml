@@ -50,6 +50,8 @@ website:
               href: outputs/lines-docs.qmd
             - text: "Slides"
               href: outputs/lines-slides.qmd#/five-series
+            - text: "Live example"
+              href: outputs/live.qmd
         - section: "Bars and markers"
           contents:
             - text: "Examples"

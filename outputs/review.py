@@ -574,8 +574,17 @@ def show_palette(theme: str, size: str, *, reading: str, appearance: str) -> Non
 def display_figure(fig, *, config=CONFIG):
     """Embed Plotly in Quarto without loading a second document math engine."""
     from IPython.display import HTML, display
-    display(HTML(fig.to_html(full_html=False, include_plotlyjs="cdn",
-                             include_mathjax=False, auto_play=False, config=config)))
+
+    html = fig.to_html(full_html=False, include_plotlyjs="cdn",
+                       include_mathjax=False, auto_play=False, config=config)
+    if any(trace.type == "table" for trace in fig.data):
+        # Quarto scans column-* classes at startup. Plotly tables use those
+        # names inside their SVG, so draw them after Quarto initializes.
+        before, opening, last_script = html.rpartition("<script>")
+        script, closing, after = last_script.partition("</script>")
+        html = (before + opening + 'window.addEventListener("load", () => {'
+                + script + '}, {once: true});' + closing + after)
+    display(HTML(html))
 
 
 def for_renderings(draw) -> None:
