@@ -124,7 +124,8 @@ function configureToolbar(toolbar, reserve, width, left = false) {
   toolbar.style.maxWidth = `${width}px`;
   toolbar.style.left = left ? "2px" : "";
   toolbar.style.right = left ? "auto" : "";
-  return Math.ceil(toolbar.getBoundingClientRect().height);
+  // Plotly margins use layout pixels even inside a CSS-scaled slide.
+  return toolbar.offsetHeight;
 }
 
 function legendOverflow(sizing, width) {

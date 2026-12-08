@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import {preserveFigureSize} from '../outputs/embla-responsive.mjs';
+import {observeFigure, preserveFigureSize} from '../outputs/embla-responsive.mjs';
 
 test('preserves observer dimensions while keeping refreshed legend sizing', () => {
   const plot = {
@@ -46,4 +46,54 @@ test('does not add Embla dimensions to figures without sizing metadata', () => {
 
   const plot = {layout: {width: 323, height: 386, meta: {embla_sizing: {}}}};
   assert.equal(preserveFigureSize(plot, layout), layout);
+});
+
+test('reserves the same toolbar strip at each CSS scale', async () => {
+  const originalResizeObserver = globalThis.ResizeObserver;
+  const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
+  let frame;
+  globalThis.requestAnimationFrame = callback => { frame = callback; return 1; };
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    const baseHeight = 360;
+    const baseTop = 16;
+    for (const toolbarHeight of [27, 54]) {
+      for (const scale of [0.67, 1, 1.33]) {
+        const toolbar = {
+          style: {removeProperty() {}},
+          offsetHeight: toolbarHeight,
+          getBoundingClientRect: () => ({height: toolbarHeight * scale}),
+        };
+        const parentElement = {clientWidth: 323};
+        const plot = {
+          parentElement,
+          isConnected: true,
+          getClientRects: () => [{}],
+          querySelector: () => toolbar,
+          on() {},
+          layout: {height: baseHeight, margin: {t: baseTop},
+            meta: {embla_sizing: {height: baseHeight, toolbarTop: baseTop,
+              toolbarBreakpoint: 540, itemWidths: [], sideMargins: 32, rowHeight: 24}}},
+        };
+        const patches = [];
+        const stop = observeFigure({relayout: async (_plot, patch) => patches.push(patch)}, plot);
+        try {
+          await frame();
+          assert.deepEqual(patches, [{
+            width: 323,
+            height: baseHeight + toolbarHeight,
+            'margin.t': baseTop + toolbarHeight,
+          }]);
+        } finally {
+          stop();
+        }
+      }
+    }
+  } finally {
+    globalThis.ResizeObserver = originalResizeObserver;
+    globalThis.requestAnimationFrame = originalRequestAnimationFrame;
+  }
 });
