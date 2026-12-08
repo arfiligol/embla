@@ -257,6 +257,38 @@ test('keeps the authored width and grows a Plotly.py pixel-height wrapper', asyn
   }
 });
 
+test('responsive base height does not replace the settled toolbar-adjusted height', async () => {
+  const originalResizeObserver = globalThis.ResizeObserver;
+  const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
+  let frame;
+  globalThis.requestAnimationFrame = callback => { frame = callback; return 1; };
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    const toolbar = {style: {removeProperty() {}}, offsetHeight: 27};
+    const plot = {
+      parentElement: {clientWidth: 375},
+      isConnected: true,
+      getClientRects: () => [{}],
+      querySelector: () => toolbar,
+      on() {},
+      layout: {width: 375, height: 987, margin: {t: 43},
+        meta: {
+          embla_responsive: {breakpoint: 560, narrow: {height: 960}, wide: {height: 600}},
+          embla_sizing: {height: 600, toolbarTop: 16, toolbarBreakpoint: 540,
+            itemWidths: [], sideMargins: 32, rowHeight: 24},
+        }},
+    };
+    const stop = observeFigure({relayout: async () => assert.fail('Settled plot relaid out')}, plot);
+    try { await frame(); } finally { stop(); }
+  } finally {
+    globalThis.ResizeObserver = originalResizeObserver;
+    globalThis.requestAnimationFrame = originalRequestAnimationFrame;
+  }
+});
+
 test('table height uses wrapped header geometry and ignores tall body cells', async () => {
   const originalResizeObserver = globalThis.ResizeObserver;
   const originalRequestAnimationFrame = globalThis.requestAnimationFrame;

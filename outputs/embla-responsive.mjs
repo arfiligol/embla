@@ -36,9 +36,10 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
 
     busy = true;
     try {
-      if (responsive) {
-        const profile = width < responsive.breakpoint ? responsive.narrow : responsive.wide;
+      const profile = responsive && (width < responsive.breakpoint ? responsive.narrow : responsive.wide);
+      if (profile) {
         for (const [key, value] of Object.entries(profile)) {
+          if (key === "height" && sizing) continue;
           const existing = key.split(".").reduce((item, part) => item?.[part], plot.layout);
           if (!sameLayoutValue(existing, value)) patch[key] = value;
         }
@@ -62,7 +63,6 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
           toolbarOverlapsContent(plot, toolbar, previousToolbarRow);
         const stripHeight = configureToolbar(toolbar, reserve, width, left);
         const marginTop = sizing.toolbarTop + stripHeight;
-        const profile = responsive && (width < responsive.breakpoint ? responsive.narrow : responsive.wide);
         const baseHeight = profile?.height ?? sizing.height;
         const height = baseHeight + stripHeight + legendOverflow(sizing, figureWidth) +
           tableHeaderOverflow(plot);
