@@ -39,6 +39,18 @@ class BrowserLayoutParity(unittest.TestCase):
         cls.server.server_close()
         cls.thread.join()
 
+    def test_heatmap_scale_emphasis(self):
+        tokens = json.loads((ROOT / "outputs/embla-tokens.json").read_text())
+        for appearance, scales in tokens["scales"].items():
+            with self.subTest(appearance=appearance):
+                background = tokens["chrome"][appearance]["plot"]
+                sequential = dict(scales["sequential"])
+                diverging = dict(scales["diverging"])
+                self.assertLessEqual(_contrast(sequential[0], background), 1.5)
+                self.assertLessEqual(_contrast(diverging[0.5], background), 1.5)
+                for high_contrast in (sequential[1], diverging[0], diverging[1]):
+                    self.assertGreaterEqual(_contrast(high_contrast, background), 7)
+
     def test_shared_tokens_config_and_layouts(self):
         fixtures = _fixtures()
         request = {"fixtures": fixtures, "module": (ROOT / "outputs/embla-layout.mjs").as_uri(),
@@ -186,7 +198,29 @@ def _fixtures():
                        "yaxis2": {"title": {"text": "y2"}, "overlaying": "y"}},
             "options": options,
         })
+    for appearance in ("light", "dark"):
+        fixtures.append({
+            "label": "sequential, diverging and caller-authored heatmaps",
+            "data": [
+                {"type": "heatmap", "z": [[0, 1], [None, .4]], "x": [0, 1], "y": [0, 1]},
+                {"type": "heatmap", "z": [[-1, 0], [.4, 1]], "zmid": 0},
+                {"type": "heatmap", "z": [[0, 1]], "colorscale": [[0, "black"], [1, "white"]]},
+            ],
+            "layout": {"showlegend": False, "height": 400},
+            "options": {"kind": "heatmap", "appearance": appearance},
+        })
     return fixtures
+
+
+def _contrast(left, right):
+    def luminance(color):
+        srgb = [int(color[index:index + 2], 16) / 255 for index in (1, 3, 5)]
+        linear = [channel / 12.92 if channel <= 0.04045
+                  else ((channel + 0.055) / 1.055) ** 2.4 for channel in srgb]
+        return sum(value * weight for value, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
+
+    lower, higher = sorted((luminance(left), luminance(right)))
+    return (higher + 0.05) / (lower + 0.05)
 
 
 _NODE_RUNNER = """

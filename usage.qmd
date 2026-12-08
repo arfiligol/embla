@@ -323,10 +323,11 @@ camera choice, axis ranges, aspect ratios, shapes, and annotations. See
 [3D](outputs/three-d.qmd), [Diagrams](outputs/diagrams.qmd), and
 [Lines](outputs/lines.qmd) for complete examples.
 
-Heatmaps of numerical values use a continuous `colorscale`. Categorical
-`SEQUENCES` distinguish named series and do not encode numerical magnitude.
-Choose the scale, colorbar units, normalization, and numerical range explicitly
-for the data.
+For a heatmap, use `kind="heatmap"` in Python or `{kind: "heatmap"}` in
+`applyLayout`. Embla supplies an appearance-specific sequential scale.
+Set a trace's `zmid` to use the diverging scale around a meaningful reference
+value. An explicit trace `colorscale` takes precedence. The figure owns its
+colorbar units and numerical range. [Heatmap examples](outputs/heatmaps.qmd)
 
 See Plotly's official [template documentation](https://plotly.com/python/templates/)
 and [configuration documentation](https://plotly.com/python/configuration-options/)

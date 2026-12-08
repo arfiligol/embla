@@ -654,11 +654,11 @@ def heatmaps() -> list[go.Figure]:
         population.append(row_p)
         bloch.append(row_z)
     figures = []
-    for name, z, scale, zmid in (
-        ("Rabi chevron", population, "Blues", None),
-        ("⟨Z⟩ chevron", bloch, "RdBu", 0),
+    for name, z, zmid in (
+        ("Rabi chevron", population, None),
+        ("⟨Z⟩ chevron", bloch, 0),
     ):
-        fig = go.Figure(go.Heatmap(z=z, x=times, y=deltas, colorscale=scale, zmid=zmid, showscale=True))
+        fig = go.Figure(go.Heatmap(z=z, x=times, y=deltas, zmid=zmid, showscale=True))
         fig.update_layout(title_text=name)
         fig.update_xaxes(title_text="t (ns)")
         fig.update_yaxes(title_text="δ/2π (MHz)")

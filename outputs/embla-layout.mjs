@@ -14,7 +14,7 @@ const {font, metrics, spacing} = tokens;
 export function applyLayout(data, layout = {}, {
   appearance = 'light', colors = 5, kind = 'cartesian', chrome: chromeOverrides, sequence,
 } = {}) {
-  if (!['cartesian', 'complex-plane'].includes(kind)) {
+  if (!['cartesian', 'complex-plane', 'heatmap'].includes(kind)) {
     throw new RangeError(`Unsupported Embla browser layout kind: ${kind}`);
   }
   const overrides = Object.fromEntries(
@@ -35,6 +35,7 @@ export function applyLayout(data, layout = {}, {
   });
   // Replace an authored template, just as Python apply_layout does.
   result.template = template(appearance, chrome, colorSequence, Object.keys(overrides).length > 0);
+  if (kind === 'heatmap') applyHeatmapDefaults(data, result.template, tokens.scales[appearance], chrome);
   applySequence(result, sequence);
   for (const axisName of new Set(['xaxis', 'yaxis', ...Object.keys(result).filter(key => /^[xy]axis\d*$/.test(key))])) {
     const axis = result[axisName] ??= {};
@@ -56,6 +57,28 @@ export function applyLayout(data, layout = {}, {
 
 function normalizeTitle(title) {
   return typeof title === 'string' ? {text: title} : title ?? {};
+}
+
+function applyHeatmapDefaults(data, template, scales, chrome) {
+  const defaults = template.data.heatmap;
+  const heatmaps = data.filter(trace => trace.type === 'heatmap');
+  if (!heatmaps.length) return;
+  // A per-trace template entry keeps explicitly authored trace colors intact.
+  template.data.heatmap = heatmaps.map((trace, index) => {
+    const entry = structuredClone(defaults[index % defaults.length]);
+    if (trace.colorscale == null) {
+      entry.colorscale = structuredClone(scales[trace.zmid != null ? 'diverging' : 'sequential']);
+      entry.autocolorscale = false;
+    }
+    merge(entry, {
+      colorbar: {
+        thickness: 30, xpad: spacing.colorbarXpad,
+        tickfont: {size: metrics.tick, color: chrome.muted},
+        title: {font: {size: metrics.axis, color: chrome.text}},
+      },
+    });
+    return entry;
+  });
 }
 
 function applySequence(layout, sequence) {
@@ -180,7 +203,8 @@ function rightMargin(data, layout) {
   const scales = data.filter(trace => trace.type === 'heatmap' && trace.showscale !== false);
   if (!scales.length) return Math.floor(tickWidth(data, layout, 'xaxis') / 2) + spacing.outer;
   return Math.max(...scales.map(trace => {
-    const values = trace.z.flat().map(Number);
+    const values = Array.from(trace.z ?? []).flatMap(row => Array.from(row ?? []))
+      .filter(Number.isFinite);
     const span = values.reduce(([low, high], value) => [Math.min(low, value), Math.max(high, value)], [Infinity, -Infinity]);
     return (values.length ? numericTickWidth(...span) : 0) + spacing.colorbarBeforeTicks + spacing.outer;
   }));
