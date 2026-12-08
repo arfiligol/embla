@@ -5,11 +5,11 @@
 }
 </style>
 <script type="module">
-let observeFigure;
+let observeFigure, hasMeasuredLegend;
 try {
   const quartoScript = document.querySelector('script[src$="site_libs/quarto-html/quarto.js"]');
   const moduleURL = new URL("../../outputs/embla-responsive.mjs", quartoScript.src);
-  ({ observeFigure } = await import(moduleURL));
+  ({ observeFigure, hasMeasuredLegend } = await import(moduleURL));
 } catch (error) {
   document.getElementById("embla-initial-toolbar")?.remove();
   throw error;
@@ -18,7 +18,8 @@ try {
 const boundPlots = new WeakMap();
 function discoverPlots() {
   for (const plot of document.querySelectorAll(".js-plotly-plot:not([data-embla-managed])")) {
-    if (!boundPlots.has(plot) && plot.layout && plot.on && window.Plotly && !plot._context?.staticPlot) {
+    if (!boundPlots.has(plot) && plot.layout && plot.on && window.Plotly &&
+        (!plot._context?.staticPlot || hasMeasuredLegend(plot))) {
       // Plotly's fixed-width wrapper can be wider than the diagram's scroll viewport.
       const container = plot.layout.autosize === false
         ? plot.closest(".cell-output-display") ?? plot.parentElement

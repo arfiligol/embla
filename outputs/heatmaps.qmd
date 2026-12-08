@@ -54,39 +54,34 @@ an analytical illustration of a continuous diverging scale.
 show_chart("analytical-field", "examples")
 ```
 
-## Print
+## Print profile {#print}
 
-Static print figures retain the same sequential and diverging semantics.
+Both profiles use white paper. Color uses the shared Embla Light scales.
+Grayscale uses lightness for population and preserves a white midpoint at zero
+in the signed figure. Both exports use the same samples and value ranges.
 
-### Rabi population
-
-```{python}
-#| renderings: [light, dark]
-from design import SCALES
-from review import for_renderings, heatmaps, show
-from copy import deepcopy
-
-def heatmap(name):
-    return next(fig for fig in heatmaps() if fig.layout.title.text == name)
-
-def print_heatmap(name, appearance):
-    fig = deepcopy(heatmap(name))
-    signed = name == "⟨Z⟩ chevron"
-    fig.data[0].update(
-        colorscale=SCALES[appearance]["diverging" if signed else "sequential"],
-        zmin=-1 if signed else 0, zmax=1,
-    )
-    show(fig, reading="print", appearance=appearance)
-
-for_renderings(lambda appearance: print_heatmap("Rabi chevron", appearance))
-```
-
-### ⟨Z⟩ chevron
+::: {.panel-tabset}
+### Color
 
 ```{python}
-#| renderings: [light, dark]
-for_renderings(lambda appearance: print_heatmap("⟨Z⟩ chevron", appearance))
+#| echo: false
+from chart_contexts import heatmap_example
+from review import show
+
+for example in ("rabi-population", "signed-chevrons"):
+    figure = heatmap_example(example, "light")
+    _ = show(figure, reading="print", appearance="light", print_color=True)
 ```
+
+### Grayscale
+
+```{python}
+#| echo: false
+for example in ("rabi-population", "signed-chevrons"):
+    figure = heatmap_example(example, "light")
+    _ = show(figure, reading="print", appearance="light")
+```
+:::
 
 ```{=html}
 <script type="module" src="chart-contexts.mjs"></script>

@@ -28,12 +28,23 @@ def screen_coherence(appearance):
 for_renderings(screen_coherence)
 ```
 
-## Print
+## Print profile {#print}
+
+::: {.panel-tabset}
+### Color
 
 ```{python}
-#| renderings: [light, dark]
-for_renderings(lambda appearance: show(bars(), reading="print", appearance=appearance))
+#| echo: false
+_ = show(bars(), reading="print", appearance="light", print_color=True)
 ```
+
+### Grayscale
+
+```{python}
+#| echo: false
+_ = show(bars(), reading="print", appearance="light")
+```
+:::
 
 ## Grouped comparison
 

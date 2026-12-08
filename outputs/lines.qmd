@@ -15,9 +15,10 @@ P_{|1\rangle}(t)=\frac12+\frac12\exp(-t/T_2^{*})\cos(2\pi\delta t)
 $$
 
 with $T_2^{*}=3\,\mu\mathrm{s}$ and shot noise for 2000 repetitions. These are synthetic
-examples, not a device measurement. Screen is interactive. Print is static.
-The page's light or dark mode selects the matching figure. The four traces
-use the Embla palette for five or fewer series.
+examples, not a device measurement. The screen figure is interactive. The
+Print uses a white surface and distinct line dashes. Choose Color for
+paper-ready hues or Grayscale for a monochrome copy. Both SVGs have the same
+physical dimensions.
 
 ## Screen
 
@@ -33,17 +34,30 @@ def screen_ramsey(appearance):
 for_renderings(screen_ramsey)
 ```
 
-## Print
+## Print profile {#print}
+
+::: {.panel-tabset}
+### Color
 
 ```{python}
-#| renderings: [light, dark]
-for_renderings(lambda appearance: show(lines(), reading="print", appearance=appearance))
+#| echo: false
+_ = show(lines(), reading="print", appearance="light", print_color=True)
 ```
 
-## Dense lines and markers
+### Grayscale
 
-Analytical functions illustrate overlapping lines and markers. These are not
-measurements. Colors cycle when there are more series than colors in the sequence.
+```{python}
+#| echo: false
+_ = show(lines(), reading="print", appearance="light")
+```
+:::
+
+## Dense series: focus and context {#dense-lines-and-markers}
+
+The six traces reuse the same illustrative data at every width. One series is
+highlighted with markers and the other five become thin grey context lines.
+This gives a dense figure a clear focal series without hiding any data. The
+22-series color cycle stress test is on the Colors page.
 
 ```{python}
 #| echo: false

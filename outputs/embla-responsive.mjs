@@ -30,6 +30,8 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
     // the same chart to grow or shrink on the next resize.
     const width = Math.floor(container.clientWidth);
     if (!width) return;
+    const staticPlot = plot._context?.staticPlot;
+    const fitStaticWidth = staticPlot && hasMeasuredLegend(plot) && plot.layout.autosize !== false;
     const widthChanged = width !== previousWidth;
     previousWidth = width;
     const meta = plot.layout?.meta;
@@ -37,9 +39,6 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
     const sizing = meta?.embla_sizing;
     const patch = {};
 
-    const adjustedAxes = [];
-    let adjustedBottom;
-    const priorLegendAdjustment = legendAdjustments.get(plot);
     busy = true;
     try {
       const profile = responsive && (width < responsive.breakpoint ? responsive.narrow : responsive.wide);
@@ -55,7 +54,7 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
         }
       }
 
-      if (sizing) {
+      if (sizing && !staticPlot) {
         // Plotly can clear autosize after a height-only relayout.
         if (plot.layout.autosize === false && Number.isFinite(plot.layout.width)) {
           fixedWidth = plot.layout.width;
@@ -81,38 +80,29 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
         if (plot.layout.height !== height) patch.height = height;
         if (plot.layout.width !== figureWidth) patch.width = figureWidth;
         if (plot.layout.margin?.t !== marginTop) patch["margin.t"] = marginTop;
-        const horizontalLegend = plot.layout.legend?.orientation === "h" &&
-          plot.layout.legend?.yref === "container" && sizing.itemWidths?.length;
-        const authored = plot.layout.margin?.b ?? 0;
-        // Only refine the recipe's margin or a correction this observer applied.
-        if (horizontalLegend &&
-            (authored === sizing.marginBottom || authored === priorLegendAdjustment?.bottom)) {
-          const {correction: gapCorrection, axes} = legendGapCorrection(plot, sizing);
-          if (gapCorrection !== 0) {
-            const effective = plot._fullLayout?._size?.b ?? authored;
-            const bottom = Math.max(0, effective + gapCorrection);
-            if (gapCorrection < 0 && (effective > authored + 1 || priorLegendAdjustment?.axes.size)) {
-              // Other subplot axes can also reserve bottom space for their labels.
-              for (const axis of axes) {
-                if (plot.layout[axis]?.automargin !== true) continue;
-                patch[`${axis}.automargin`] = autoMarginWithoutBottom;
-                adjustedAxes.push(axis);
-              }
-            }
-            if (Math.abs(bottom - authored) >= 1) {
-              adjustedBottom = bottom;
-              patch["margin.b"] = bottom;
+      }
+
+      const resizeStatic = fitStaticWidth && plot._fullLayout?.width !== width;
+      if (resizeStatic) {
+        patch.width = width;
+        const adjustment = legendAdjustments.get(plot);
+        if (adjustment && plot.layout.margin?.b === adjustment.bottom) {
+          patch["margin.b"] = sizing.marginBottom;
+          for (const axis of adjustment.axes) {
+            if (plot.layout[axis]?.automargin === autoMarginWithoutBottom) {
+              patch[`${axis}.automargin`] = true;
             }
           }
         }
       }
-
+      const legendPatch = resizeStatic ? undefined : bottomLegendPatch(plot);
+      Object.assign(patch, legendPatch?.layout);
       if (Object.keys(patch).length) {
         await Plotly.relayout(plot, patch);
-        if (adjustedAxes.length || adjustedBottom !== undefined) {
-          const axes = new Set([...(priorLegendAdjustment?.axes ?? []), ...adjustedAxes]);
-          legendAdjustments.set(plot, {bottom: plot.layout.margin.b, axes});
-          if (adjustedAxes.length) pending = true;
+        if (resizeStatic) pending = true;
+        if (legendPatch) {
+          rememberLegendAdjustment(plot, legendPatch);
+          if (staticPlot || legendPatch.axes.length) pending = true;
         }
       }
       if (heightElement && sizing && heightElement.style.height !== `${plot.layout.height}px`) {
@@ -287,6 +277,93 @@ function legendOverflow(sizing, width) {
 
 function horizontalLegendOverflow(layout, sizing, width) {
   return layout.legend?.orientation === "h" ? legendOverflow(sizing, width) : 0;
+}
+
+export function hasMeasuredLegend(plot) {
+  const {legend, meta} = plot.layout ?? {};
+  const sizing = meta?.embla_sizing;
+  return legend?.orientation === "h" && legend.yref === "container" &&
+    !!sizing?.itemWidths?.length && Number.isFinite(sizing.legendGap);
+}
+
+function bottomLegendPatch(plot) {
+  if (!hasMeasuredLegend(plot)) return;
+  const sizing = plot.layout.meta.embla_sizing;
+  const authored = plot.layout.margin?.b ?? 0;
+  const prior = legendAdjustments.get(plot);
+  // Only refine the recipe's margin or a correction generated by this module.
+  if (authored !== sizing.marginBottom && authored !== prior?.bottom) return;
+  const {correction, axes: axisNames} = legendGapCorrection(plot, sizing);
+  if (!correction) return;
+
+  const layout = {};
+  const axes = [];
+  const effective = plot._fullLayout?._size?.b ?? authored;
+  const bottom = Math.max(0, effective + correction);
+  if (correction < 0 && (effective > authored + 1 || prior?.axes.size)) {
+    // Other subplot axes can also reserve bottom space for their labels.
+    for (const axis of axisNames) {
+      if (plot.layout[axis]?.automargin !== true) continue;
+      layout[`${axis}.automargin`] = autoMarginWithoutBottom;
+      axes.push(axis);
+    }
+  }
+  if (Math.abs(bottom - authored) >= 1) layout["margin.b"] = bottom;
+  if (axes.length || "margin.b" in layout) return {layout, axes};
+}
+
+function rememberLegendAdjustment(plot, patch) {
+  const previous = legendAdjustments.get(plot)?.axes ?? [];
+  legendAdjustments.set(plot, {bottom: plot.layout.margin.b,
+    axes: new Set([...previous, ...patch.axes])});
+}
+
+export async function toPrintSvg(Plotly, plot, width, height) {
+  const options = {format: "svg", width, height};
+  if (!hasMeasuredLegend(plot)) return Plotly.toImage(plot, options);
+  await document.fonts?.ready;
+
+  // Export at its own width so a narrow page's wrapped legend cannot affect the file.
+  const output = document.createElement("div");
+  output.dataset.emblaManaged = "";
+  output.style.cssText = "position:fixed;left:-200vw;top:0;pointer-events:none";
+  output.setAttribute("aria-hidden", "true");
+  document.body.append(output);
+  try {
+    const layout = structuredClone(plot.layout);
+    Object.assign(layout, {width, height, autosize: false});
+    // A detached SVG cannot load the site's web font. Measure the font it will use.
+    const svgFont = "Arial, sans-serif";
+    layout.font = {...layout.font, family: svgFont};
+    if (layout.title?.font) layout.title.font.family = svgFont;
+    if (layout.legend?.font) layout.legend.font.family = svgFont;
+    for (const [name, axis] of Object.entries(layout)) {
+      if (!/^[xy]axis\d*$/.test(name)) continue;
+      if (axis.tickfont) axis.tickfont.family = svgFont;
+      if (axis.title?.font) axis.title.font.family = svgFont;
+    }
+    const adjustment = legendAdjustments.get(plot);
+    if (adjustment && layout.margin.b === adjustment.bottom) {
+      layout.margin.b = layout.meta.embla_sizing.marginBottom;
+      for (const name of adjustment.axes) {
+        if (layout[name]?.automargin === autoMarginWithoutBottom) layout[name].automargin = true;
+      }
+    }
+    const data = structuredClone(plot.data);
+    await Plotly.newPlot(output, data, layout, {staticPlot: true, displayModeBar: false});
+    // Native automargin can change after the shared correction removes its bottom reservation.
+    for (let pass = 0; pass < 3; pass++) {
+      const patch = bottomLegendPatch(output);
+      if (!patch) break;
+      await Plotly.relayout(output, patch.layout);
+      rememberLegendAdjustment(output, patch);
+    }
+    return await Plotly.toImage(output, options);
+  } finally {
+    legendAdjustments.delete(output);
+    Plotly.purge(output);
+    output.remove();
+  }
 }
 
 function legendGapCorrection(plot, sizing) {
