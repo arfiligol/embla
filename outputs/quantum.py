@@ -6,6 +6,7 @@ choices are candidates, not an accepted Embla API.
 
 import math
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 from design import SEQUENCES, CHROME, apply_layout
 
 def appearance(fig, style, dark, kind="cartesian"):
@@ -85,10 +86,11 @@ def curves(style="reference", dark=True):
     """Analytical envelope family for judging overlapping line colors."""
     fig = go.Figure()
     x = list(range(61))
-    for i, tau in enumerate([19, 14, 10, 8, 6, 4]):
-        y = [.3*(t/tau)*math.exp(1-t/tau) for t in x]
-        colors = SEQUENCES["dark" if dark else "light"][5]
-        color = colors[i % len(colors)]
+    decay_times = [19, 14, 10, 8, 6, 4]
+    mode = "dark" if dark else "light"
+    colors = sample_colorscale(SEQUENCES[mode][20], len(decay_times))
+    for tau, color in zip(decay_times, colors):
+        y = [.3 * (t / tau) * math.exp(1 - t / tau) for t in x]
         line = dict(width=2.5)
         if style != "default":
             line["color"] = color
