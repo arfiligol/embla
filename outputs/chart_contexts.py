@@ -163,10 +163,11 @@ def interval_example(appearance, *, slides=False):
     )
     for name, values, deviations, offset, symbol, color in estimates:
         figure.add_scatter(
-            name=name, x=values, y=[row + offset for row in locations], customdata=CHANNELS,
+            name=name, x=values, y=[row + offset for row in locations],
+            customdata=list(zip(CHANNELS, deviations, strict=True)),
             mode="markers", marker=dict(symbol=symbol, size=12, color=color),
             error_x=dict(type="data", array=deviations, color=color, thickness=2, width=5),
-            hovertemplate="%{customdata}: %{x:.1f} ± %{error_x.array:.1f} µs<extra>%{fullData.name}</extra>",
+            hovertemplate="%{customdata[0]}: %{x:.1f} ± %{customdata[1]:.1f} µs<extra>%{fullData.name}</extra>",
         )
     figure.update_layout(height=440 if slides else 380, hovermode="closest")
     figure.update_xaxes(title_text="T₁ (µs)", range=[13, 45])

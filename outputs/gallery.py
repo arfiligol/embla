@@ -7,7 +7,7 @@ from review import display_figure
 def dense(appearance="light", focus=2):
     fig=go.Figure()
     context = "#a3a3a3" if appearance == "light" else "#77777b"
-    focus_color = SEQUENCES[appearance][5][focus]
+    focus_color = SEQUENCES[appearance][5][0]
     for i in range(6):
         x=list(range(61))
         y=[.03+.025*math.exp(-t/9)+.005*math.sin(t*1.7+i)+.004*math.cos(t*.8+i*2) for t in x]

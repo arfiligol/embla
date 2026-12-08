@@ -32,7 +32,7 @@ from review import display_figure, for_renderings, show
 
 def screen_coherence(appearance):
     figure = bar_example("coherence", appearance)
-    labels = ("measured T1", "measured T2*", "simulation", "2 T1 limit")
+    labels = ("synthetic T1", "synthetic T2*", "simulation", "2 T1 limit")
     for trace, label in zip(figure.data, labels, strict=True):
         trace.name = label
     figure.update_layout(height=404)
