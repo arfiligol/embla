@@ -3,9 +3,8 @@ title: "Table colors"
 jupyter: python3
 ---
 
-The shared Light and Dark recipe uses a tinted header, quiet alternating rows,
-and one emphasized column. The same structure appears with four coordinated
-theme palettes in Slides.
+The shared Light and Dark recipe uses a tinted header and alternating row
+bands across all metrics. Compare four coordinated palettes in Slides.
 
 ```{python}
 #| echo: false
@@ -62,7 +61,7 @@ Compare the [article](table-docs.qmd) and the [slides](table-slides.qmd#/coheren
 
 In Slides, Tech Slate uses cool blue, Spring Glass uses leaf green, Nordic Calm
 uses cool teal, and Coffee Terminal uses warm brown. The [slide palette
-values](table-slide-palettes.json) set headers, row bands, emphasis, rules,
+values](table-slide-palettes.json) set headers, row bands, rules,
 and text. Status and sign colors keep their meaning across themes. The samples
 below preview both appearances for each theme; they mirror the structural
 palette used by the live slide tables.
@@ -99,9 +98,8 @@ for theme, appearances in palettes.items():
         print('<tr>')
         for appearance, colors in appearances.items():
             band = colors["row"] if row_index % 2 == 0 else colors["stripe"]
-            for column_index, value in enumerate(row):
-                fill = colors["focus"] if column_index == 2 else band
-                print(f'<td style="background:{fill};color:{colors["text"]};border-color:{colors["rule"]}">{value}</td>')
+            for value in row:
+                print(f'<td style="background:{band};color:{colors["text"]};border-color:{colors["rule"]}">{value}</td>')
         print('</tr>')
     print('</tbody></table></div>')
 ```

@@ -28,11 +28,11 @@ BAR_COLORS = {
 TABLE_COLORS = {
     "light": {
         "header": "#E4EBF3", "row": "#FFFFFF", "stripe": "#F3F5F8",
-        "focus": "#E8F2F0", "rule": "#DAE1E8", "text": "#252D38",
+        "rule": "#DAE1E8", "text": "#252D38",
     },
     "dark": {
         "header": "#333F4E", "row": "#22262D", "stripe": "#2A2F38",
-        "focus": "#263F3D", "rule": "#414B58", "text": "#EDF2F6",
+        "rule": "#414B58", "text": "#EDF2F6",
     },
 }
 SEMANTIC_COLORS = {
@@ -82,14 +82,13 @@ def bar_example(example, appearance, *, slides=False):
 
 
 def table_example(appearance, *, slides=False):
-    """Add row bands and focus the final column without encoding a status."""
+    """Use the same row banding for all metrics in the coherence summary."""
     palette = TABLE_COLORS[appearance]
     figure = table(appearance)
     trace = figure.data[0]
     values = [list(column) for column in trace.cells.values]
     banding = [palette["row"], palette["stripe"]] * (len(values[0]) // 2 + 1)
     bands = banding[:len(values[0])]
-    values[-1] = [f"<b>{value}</b>" for value in values[-1]]
     # Plotly can overrun a right-aligned cell when Reveal scales its SVG text.
     numeric_alignment = "center" if slides else "right"
     alignment = ["left", numeric_alignment, numeric_alignment, numeric_alignment]
@@ -101,7 +100,7 @@ def table_example(appearance, *, slides=False):
         font=dict(family=FONT, color=palette["text"], size=26 if slides else 16),
     )
     trace.cells.update(
-        values=values, fill_color=[bands, bands, bands, [palette["focus"]] * len(bands)],
+        values=values, fill_color=[bands] * len(values),
         line_color=palette["rule"], align=alignment,
         height=64 if slides else 42,
         font=dict(family=FONT, color=palette["text"], size=26 if slides else 16),
@@ -312,7 +311,7 @@ def show_color_swatches(example):
     if example == "table":
         columns = {
             "Header": ("header",), "Row": ("row",), "Alternate row": ("stripe",),
-            "Emphasis": ("focus",), "Ready": ("ready",), "Review": ("review",),
+            "Ready": ("ready",), "Review": ("review",),
             "Hold": ("hold",), "Increase": ("increase_cell",), "Decrease": ("decrease_cell",),
         }
         palette = TABLE_COLORS

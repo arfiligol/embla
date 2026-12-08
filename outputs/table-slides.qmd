@@ -8,9 +8,8 @@ format:
 
 ## Coherence summary {#coherence-table}
 
-Use the theme picker to compare the header, row bands, and highlighted column.
-The slide palettes follow the selected Askr theme; table-specific status and
-change cues keep their meaning across all four themes.
+Use the theme picker to compare the tinted header and alternating row bands.
+All three metrics use the same row bands.
 
 ```{python}
 #| echo: false
