@@ -33,7 +33,7 @@ def pulse(style="reference", dark=True):
 
 
 def bloch(style="reference", dark=True, axes=False):
-    """Animate a pulse sequence and compare ideal and T₁/T₂-damped Bloch vectors."""
+    """Compare detuned Bloch evolution with and without T₁/T₂ decay."""
     mode = "dark" if dark else "light"
     colors = _bloch_colors(mode)
     times, stages, ideal, damped = _pulse_sequence()
@@ -158,6 +158,7 @@ def _pulse_sequence():
                    (0.0, 1.0, 0.0, math.pi / 2), None,
                    (1.0, 0.0, 0.0, -math.pi / 2))
     t1_ns, t2_ns = 500.0, 300.0
+    # In this rotating-frame convention, H_idle / ℏ = (ω_ref − ω_q) Z / 2.
     detuning_radians_per_ns = 2 * math.pi * .001
 
     for stage, pulse in zip(stages, pulse_specs):
@@ -246,8 +247,7 @@ def _vector_traces(vector, color, name, *, row, col, width):
 
 
 def _state_traces(fig, colors, ideal, damped, *, row, col):
-    for color, name in ((colors["ideal"], "Ideal trajectory"),
-                        (colors["damped"], "T₁/T₂ trajectory")):
+    for color, name in ((colors["ideal"], "No decay"), (colors["damped"], "With T₁/T₂")):
         fig.add_trace(go.Scatter3d(
             x=[0], y=[0], z=[1], mode="lines",
             line=dict(color=color, width=4), name=name,
@@ -255,11 +255,11 @@ def _state_traces(fig, colors, ideal, damped, *, row, col):
         ), row=row, col=col)
     trajectory_indices = [len(fig.data) - 2, len(fig.data) - 1]
     for vector, color, name in (
-        (ideal, colors["ideal"], "Ideal vector"),
-        (damped, colors["damped"], "T₁/T₂ vector"),
+        (ideal, colors["ideal"], "No decay"),
+        (damped, colors["damped"], "With T₁/T₂"),
     ):
         shaft, arrow = _vector_traces(vector, color, name, row=row, col=col, width=7)
-        shaft.showlegend = True
+        shaft.showlegend = False
         fig.add_trace(shaft, row=row, col=col)
         fig.add_trace(arrow, row=row, col=col)
     return [*trajectory_indices, len(fig.data) - 4, len(fig.data) - 3,

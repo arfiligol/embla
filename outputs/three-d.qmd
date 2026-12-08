@@ -90,10 +90,20 @@ $$
 R_a(\theta)=\exp\!\left(-i\theta\sigma_a/2\right).
 $$
 
-The second arrow applies $T_1=500\,\mathrm{ns}$ and $T_2=300\,\mathrm{ns}$
-during the idle intervals. Both paths use the same ideal pulse rotations and
-$1\,\mathrm{MHz}$ idle detuning. Relaxation pulls $z$ toward $+1$ while
-decoherence reduces the transverse components.
+The axes rotate with the control reference at angular frequency
+$\omega_{\rm ref}$. With $|0\rangle$ at $+z$, this demo defines
+$\Delta=\omega_{\rm ref}-\omega_q$ and uses
+$H_{\rm idle}=\hbar\Delta\sigma_z/2$. Both paths precess by
+$\Delta t$ during idle, with $\Delta/(2\pi)=+1\,\mathrm{MHz}$.
+That relative phase changes even on the **No decay** path. In a frame
+rotating at $\omega_q$, the same idle state would hold its azimuth. If
+measurement uses the control reference, the displayed phase is also the
+phase relative to that measurement reference.
+
+The **With T₁/T₂** arrow uses $T_1=500\,\mathrm{ns}$ and
+$T_2=300\,\mathrm{ns}$ during the idle intervals. Relaxation pulls $z$
+toward $+1$ while decoherence reduces the transverse components. Both paths
+use the same ideal rotations during the pulses.
 
 ::: {.panel-tabset}
 ### Without axes

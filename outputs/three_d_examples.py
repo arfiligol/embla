@@ -241,7 +241,7 @@ def _field(appearance: str, slides: bool) -> go.Figure:
         ))
 
     figure.update_layout(
-        height=610 if slides else 650,
+        height=510 if slides else 650,
         showlegend=False,
         coloraxis=dict(
             colorscale=SCALES["colorful"]["sequential"],
