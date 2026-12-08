@@ -79,7 +79,7 @@ test('reserves wrapped horizontal legend rows and keeps the measured ink gap', a
       getBoundingClientRect: () => ({height: plot.layout.height}),
       isConnected: true, getClientRects: () => [{}],
       querySelector: selector => selector === '.legend' ? legend : toolbar,
-      querySelectorAll: selector => selector === '.xtitle, .xtick' ? axisInk : [],
+      querySelectorAll: selector => selector.includes('.xaxislayer-above') ? axisInk : [],
       on(_event, callback) { afterplot = callback; }, removeListener() {},
       _fullLayout: {_size: {b: 110}},
       layout: {width: 300, height: 260, margin: {t: 16, b: 84},
