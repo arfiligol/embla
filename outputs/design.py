@@ -375,6 +375,7 @@ def _pulse_layout(fig, chrome):
     legend_reserve = METRICS["legend"] + _SPACING["legendRowGap"] + _SPACING["legendGap"]
     wide = {"legend.orientation": "v", "legend.x": 1.02, "legend.y": 1,
             "legend.xanchor": "left", "legend.yanchor": "top",
+            "legend.xref": "paper", "legend.yref": "paper",
             "margin.r": OUTER + legend_width, "margin.b": base["b"] - legend_reserve}
     narrow = {"legend.orientation": "h", "legend.x": 0, "legend.y": 0,
               "legend.xanchor": "left", "legend.yanchor": "bottom",

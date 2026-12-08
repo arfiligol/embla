@@ -118,10 +118,13 @@ class BrowserLayoutParity(unittest.TestCase):
         responsive = figure.layout.meta["embla_responsive"]
 
         self.assertEqual(figure.layout.legend.orientation, "v")
-        self.assertEqual(figure.layout.legend.yref, "container")
+        self.assertEqual(figure.layout.legend.xref, "paper")
+        self.assertEqual(figure.layout.legend.yref, "paper")
         self.assertEqual(responsive["wide"]["legend.orientation"], "v")
+        self.assertEqual(responsive["wide"]["legend.xref"], "paper")
         self.assertEqual(responsive["wide"]["margin.b"], figure.layout.margin.b)
         self.assertEqual(responsive["narrow"]["legend.orientation"], "h")
+        self.assertEqual(responsive["narrow"]["legend.xref"], "container")
         self.assertEqual(responsive["narrow"]["legend.yref"], "container")
         self.assertEqual(responsive["narrow"]["legend.yanchor"], "bottom")
         self.assertGreater(responsive["narrow"]["margin.b"], responsive["wide"]["margin.b"])
