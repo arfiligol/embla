@@ -199,9 +199,11 @@ theme redraw with the following. Here `host` is the existing chart element,
 `data` is its trace array, and `layout` and `config` are the lesson's existing
 geometry and Plotly options. Make the lesson's `start` function async and
 replace its draw and chart-creation block, immediately before it looks up
-`regional-mixing-angle-value`. The replacement registers the theme listener
-itself, so remove the original listener near the end of `start`.
-[2Q1C chart source](https://github.com/arfiligol/askr/blob/24c8569e26fdc075fdc3f87dd5938e6f356f38ae/slides/floating-2q1c/assets/plotly-slide.js)
+`regional-mixing-angle-value`. Keep `barColors` for the bar colors and
+`resizeAfterPdfLayout` for fitting the graph to Reveal's print page. The
+replacement registers the theme listener, so remove the original listener
+near the end of `start`.
+[2Q1C chart source](https://github.com/arfiligol/askr/blob/v0.17.0/slides/floating-2q1c/assets/plotly-slide.js)
 
 ```javascript
 const {applyLayout, config: emblaConfig} = await import("./embla-layout.mjs");
@@ -223,7 +225,7 @@ const plotConfig = {
   ...config,
   modeBarButtonsToRemove: [
     ...emblaConfig.modeBarButtonsToRemove,
-    ...config.modeBarButtonsToRemove,
+    ...(config.modeBarButtonsToRemove ?? []),
   ],
 };
 if (printing) {
@@ -242,12 +244,12 @@ function redraw() {
   return drawing;
 }
 
+document.addEventListener("askr:theme-change", redraw);
 await redraw();
 if (printing) {
   if (host.closest(".pdf-page")) resizeAfterPdfLayout();
   else window.Reveal.on("pdf-ready", resizeAfterPdfLayout);
 }
-document.addEventListener("askr:theme-change", redraw);
 ```
 
 The 2Q1C slide sets `layout.height` to 360 and `layout.margin.t` to 40 in
