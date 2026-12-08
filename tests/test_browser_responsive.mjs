@@ -398,3 +398,64 @@ test('table height uses wrapped header geometry and ignores tall body cells', as
     globalThis.requestAnimationFrame = originalRequestAnimationFrame;
   }
 });
+
+test('uses tick bounds when native automargin keeps the bottom legend too far away', async () => {
+  const originalResizeObserver = globalThis.ResizeObserver;
+  const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
+  let frame;
+  globalThis.requestAnimationFrame = callback => { frame = callback; return 1; };
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    let tickBottom = 250;
+    const tick = {
+      getClientRects: () => [{}],
+      getBoundingClientRect: () => ({bottom: tickBottom}),
+    };
+    const legendText = {
+      getClientRects: () => [{}],
+      getBoundingClientRect: () => ({top: 299}),
+    };
+    const legend = {
+      getClientRects: () => [{}],
+      querySelectorAll: () => [legendText],
+    };
+    const layout = {
+      width: 630, height: 360, margin: {t: 16, b: 83},
+      xaxis: {automargin: true},
+      legend: {orientation: 'h', yref: 'container'},
+      meta: {embla_sizing: {height: 360, toolbarTop: 16, toolbarBreakpoint: 540,
+        itemWidths: [80], sideMargins: 32, rowHeight: 24, legendGap: 18}},
+    };
+    const plot = {
+      parentElement: {clientWidth: 630},
+      isConnected: true,
+      getClientRects: () => [{}],
+      querySelector: selector => selector === '.legend' ? legend : null,
+      querySelectorAll: () => [tick],
+      on() {},
+      layout,
+      _fullLayout: {_size: {b: 98}},
+    };
+    const patches = [];
+    const stop = observeFigure({async relayout(target, patch) {
+      patches.push(patch);
+      target.layout.margin.b = patch['margin.b'];
+      target.layout.xaxis.automargin = patch['xaxis.automargin'];
+      target._fullLayout._size.b = patch['margin.b'];
+      tickBottom = 281;
+    }}, plot);
+    try {
+      await frame();
+      await frame();
+      assert.deepEqual(patches, [{'margin.b': 67, 'xaxis.automargin': 'left+right+top'}]);
+    } finally {
+      stop();
+    }
+  } finally {
+    globalThis.ResizeObserver = originalResizeObserver;
+    globalThis.requestAnimationFrame = originalRequestAnimationFrame;
+  }
+});

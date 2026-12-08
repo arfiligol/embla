@@ -81,8 +81,14 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
           if (gapCorrection !== 0) {
             const authored = plot.layout.margin?.b ?? 0;
             const effective = plot._fullLayout?._size?.b ?? authored;
-            const bottom = gapCorrection > 0 ? Math.max(authored, effective) : authored;
-            patch["margin.b"] = bottom + gapCorrection;
+            const bottom = Math.max(0, effective + gapCorrection);
+            if (gapCorrection < 0 && effective > authored + 1 &&
+                plot.layout.xaxis?.automargin === true) {
+              // Native bottom automargin can reserve the same space as the legend.
+              // The measured tick and title bounds already account for bottom ink.
+              patch["xaxis.automargin"] = "left+right+top";
+            }
+            if (Math.abs(bottom - authored) >= 1) patch["margin.b"] = bottom;
           }
         }
       }
