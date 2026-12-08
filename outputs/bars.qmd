@@ -17,8 +17,8 @@ All values are illustrative, not device measurements.
 
 ## Coherence and markers {#coherence}
 
-Compare T₁ and T₂* values across four example qubits. Squares identify the
-simulation series; outlined diamonds mark the 2 T₁ limit.
+Compare simulated measurements of T₁ and T₂* across four qubits. Squares
+identify the model estimates and outlined diamonds mark the 2 T₁ limit.
 
 ### Screen {#screen}
 
@@ -28,12 +28,15 @@ The interactive figure keeps hover and Plotly's toolbar.
 #| renderings: [light, dark]
 from chart_contexts import bar_example
 from design import CONFIG
-from review import display_figure, for_renderings
+from review import display_figure, for_renderings, show
 
 def screen_coherence(appearance):
     figure = bar_example("coherence", appearance)
-    figure.update_layout(hovermode="x unified")
-    display_figure(figure, config=CONFIG)
+    labels = ("measured T1", "measured T2*", "simulation", "2 T1 limit")
+    for trace, label in zip(figure.data, labels, strict=True):
+        trace.name = label
+    figure.update_layout(height=404)
+    show(figure, reading="screen", appearance=appearance)
 
 for_renderings(screen_coherence)
 ```
