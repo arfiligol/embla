@@ -639,6 +639,13 @@ def display_figure(fig, *, config=CONFIG, print_svg=False):
         config = {**config, "responsive": False}
     html = fig.to_html(full_html=False, include_plotlyjs="cdn", div_id=graph_id,
                        include_mathjax=False, auto_play=False, config=config)
+    if any(trace.type == "table" for trace in fig.data):
+        # Quarto scans column-* classes at startup. Plotly tables use those
+        # names inside their SVG, so draw them after Quarto initializes.
+        before, opening, last_script = html.rpartition("<script>")
+        script, closing, after = last_script.partition("</script>")
+        html = (before + opening + 'window.addEventListener("load", () => {'
+                + script + '}, {once: true});' + closing + after)
     if print_svg:
         width, height, width_mm, height_mm = _svg_dimensions(fig)
         button_id = f"embla-print-svg-{uuid4().hex}"

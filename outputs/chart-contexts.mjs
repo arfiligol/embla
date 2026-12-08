@@ -9,6 +9,11 @@ const figures = [...document.querySelectorAll("[data-embla-chart]")].map(host =>
   appearances: Object.fromEntries([...host.querySelectorAll("script[data-appearance]")]
     .map(script => [script.dataset.appearance, JSON.parse(script.textContent)])),
 }));
+// Keep Plotly's SVG column-* classes out of Quarto's layout scan at startup.
+if (figures.some(({appearances}) => appearances.light.data.some(trace => trace.type === "table"))
+    && document.readyState !== "complete") {
+  await new Promise(resolve => window.addEventListener("load", resolve, {once: true}));
+}
 const hasSlideTable = figures.some(({host, appearances}) =>
   host.dataset.emblaChart === "slides" && appearances.light.data[0].type === "table");
 const tablePalettes = hasSlideTable
