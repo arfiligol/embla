@@ -60,9 +60,11 @@ show_chart("tetrahedral-mesh", "docs")
 ## Field quantity
 
 The example samples a softened dipole field on a $33\times33\times33$ grid and
-normalizes the magnitude to the analytical peak. At each depth, the 3D plane
-and the heatmap share the same $49\times49$ samples and color scale. For
-solver data, state the quantity and its physical units or normalization.
+normalizes the magnitude to the analytical peak. Enter a nonzero normal
+$\mathbf n$ and sweep the signed offset $R$ of the plane
+$\hat{\mathbf n}\cdot\mathbf r=R$. The 3D plane and the heatmap read the same
+$49\times49$ samples in the slice's local coordinates. For solver data, state
+the quantity and its physical units or normalization.
 
 ```{python}
 #| echo: false

@@ -7,6 +7,8 @@ project:
     - outputs/embla-tokens.json
     - outputs/lines-context.mjs
     - outputs/chart-contexts.mjs
+    - outputs/bloch-controls.mjs
+    - outputs/field-slice.mjs
     - outputs/table-slide-palettes.json
   render:
     - "*.qmd"

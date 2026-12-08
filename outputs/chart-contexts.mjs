@@ -6,21 +6,45 @@ const {default: Plotly} = await import(
 );
 const figures = [...document.querySelectorAll("[data-embla-chart]")].map(host => ({
   host,
-  appearances: Object.fromEntries([...host.querySelectorAll("script[data-appearance]")]
-    .map(script => [script.dataset.appearance, JSON.parse(script.textContent)])),
+  lazy: host.hasAttribute("data-embla-3d"),
+  ready: false,
 }));
+const figureByHost = new Map(figures.map(figure => [figure.host, figure]));
 // Keep Plotly's SVG column-* classes out of Quarto's layout scan at startup.
-if (figures.some(({appearances}) => appearances.light.data.some(trace => trace.type === "table"))
+if (figures.some(({host}) => host.hasAttribute("data-embla-table"))
     && document.readyState !== "complete") {
   await new Promise(resolve => window.addEventListener("load", resolve, {once: true}));
 }
-const hasSlideTable = figures.some(({host, appearances}) =>
-  host.dataset.emblaChart === "slides" && appearances.light.data[0].type === "table");
+const hasSlideTable = figures.some(({host}) =>
+  host.dataset.emblaChart === "slides" && host.hasAttribute("data-embla-table"));
 const tablePalettes = hasSlideTable
   ? await fetch(new URL("./table-slide-palettes.json", import.meta.url), {cache: "no-cache"})
     .then(response => response.json())
   : {};
 let drawing = Promise.resolve();
+let redrawQueued = false;
+const print = new URLSearchParams(location.search).has("print-pdf");
+
+if ("IntersectionObserver" in window && !print) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      figureByHost.get(entry.target).nearby = entry.isIntersecting;
+    }
+    redraw();
+  }, {rootMargin: "180px 0px"});
+  const retainObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      figureByHost.get(entry.target).retain = entry.isIntersecting;
+    }
+    redraw();
+  }, {rootMargin: "1100px 0px"});
+  for (const figure of figures.filter(figure => figure.lazy)) {
+    observer.observe(figure.host);
+    retainObserver.observe(figure.host);
+  }
+} else {
+  for (const figure of figures) figure.nearby = figure.retain = true;
+}
 
 function passRateFill(rate, [low, high]) {
   const fraction = Math.min(1, Math.max(0, rate / 100));
@@ -50,50 +74,87 @@ function themeTable(trace, palette, example) {
   });
 }
 
+async function releaseFigure(figure) {
+  const {host} = figure;
+  figure.camera = host.layout?.scene?.camera;
+  await figure.stopAnimation?.();
+  await figure.stopField?.();
+  figure.stopObserving?.();
+  Plotly.purge(host);
+  figure.stopAnimation = undefined;
+  figure.stopObserving = undefined;
+  figure.stopField = undefined;
+  figure.ready = false;
+}
+
+async function drawFigure(figure, appearance, style, palette) {
+  const {host} = figure;
+  const context = host.dataset.emblaChart;
+  const slides = context === "slides";
+  const key = `${appearance}|${palette}`;
+  const visible = Boolean(host.getClientRects().length);
+  if (!visible || (figure.lazy && !figure.nearby)) {
+    if (figure.lazy && figure.ready && (!visible || figure.retain === false)) {
+      await releaseFigure(figure);
+    }
+    return;
+  }
+  if (figure.ready && figure.key === key) return;
+  const script = host.querySelector(`script[data-appearance="${appearance}"]`);
+  const {data: appearanceData, layout} = JSON.parse(script.textContent);
+  const data = appearanceData ?? JSON.parse(host.querySelector('script[data-appearance="light"]').textContent).data;
+  if (context !== "colors") {
+    const role = slides ? "--askr-slide-surface" : "--askr-chart-paper";
+    const paper = style.getPropertyValue(role).trim();
+    if (paper) layout.paper_bgcolor = paper;
+  }
+  const tableTheme = tablePalettes[palette]?.[appearance];
+  if (slides && tableTheme && data[0].type === "table") {
+    themeTable(data[0], tableTheme, host.dataset.example);
+  }
+  // The Reveal cell wrapper can be wider than the inset figure.
+  if (slides) Object.assign(layout, {width: host.clientWidth, autosize: false});
+  layout.uirevision = "embla-chart-context";
+  const hasScene = Boolean(layout.scene);
+  if (hasScene && figure.camera) layout.scene.camera = figure.camera;
+  const frames = host.querySelector("script[data-animation-frames]");
+  if (frames) {
+    for (const menu of layout.updatemenus) {
+      for (const button of menu.buttons) button.execute = false;
+    }
+    for (const slider of layout.sliders) {
+      for (const step of slider.steps) step.execute = false;
+    }
+    await figure.stopAnimation?.();
+  }
+  await Plotly.react(host, data, preserveFigureSize(host, layout), {
+    ...config, displayModeBar: hasScene ? "hover" : false,
+    scrollZoom: hasScene ? "gl3d" : config.scrollZoom, staticPlot: print,
+  });
+  figure.stopObserving ??= observeFigure(Plotly, host);
+  if (frames && !print) {
+    const {mountBlochControls} = await import("./bloch-controls.mjs");
+    figure.frames ??= JSON.parse(frames.textContent);
+    figure.stopAnimation = await mountBlochControls(Plotly, host, figure.frames);
+  }
+  if (host.dataset.example === "electric-field" && !print) {
+    const {mountFieldControls} = await import("./field-slice.mjs");
+    figure.stopField = await mountFieldControls(Plotly, host);
+  }
+  figure.ready = true;
+  figure.key = key;
+}
+
 function redraw() {
-  drawing = drawing.catch(error => console.error(error)).then(() => {
+  if (redrawQueued) return drawing;
+  redrawQueued = true;
+  drawing = drawing.catch(error => console.error(error)).then(async () => {
+    redrawQueued = false;
     const root = document.documentElement;
     const appearance = root.dataset.askrTheme ?? "light";
     const style = getComputedStyle(root);
-    return Promise.all(figures.filter(({host}) => host.getClientRects().length)
-      .map(async figure => {
-        const {host, appearances} = figure;
-        const {data, layout} = structuredClone(appearances[appearance]);
-        const context = host.dataset.emblaChart;
-        const slides = context === "slides";
-        if (host.dataset.example === "electric-field") {
-          const active = host.layout?.sliders?.[0]?.active;
-          const slider = layout.sliders[0];
-          if (Number.isInteger(active) && slider.steps[active]) {
-            const [updates, indices] = slider.steps[active].args;
-            for (const [key, values] of Object.entries(updates)) {
-              indices.forEach((traceIndex, index) => {
-                if (index < values.length) data[traceIndex][key] = values[index];
-              });
-            }
-            slider.active = active;
-          }
-        }
-        if (context !== "colors") {
-          const role = slides ? "--askr-slide-surface" : "--askr-chart-paper";
-          const paper = style.getPropertyValue(role).trim();
-          if (paper) layout.paper_bgcolor = paper;
-        }
-        const tableTheme = tablePalettes[root.dataset.askrPalette ?? "spring-glass"]?.[appearance];
-        if (slides && tableTheme && data[0].type === "table") {
-          themeTable(data[0], tableTheme, host.dataset.example);
-        }
-        // The Reveal cell wrapper can be wider than the inset figure.
-        if (slides) Object.assign(layout, {width: host.clientWidth, autosize: false});
-        layout.uirevision = "embla-chart-context";
-        const hasScene = Boolean(layout.scene);
-        await Plotly.react(host, data, preserveFigureSize(host, layout), {
-          ...config, displayModeBar: hasScene ? "hover" : false,
-          scrollZoom: hasScene ? "gl3d" : config.scrollZoom,
-          staticPlot: new URLSearchParams(location.search).has("print-pdf"),
-        });
-        figure.stopObserving ??= observeFigure(Plotly, host);
-      }));
+    const palette = root.dataset.askrPalette ?? "spring-glass";
+    await Promise.all(figures.map(figure => drawFigure(figure, appearance, style, palette)));
   });
   return drawing;
 }

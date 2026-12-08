@@ -34,7 +34,7 @@ show_chart("tetrahedral-mesh", "slides")
 
 ## Electric field and slice {#electric-field}
 
-Sweep the depth to compare the 3D field with its matching XY heatmap.
+Set the slice normal and offset to compare the 3D field with its heatmap.
 
 ```{python}
 #| echo: false
