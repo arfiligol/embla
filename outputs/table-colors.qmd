@@ -67,6 +67,11 @@ and text. Status and sign colors keep their meaning across themes. The samples
 below preview both appearances for each theme; they mirror the structural
 palette used by the live slide tables.
 
+The pass-rate column uses a separate pair of fill colors for each theme and
+appearance. The endpoints below represent 0% and 100%. See the
+[customization tutorial](table-docs.qmd#customize-pass-rate-colors) to set your
+own endpoints.
+
 ```{python}
 #| echo: false
 #| output: asis
@@ -99,6 +104,19 @@ for theme, appearances in palettes.items():
                 print(f'<td style="background:{fill};color:{colors["text"]};border-color:{colors["rule"]}">{value}</td>')
         print('</tr>')
     print('</tbody></table></div>')
+```
+
+## Pass-rate fill endpoints
+
+```{python}
+#| echo: false
+#| output: asis
+rows = ["| Theme | Light · 0% → 100% | Dark · 0% → 100% |", "|---|---|---|"]
+for theme, appearances in palettes.items():
+    endpoints = [" → ".join(f"`{color}`" for color in appearances[mode]["rate"])
+                 for mode in ("light", "dark")]
+    rows.append(f"| {theme.replace('-', ' ').title()} | {' | '.join(endpoints)} |")
+print("\n".join(rows))
 ```
 
 ```{=html}

@@ -21,6 +21,16 @@ const tablePalettes = hasSlideTable
   : {};
 let drawing = Promise.resolve();
 
+function passRateFill(rate, [low, high]) {
+  const fraction = Math.min(1, Math.max(0, rate / 100));
+  const channels = [1, 3, 5].map(start => {
+    const from = Number.parseInt(low.slice(start, start + 2), 16);
+    const to = Number.parseInt(high.slice(start, start + 2), 16);
+    return Math.round(from + (to - from) * fraction).toString(16).padStart(2, "0");
+  });
+  return `#${channels.join("")}`;
+}
+
 function themeTable(trace, palette, example) {
   const rows = trace.cells.values[0].length;
   const bands = Array.from({length: rows}, (_, row) => row % 2 ? palette.stripe : palette.row);
@@ -32,8 +42,9 @@ function themeTable(trace, palette, example) {
   trace.cells.font.color = palette.text;
   trace.cells.fill.color = trace.cells.values.map((_, column) => {
     if (column !== last) return bands;
-    // Status, signed changes, and rates keep their own fills in each appearance.
-    return example === "coherence-table" ? Array(rows).fill(palette.focus) : trace.cells.fill.color[column];
+    if (example === "coherence-table") return Array(rows).fill(palette.focus);
+    if (example === "yield-table") return trace.meta.passRates.map(rate => passRateFill(rate, palette.rate));
+    return trace.cells.fill.color[column];
   });
 }
 

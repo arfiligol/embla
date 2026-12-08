@@ -52,7 +52,46 @@ available to every reader.
 show_chart("yield-table", "docs")
 ```
 
-[Color recipe](table-colors.qmd) · [Slides](table-slides.qmd#/coherence-table)
+### Customize pass-rate colors {#customize-pass-rate-colors}
+
+Slides select a low and high fill for each theme and appearance. Use the
+[slide palette values](table-slide-palettes.json) or provide your own pair of
+hex colors. For Light, start from a pale cell and increase the tint. For
+Dark, start near the row background and increase the fill brightness while
+keeping the percentage readable. Check text contrast at both endpoints.
+
+Keep the rate as a number from 0 to 100 and map it to the same range for
+every row and table you compare. In Plotly, `cells.fill.color` accepts
+one fill array per column. Replace the two hex colors in this example to
+try your own palette.
+
+```python
+import plotly.graph_objects as go
+from plotly.colors import hex_to_rgb
+
+rates = [41, 64, 72, 83, 97]
+low, high = "#F6FBF2", "#A9D59B"  # Spring Glass Light
+start, end = hex_to_rgb(low), hex_to_rgb(high)
+row_fills = ["#F6FBF2", "#EAF5E2", "#F6FBF2", "#EAF5E2", "#F6FBF2"]
+rate_fills = []
+
+for rate in rates:
+    fraction = min(100, max(0, rate)) / 100
+    channels = [round(a + (b - a) * fraction) for a, b in zip(start, end)]
+    rate_fills.append(f"rgb({channels[0]}, {channels[1]}, {channels[2]})")
+
+figure = go.Figure(go.Table(
+    header=dict(values=["Qubit", "Pass rate"], fill_color="#D8EDCC"),
+    cells=dict(
+        values=[[f"Q{i}" for i in range(1, 6)], [f"{rate}%" for rate in rates]],
+        fill_color=[row_fills, rate_fills],
+        font_color="#233D28",
+    ),
+))
+figure.show()
+```
+
+[Color recipe](table-colors.qmd) · [Pass-rate slide](table-slides.qmd#/yield-table)
 
 ```{=html}
 <script type="module" src="chart-contexts.mjs"></script>

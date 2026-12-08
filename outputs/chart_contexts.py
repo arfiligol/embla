@@ -200,12 +200,14 @@ def delta_table_example(appearance, *, slides=False):
 def yield_table_example(appearance, *, slides=False):
     """Shade normalized pass rates on one 0–100% scale."""
     rates = (41, 64, 72, 83, 97)
-    return _colored_table(
+    figure = _colored_table(
         appearance, slides=slides, headers=("Qubit", "Pass<br>count", "Pass<br>rate"),
         values=(CHANNELS, [f"{rate} / 100" for rate in rates], [f"{rate}%" for rate in rates]),
         fills=[_yield_fill(appearance, rate) for rate in rates],
         column_widths=(0.9, 1.2, 1.1), numeric=True,
     )
+    figure.data[0].meta = {"passRates": rates}
+    return figure
 
 
 def _yield_fill(appearance, rate):
