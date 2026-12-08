@@ -1,0 +1,18 @@
+<script>
+(() => {
+  const families = new Set(["spring-glass", "tech-slate", "nordic-calm", "coffee-terminal"]);
+  const query = new URLSearchParams(window.location.search);
+  const familyParam = query.get("theme");
+  const modeParam = query.get("mode");
+  const family = families.has(familyParam) ? familyParam : "spring-glass";
+  const mode = modeParam === "dark" || modeParam === "light" ? modeParam : "light";
+  const root = document.documentElement;
+  root.dataset.askrPalette = family;
+  root.dataset.askrTheme = mode;
+  if (query.has("receiver")) {
+    root.dataset.askrSlidesReceiver = "true";
+  } else {
+    root.dataset.askrSlidesToolbar = "true";
+  }
+})();
+</script>
