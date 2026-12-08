@@ -17,7 +17,8 @@ if (figures.some(({appearances}) => appearances.light.data.some(trace => trace.t
 const hasSlideTable = figures.some(({host, appearances}) =>
   host.dataset.emblaChart === "slides" && appearances.light.data[0].type === "table");
 const tablePalettes = hasSlideTable
-  ? await fetch(new URL("./table-slide-palettes.json", import.meta.url)).then(response => response.json())
+  ? await fetch(new URL("./table-slide-palettes.json", import.meta.url), {cache: "no-cache"})
+    .then(response => response.json())
   : {};
 let drawing = Promise.resolve();
 
@@ -43,7 +44,9 @@ function themeTable(trace, palette, example) {
   trace.cells.fill.color = trace.cells.values.map((_, column) => {
     if (column !== last) return bands;
     if (example === "coherence-table") return Array(rows).fill(palette.focus);
-    if (example === "yield-table") return trace.meta.passRates.map(rate => passRateFill(rate, palette.rate));
+    if (example === "yield-table" && palette.rate && trace.meta?.passRates) {
+      return trace.meta.passRates.map(rate => passRateFill(rate, palette.rate));
+    }
     return trace.cells.fill.color[column];
   });
 }
