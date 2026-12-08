@@ -86,7 +86,7 @@ for appearance in ("light", "dark"):
     display_figure(cycling(appearance, size=10, count=12), config=CONFIG)
 ```
 
-## 20 colors {#20-colors}
+## 20 colors {#colors-2}
 
 Cycling stress test: 22 analytical series, where series 21 and 22
 reuse colors 1 and 2. Neighboring colors are closer together, so use native
