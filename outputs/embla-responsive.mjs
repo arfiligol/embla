@@ -1,6 +1,6 @@
 // Consume sizing carried by the figure so rendered and live charts behave alike.
 export function observeFigure(Plotly, plot, container = plot.parentElement) {
-  const wrapper = pixelHeightWrapper(plot);
+  const heightElement = pixelHeightElement(plot);
   let fixedWidth;
   let frame;
   let busy = false;
@@ -67,8 +67,8 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
       if (Object.keys(patch).length) {
         await Plotly.relayout(plot, patch);
       }
-      if (wrapper && sizing && wrapper.style.height !== `${plot.layout.height}px`) {
-        wrapper.style.height = `${plot.layout.height}px`;
+      if (heightElement && sizing && heightElement.style.height !== `${plot.layout.height}px`) {
+        heightElement.style.height = `${plot.layout.height}px`;
       }
       if (!sizing && widthChanged) {
         await Plotly.Plots.resize(plot);
@@ -105,11 +105,13 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
   };
 }
 
-function pixelHeightWrapper(plot) {
+function pixelHeightElement(plot) {
+  if (!Number.isFinite(plot.layout?.height)) return;
+  const height = `${plot.layout.height}px`;
+  if (plot.style?.height === height) return plot;
   // Plotly.py wraps the 100%-high graph in an inline base height.
   const wrapper = plot.parentElement;
-  if (plot.style?.height === "100%" && Number.isFinite(plot.layout?.height) &&
-      wrapper?.style.height === `${plot.layout.height}px`) {
+  if (plot.style?.height === "100%" && wrapper?.style?.height === height) {
     return wrapper;
   }
 }
@@ -118,8 +120,8 @@ function tableHeaderOverflow(plot) {
   const table = plot.data?.find(trace => trace.type === "table");
   if (!table) return 0;
   // Plotly can make a wrapped header taller than the height authored on the trace.
-  const cells = plot.querySelectorAll(".table-control-view .column-cell:last-child .cell-rect");
-  const actual = Math.max(0, ...Array.from(cells, cell => cell.getBBox().height));
+  const header = plot.querySelector(".table-control-view .column-block[id='header'] .cell-rect");
+  const actual = header?.getBBox().height ?? 0;
   return Math.max(0, Math.ceil(actual - (table.header?.height ?? 28)));
 }
 

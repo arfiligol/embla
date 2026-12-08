@@ -149,3 +149,48 @@ test('keeps the authored width and grows a Plotly.py pixel-height wrapper', asyn
     globalThis.requestAnimationFrame = originalRequestAnimationFrame;
   }
 });
+
+test('table height uses wrapped header geometry and ignores tall body cells', async () => {
+  const originalResizeObserver = globalThis.ResizeObserver;
+  const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
+  let frame;
+  globalThis.requestAnimationFrame = callback => { frame = callback; return 1; };
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    for (const actualHeaderHeight of [36, 63.4]) {
+      const container = {clientWidth: 323};
+      const toolbar = {style: {removeProperty() {}}, offsetHeight: 26};
+      const header = {getBBox: () => ({height: actualHeaderHeight})};
+      const body = {getBBox: () => ({height: 80})};
+      const plot = {
+        parentElement: container,
+        style: {height: '148px'},
+        data: [{type: 'table', header: {height: 36}, cells: {height: 80}}],
+        isConnected: true,
+        getClientRects: () => [{}],
+        querySelector(selector) {
+          if (selector === '.modebar') return toolbar;
+          if (selector === ".table-control-view .column-block[id='header'] .cell-rect") return header;
+          return body;
+        },
+        on() {},
+        layout: {height: 148, margin: {t: 16},
+          meta: {embla_sizing: {height: 148, toolbarTop: 16, toolbarBreakpoint: 540,
+            itemWidths: [], sideMargins: 32, rowHeight: 24}}},
+      };
+      const stop = observeFigure({async relayout(target, patch) { target.layout.height = patch.height; }}, plot);
+      try {
+        await frame();
+        assert.equal(plot.style.height, `${148 + 26 + Math.ceil(actualHeaderHeight - 36)}px`);
+      } finally {
+        stop();
+      }
+    }
+  } finally {
+    globalThis.ResizeObserver = originalResizeObserver;
+    globalThis.requestAnimationFrame = originalRequestAnimationFrame;
+  }
+});
