@@ -82,6 +82,7 @@ export function observeFigure(Plotly, plot, container = plot.parentElement) {
         // WebGL may need a redraw after a hidden appearance/tab panel opens.
         if (meta?.embla_kind === "bloch") await Plotly.redraw(plot);
       }
+      plot.classList?.add("embla-toolbar-ready");
     } finally {
       busy = false;
       // Relayout can redraw the toolbar while a newer container size arrives.
