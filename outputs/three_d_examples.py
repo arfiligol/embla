@@ -74,13 +74,12 @@ def _geometry(appearance: str, slides: bool) -> go.Figure:
     figure.add_trace(_box(-6, 6, -.38, .38, -.28, -.12, palette[1], name="Center trace"))
     figure.add_trace(_box(-6, 6, -3, -1.0, -.28, -.12, palette[2], opacity=.9, name="Ground"))
     figure.add_trace(_box(-6, 6, 1.0, 3, -.28, -.12, palette[2], opacity=.9, name="Ground", showlegend=False))
-    # The bridge crosses the signal above it. Each stem continues down to its
-    # ground plane, where the wider foot visibly overlaps the metal landing.
-    figure.add_trace(_box(-.24, .24, -1.18, 1.18, .66, .82, palette[3], name="Airbridge"))
-    for index, (y0, y1) in enumerate(((-1.12, -0.90), (.90, 1.12))):
-        figure.add_trace(_box(-.14, .14, y0, y1, -.12, .66, palette[3],
+    # Keep the full landing inside the ground, clear of the CPW gap edge.
+    figure.add_trace(_box(-.24, .24, -1.78, 1.78, .66, .82, palette[3], name="Airbridge"))
+    for index, center in enumerate((-1.53, 1.53)):
+        figure.add_trace(_box(-.14, .14, center - .11, center + .11, -.12, .66, palette[3],
                               name="Bridge stem", showlegend=index == 0))
-        figure.add_trace(_box(-.24, .24, y0, y1, -.16, -.08, palette[4],
+        figure.add_trace(_box(-.24, .24, center - .18, center + .18, -.16, -.08, palette[4],
                               name="Ground landing", showlegend=index == 0))
     figure.add_trace(go.Scatter3d(
         x=[-4.7, 4.7], y=[0, 0], z=[-.08, -.08], mode="markers+text",
