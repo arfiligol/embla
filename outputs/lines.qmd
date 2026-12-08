@@ -4,6 +4,10 @@ subtitle: "Lines, markers, and stepped waveforms"
 jupyter: python3
 ---
 
+[Colors](themes.qmd) shows the shared Light and Dark sequences. Compare the
+same line styles in [Documentation](lines-docs.qmd) and
+[Slides](lines-slides.qmd#/five-series).
+
 The same Ramsey fringes at four detunings,
 
 $$

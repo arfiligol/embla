@@ -5,7 +5,7 @@ project:
     - outputs/embla-layout.mjs
     - outputs/embla-responsive.mjs
     - outputs/embla-tokens.json
-    - outputs/theme-sequences.json
+    - outputs/lines-context.mjs
   render:
     - "*.qmd"
     - "outputs/*.qmd"
@@ -38,20 +38,36 @@ website:
       contents:
         - text: "Overview"
           href: outputs/index.qmd
-        - text: "Lines"
-          href: outputs/lines.qmd
-        - text: "Bars and markers"
-          href: outputs/bars.qmd
-        - text: "Heatmaps"
-          href: outputs/heatmaps.qmd
-        - text: "Table"
-          href: outputs/table.qmd
-        - text: "3D"
-          href: outputs/three-d.qmd
-        - text: "Diagrams"
-          href: outputs/diagrams.qmd
-        - text: "Colors"
-          href: outputs/themes.qmd
+        - section: "Lines"
+          contents:
+            - text: "Examples"
+              href: outputs/lines.qmd
+            - text: "Colors"
+              href: outputs/themes.qmd
+            - text: "Documentation"
+              href: outputs/lines-docs.qmd
+            - text: "Slides"
+              href: outputs/lines-slides.qmd#/five-series
+        - section: "Bars and markers"
+          contents:
+            - text: "Examples"
+              href: outputs/bars.qmd
+        - section: "Heatmaps"
+          contents:
+            - text: "Examples"
+              href: outputs/heatmaps.qmd
+        - section: "Table"
+          contents:
+            - text: "Examples"
+              href: outputs/table.qmd
+        - section: "3D"
+          contents:
+            - text: "Examples"
+              href: outputs/three-d.qmd
+        - section: "Diagrams"
+          contents:
+            - text: "Examples"
+              href: outputs/diagrams.qmd
 
 lang: en
 

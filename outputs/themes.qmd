@@ -1,6 +1,6 @@
 ---
-title: "Colors"
-subtitle: "5-, 10-, and 20-color sequences, native cycling, and backgrounds"
+title: "Line colors"
+subtitle: "5-, 10-, and 20-color sequences in Light and Dark"
 jupyter: python3
 ---
 
@@ -17,16 +17,12 @@ candidates. All analytical curves are illustrative, not measurements.
 
 ```{python}
 #| include: false
-import json
 import math
 from itertools import combinations
-from pathlib import Path
 from IPython.display import HTML, display
 import plotly.graph_objects as go
 from design import CHROME, CONFIG, SEQUENCES, apply_layout
-from review import THEME_CHROME, display_figure
-
-theme_sequences = json.loads(Path("theme-sequences.json").read_text())
+from review import display_figure
 
 def swatches(appearance, size):
     colors = SEQUENCES[appearance][size]
@@ -41,7 +37,7 @@ def swatches(appearance, size):
                 f'style="display:flex;flex-wrap:wrap;gap:.7rem">{items}</div>'
                 + swatch_metrics(colors, CHROME[appearance]["plot"]))
 
-def cycling(appearance, size, count, *, title=None, chrome=None, sequence=None, showlegend=True):
+def cycling(appearance, size, count):
     x = [index / 80 for index in range(161)]
     fig = go.Figure()
     for index in range(count):
@@ -51,11 +47,10 @@ def cycling(appearance, size, count, *, title=None, chrome=None, sequence=None, 
                for value in x],
             mode="lines", name=f"Series {index + 1}",
         ))
-    fig.update_layout(title=title or f"{size} colors · {count} analytical series",
+    fig.update_layout(title=f"{size} colors · {count} analytical series",
                       xaxis_title="Illustrative parameter",
-                      yaxis_title="Illustrative offset + cosine", showlegend=showlegend)
-    return apply_layout(fig, appearance, colors=size, kind="cartesian", chrome=chrome,
-                        sequence=sequence)
+                      yaxis_title="Illustrative offset + cosine")
+    return apply_layout(fig, appearance, colors=size, kind="cartesian")
 
 
 def linear_rgb(hex_color):
@@ -113,33 +108,6 @@ def swatch_metrics(sequence, background):
             f'(minimum {min(ratios):.2f}:1)<br><strong>Nearest color pair</strong> {distances}</p>')
 
 
-def theme_example(theme, appearance):
-    chrome = dict(THEME_CHROME[theme][appearance])
-    chrome["text"] = chrome.pop("ink")
-    choices = {"embla": SEQUENCES[appearance], "theme": theme_sequences[theme][appearance]}
-    starting_sequence = choices["theme"]["20"]
-    fig = cycling(appearance, 20, 20, title=theme, chrome=chrome,
-                  sequence=starting_sequence, showlegend=False)
-    fig.update_traces(hovertemplate="%{y:.2f}<extra>%{fullData.name}</extra>")
-    for index, trace in enumerate(fig.data):
-        trace.meta = {
-            "offset": list(trace.y),
-            "overlapping": [
-                0.76 * math.sin((6.2 + 0.45 * index) * x + 0.64 * index)
-                + 0.26 * math.cos(21 * x + 1.29 * index)
-                for x in trace.x
-            ],
-        }
-    contrast = {
-        source: {size: contrast_count(contrast_ratios(colors, chrome["plot"]))
-                 for size, colors in sequences.items()}
-        for source, sequences in choices.items()
-    }
-    fig.update_layout(meta={**fig.layout.meta, "embla_theme_sequences": choices,
-                            "embla_theme_contrast": contrast})
-    chart = fig.to_html(full_html=False, include_plotlyjs="cdn", include_mathjax=False,
-                        auto_play=False, config=CONFIG)
-    display(HTML(f'<p data-theme-contrast>Line-to-plot contrast · {contrast["theme"]["20"]}</p>' + chart))
 ```
 
 ## 5 colors
@@ -202,116 +170,7 @@ for appearance in ("light", "dark"):
     display_figure(cycling(appearance, size=20, count=22), config=CONFIG)
 ```
 
-## Paper and plot backgrounds
+## Figure surrounds {#paper-and-plot-backgrounds}
 
-Compare the same 5, 10, or 20 illustrative curves with theme colors or the
-shared Embla sequence. The chart background, axes, and grid follow the selected
-theme. Use offset curves to inspect individual colors and overlapping curves
-to see how they read together.
-
-| Series | Light | Dark |
-|---:|---|---|
-| 5 | Claude Code Dark | Claude Code Dark |
-| 10 | Claude Code Dark | Grok Dark |
-| 20 | Grok Dark | Grok Dark |
-
-Each sequence uses the original colors from the selected proposal. Light uses
-these bright colors as well. The contrast count shows how many reach 3:1 against
-the current plot surface. Use labels, markers, or dashes when series need more
-separation.
-
-```{=html}
-<p><label for="embla-comparison-sequence">Line colors</label>
-<select id="embla-comparison-sequence" class="form-select w-auto d-inline-block ms-2">
-  <option value="theme">Follow the theme</option>
-  <option value="embla">Embla colors</option>
-</select></p>
-<p><label for="embla-comparison-count">Series count</label>
-<select id="embla-comparison-count" class="form-select w-auto d-inline-block ms-2">
-  <option value="5">5</option>
-  <option value="10">10</option>
-  <option value="20" selected>20</option>
-</select></p>
-<p><label for="embla-comparison-curves">Curves</label>
-<select id="embla-comparison-curves" class="form-select w-auto d-inline-block ms-2">
-  <option value="offset">Offset</option>
-  <option value="overlapping">Overlapping</option>
-</select></p>
-```
-
-::: {.panel-tabset}
-### Tech Slate
-
-```{python}
-#| echo: false
-#| renderings: [light, dark]
-for appearance in ("light", "dark"):
-    theme_example("Tech Slate", appearance)
-```
-
-### Spring Glass
-
-```{python}
-#| echo: false
-#| renderings: [light, dark]
-for appearance in ("light", "dark"):
-    theme_example("Spring Glass", appearance)
-```
-
-### Nordic Calm
-
-```{python}
-#| echo: false
-#| renderings: [light, dark]
-for appearance in ("light", "dark"):
-    theme_example("Nordic Calm", appearance)
-```
-
-### Coffee Terminal
-
-```{python}
-#| echo: false
-#| renderings: [light, dark]
-for appearance in ("light", "dark"):
-    theme_example("Coffee Terminal", appearance)
-```
-:::
-
-```{=html}
-<script type="module">
-const sequencePicker = document.getElementById("embla-comparison-sequence");
-const countPicker = document.getElementById("embla-comparison-count");
-const curvesPicker = document.getElementById("embla-comparison-curves");
-const comparison = document.getElementById("paper-and-plot-backgrounds");
-let redraw = Promise.resolve();
-
-function drawComparison() {
-  const source = sequencePicker.value;
-  const count = Number(countPicker.value);
-  const curves = curvesPicker.value;
-  const plots = [...comparison.querySelectorAll(".plotly-graph-div")];
-  const metrics = [...comparison.querySelectorAll("[data-theme-contrast]")];
-  return Promise.all(plots.map(async (plot, index) => {
-    const {embla_theme_sequences: choices, embla_theme_contrast: contrast} = plot.layout.meta;
-    await window.Plotly.update(plot, {
-      visible: plot.data.map((_, index) => index < count),
-      y: plot.data.map(trace => trace.meta[curves]),
-    }, {
-      colorway: choices[source][count],
-      "yaxis.title.text": curves === "offset" ? "Illustrative offset + cosine" : "Illustrative amplitude",
-      "yaxis.autorange": true,
-    });
-    metrics[index].textContent = `Line-to-plot contrast · ${contrast[source][count]}`;
-  }));
-}
-
-for (const picker of [sequencePicker, countPicker, curvesPicker]) {
-  picker.addEventListener("change", () => {
-    redraw = redraw.catch(error => console.error(error)).then(drawComparison);
-  });
-}
-</script>
-```
-
-See [Usage Tutorial](../usage.qmd#use-a-page-palette) to choose the two color
-sources independently. Use a continuous `colorscale` for heatmap values.
+Compare the figure surrounds in [Documentation](lines-docs.qmd) and
+[Slides](lines-slides.qmd#/five-series).

@@ -33,59 +33,36 @@ the title and plotted data.
 The default legend is horizontal below the plot;
 the pulse example uses its container-specific rule described below.
 
-### Use a page palette
+### Match the figure surround {#use-a-page-palette}
 
-Choose the chart surfaces and the line colors independently. `chrome` accepts
-`paper`, `plot`, `text`, `muted`, `grid`, and `axis`. Omitted or null entries use
-Embla's value for the current appearance. `sequence` accepts the theme's series
-colors or any explicit array of trace colors. Omit it to use the Embla
-5-, 10-, or 20-color sequence for the current appearance.
-
-```python
-# figure, appearance, theme_chrome, and theme_series come from your project.
-apply_layout(figure, appearance=appearance, chrome=theme_chrome, sequence=theme_series)
-apply_layout(figure, appearance=appearance, chrome=theme_chrome, colors=20)
-```
-
-```javascript
-// Each call produces a layout for the same traces and project theme.
-const themed = applyLayout(data, layout, {appearance, chrome: themeChrome, sequence: themeSeries});
-const embla = applyLayout(data, layout, {appearance, chrome: themeChrome, colors: 20});
-```
-
-On theme change, update `appearance`, `chrome`, and the chosen `sequence`.
-Leave individual trace colors unset so Plotly assigns colors in order.
-[Compare all four backgrounds and both line-color options](outputs/themes.qmd#paper-and-plot-backgrounds).
-
-Choose the palette by the number of independently colored series. Use the
-5-color sequence for 1–5 series, the 10-color sequence for 6–10, and the
-20-color sequence for 11 or more. Plotly cycles after the twentieth color.
-Count a measurement and its fitted curve as one series if they share a color.
-Use explicit trace colors when series must keep the same identity across
-figures or when their count changes.
-
-Save [theme-sequences.json](outputs/theme-sequences.json) beside your Python
-script or browser module. Use the same theme name and appearance as the
-chart's background.
+For lines, select Embla's Light or Dark appearance and a shared 5-, 10-, or
+20-color sequence. Pass only `chrome.paper` to adapt the area outside the plot.
+In an Askr article, use `--askr-chart-paper`. In Askr Slides, try
+`--askr-slide-surface` for a figure that sits on its own surface. The plot
+background, grid, and series colors continue to come from Embla.
 
 ```python
-import json
-from pathlib import Path
-
-palettes = json.loads(Path("theme-sequences.json").read_text())
 size = 5 if series_count <= 5 else 10 if series_count <= 10 else 20
-apply_layout(figure, appearance=appearance, chrome=theme_chrome,
-             sequence=palettes[theme_name][appearance][str(size)])
+apply_layout(figure, appearance=appearance, colors=size,
+             chrome={"paper": figure_surround})
 ```
 
 ```javascript
-const response = await fetch(new URL("./theme-sequences.json", import.meta.url));
-const palettes = await response.json();
+const root = document.documentElement;
+const role = inSlides ? "--askr-slide-surface" : "--askr-chart-paper";
+const paper = getComputedStyle(root).getPropertyValue(role).trim();
 const size = seriesCount <= 5 ? 5 : seriesCount <= 10 ? 10 : 20;
-const themed = applyLayout(data, layout, {
-  appearance, chrome: themeChrome, sequence: palettes[themeName][appearance][size],
+const styled = applyLayout(data, layout, {
+  appearance: root.dataset.askrTheme ?? "light",
+  colors: size,
+  chrome: {paper: paper || undefined},
 });
 ```
+
+In the browser, read the CSS property again on `askr:theme-change`. Use explicit
+trace colors if the same series must keep its color across figures.
+[Documentation example](outputs/lines-docs.qmd) ·
+[Slides example](outputs/lines-slides.qmd#/five-series)
 
 The [live recipe](outputs/live.qmd#redraw-one-container) reads the six
 `--askr-chart-*` custom properties on every Askr theme change. A figure
