@@ -56,8 +56,8 @@ def bloch(style="reference", dark=True, axes=False):
     fig.update_layout(
         height=700, meta=dict(embla_kind="bloch"),
         scene=dict(
-            aspectmode="cube", domain=dict(y=[.25, 1]),
-            camera=dict(eye=dict(x=1.45, y=1.35, z=.9)),
+            aspectmode="cube", domain=dict(y=[.25, .82]),
+            camera=dict(eye=dict(x=1.25, y=1.18, z=.8)),
             bgcolor=CHROME[mode]["plot"],
             **{
                 f"{axis}axis": dict(
@@ -68,18 +68,17 @@ def bloch(style="reference", dark=True, axes=False):
                 for axis in "xyz"
             },
         ),
-        xaxis2=dict(
+        xaxis=dict(
             title="Sequence time (ns)", range=[times[0], times[-1]],
-            tickvals=[(start + end) / 2 for start, end, _ in stages],
-            ticktext=[label for _, _, label in stages],
+            tickvals=[0, 50, 100, 150, 200], fixedrange=True,
             showgrid=False, zeroline=False, automargin=True,
         ),
-        yaxis2=dict(range=[0, 1], visible=False, fixedrange=True),
+        yaxis=dict(range=[0, 1], visible=False, fixedrange=True),
         showlegend=True,
-        legend=dict(orientation="h", x=.5, xanchor="center", y=1.02),
+        legend=dict(orientation="h", x=.5, xanchor="center", y=.915, yanchor="top"),
         margin=dict(l=40, r=35, t=64, b=100),
         updatemenus=[dict(
-            type="buttons", direction="left", x=0, y=1.06,
+            type="buttons", direction="left", x=0, y=1,
             xanchor="left", yanchor="top", active=-1, showactive=False,
             buttons=[
                 dict(label="▶ Play", method="animate",

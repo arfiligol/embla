@@ -185,21 +185,19 @@ def _field(appearance: str, slides: bool) -> go.Figure:
     from design import SCALES
 
     mode = appearance if appearance in ("light", "dark") else "light"
-    coordinates = [index * .25 for index in range(-6, 7)]
+    volume_coordinates = [index * 3 / 64 for index in range(-32, 33, 2)]
+    coordinates = [index / 16 for index in range(-24, 25)]
     depths = [index * .25 for index in range(-4, 5)]
-    field = _dipole_field(coordinates)
-    peak = max(field.values())
-    field = {point: value / peak for point, value in field.items()}
+    volume_points = list(itertools.product(volume_coordinates, repeat=3))
 
     plane_points = [(x, y) for y in coordinates for x in coordinates]
     plane_i, plane_j, plane_k = _plane_triangles(len(coordinates))
     slice_values = [
-        [[field[(x, y, depth)] for x in coordinates] for y in coordinates]
+        [[_dipole_field(x, y, depth) for x in coordinates] for y in coordinates]
         for depth in depths
     ]
     slice_intensities = [
-        [field[(x, y, depth)] for x, y in plane_points]
-        for depth in depths
+        list(itertools.chain.from_iterable(plane)) for plane in slice_values
     ]
     initial_slice = len(depths) // 2
 
@@ -207,14 +205,13 @@ def _field(appearance: str, slides: bool) -> go.Figure:
         mode, height=610, slides=slides,
         title="Dipole field magnitude · normalized illustration",
     )
-    volume_points = list(field)
     figure.add_trace(go.Isosurface(
         x=[point[0] for point in volume_points],
         y=[point[1] for point in volume_points],
         z=[point[2] for point in volume_points],
-        value=[field[point] for point in volume_points],
-        isomin=.15, isomax=.78, surface_count=5,
-        opacity=.32, caps=dict(x_show=False, y_show=False, z_show=False),
+        value=[_dipole_field(*point) for point in volume_points],
+        isomin=.12, isomax=.76, surface_count=4,
+        opacity=.30, caps=dict(x_show=False, y_show=False, z_show=False),
         coloraxis="coloraxis", name="3D field magnitude",
         hovertemplate="x=%{x:.2f}<br>y=%{y:.2f}<br>z=%{z:.2f}<br>|E|/E₀=%{value:.2f}<extra></extra>",
     ))
@@ -224,7 +221,7 @@ def _field(appearance: str, slides: bool) -> go.Figure:
         z=[depths[initial_slice]] * len(plane_points),
         i=plane_i, j=plane_j, k=plane_k,
         intensity=slice_intensities[initial_slice],
-        intensitymode="vertex", coloraxis="coloraxis", opacity=.92,
+        intensitymode="vertex", coloraxis="coloraxis", opacity=.85,
         name="Selected XY slice",
         hovertemplate="x=%{x:.2f}<br>y=%{y:.2f}<br>z=%{z:.2f}<br>|E|/E₀=%{intensity:.2f}<extra></extra>",
     ))
@@ -253,8 +250,9 @@ def _field(appearance: str, slides: bool) -> go.Figure:
         ),
         scene=dict(
             domain=dict(x=[0, .55], y=[.2, .93]),
-            xaxis_title="x", yaxis_title="y", zaxis_title="z",
-            xaxis_range=[-1.55, 1.55], yaxis_range=[-1.55, 1.55], zaxis_range=[-1.55, 1.55],
+            **{f"{axis}axis": dict(title=axis, range=[-1.55, 1.55], tickvals=[-1, 0, 1],
+                                  tickfont=dict(size=11), title_font=dict(size=13))
+               for axis in "xyz"},
             camera=dict(eye=dict(x=1.65, y=1.75, z=1.45), center=dict(x=0, y=0, z=0)),
             aspectmode="cube",
         ),
@@ -264,7 +262,7 @@ def _field(appearance: str, slides: bool) -> go.Figure:
         ),
         yaxis=dict(
             domain=[.24, .88], anchor="x", title="y",
-            range=[-1.55, 1.55], scaleanchor="x", scaleratio=1,
+            range=[-1.55, 1.55], scaleanchor="x", scaleratio=1, constrain="domain",
         ),
         annotations=[
             dict(x=.27, y=.99, xref="paper", yref="paper", text="3D field volume",
@@ -288,9 +286,8 @@ def _field(appearance: str, slides: bool) -> go.Figure:
         plot_bgcolor=CHROME[mode]["plot"],
         meta={
             "embla_kind": "three-d",
-            "embla_data": "synthetic analytical dipole field, normalized to sampled maximum",
-            "embla_field_formula": "|E| = sqrt((3xz)^2 + (3yz)^2 + (2z^2 - x^2 - y^2)^2) / (x^2 + y^2 + z^2 + 0.18^2)^(5/2)",
-            "embla_volume_shape": [len(coordinates)] * 3,
+            "embla_data": "synthetic analytical dipole field, normalized to its analytical maximum",
+            "embla_volume_shape": [len(volume_coordinates)] * 3,
             "embla_slice_depths": depths,
             "embla_slice_initial_depth": depths[initial_slice],
         },
@@ -325,19 +322,14 @@ def _field(appearance: str, slides: bool) -> go.Figure:
     return figure
 
 
-def _dipole_field(coordinates):
-    """Evaluate a smoothed dipole magnitude on a regular Cartesian grid."""
-    softening = .18
-    field = {}
-    for x in coordinates:
-        for y in coordinates:
-            for z in coordinates:
-                radius_squared = x * x + y * y + z * z + softening * softening
-                ex = 3 * x * z
-                ey = 3 * y * z
-                ez = 2 * z * z - x * x - y * y
-                field[(x, y, z)] = math.sqrt(ex * ex + ey * ey + ez * ez) / radius_squared ** 2.5
-    return field
+def _dipole_field(x, y, z):
+    """Return the softened dipole magnitude relative to its analytic peak."""
+    softening_squared = .42 ** 2
+    # The strongest field is along z, where the radial maximum is at r² = 2a²/3.
+    peak_radius_squared = 2 * softening_squared / 3
+    peak = 2 * peak_radius_squared / (peak_radius_squared + softening_squared) ** 2.5
+    magnitude = math.hypot(3 * x * z, 3 * y * z, 2 * z * z - x * x - y * y)
+    return round(magnitude / ((x * x + y * y + z * z + softening_squared) ** 2.5 * peak), 6)
 
 
 def _plane_triangles(side_length):
