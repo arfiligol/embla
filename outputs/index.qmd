@@ -6,13 +6,13 @@ subtitle: "Browse presentation recipes by chart type"
 Each page collects applications of one chart type. The page appearance switches
 between matching light and dark figures.
 
-- [Lines](lines.qmd) · [Colors](themes.qmd) · [Documentation](lines-docs.qmd)
+- [Lines](lines.qmd) · [Styles](lines-styles.qmd) · [Documentation](lines-docs.qmd)
   · [Slides](lines-slides.qmd#/five-series) · [Live complex-plane example](live.qmd)
-- [Bars and markers](bars.qmd) · [Colors](bars-colors.qmd) · [Documentation](bars-docs.qmd)
+- [Bars and markers](bars.qmd) · [Styles](bars-styles.qmd) · [Documentation](bars-docs.qmd)
   · [Slides](bars-slides.qmd#/coherence)
 - [Heatmaps](heatmaps.qmd) · [Colors](heatmaps-colors.qmd) · [Documentation](heatmaps-docs.qmd)
   · [Slides](heatmaps-slides.qmd#/rabi-population)
-- [Table](table.qmd) · [Colors](table-colors.qmd) · [Documentation](table-docs.qmd)
+- [Table](table.qmd) · [Styles](table-styles.qmd) · [Documentation](table-docs.qmd)
   · [Slides](table-slides.qmd#/coherence-table)
 - [3D](three-d.qmd) · [Colors](three-d-colors.qmd) · [Documentation](three-d-docs.qmd)
   · [Slides](three-d-slides.qmd#/chip-geometry)

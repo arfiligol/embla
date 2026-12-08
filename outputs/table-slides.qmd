@@ -14,9 +14,29 @@ All three metrics use the same row bands.
 ```{python}
 #| echo: false
 #| output: asis
-from chart_contexts import show_chart
+from html import escape
 
-show_chart("coherence-table", "slides")
+from chart_contexts import show_chart, table_example
+
+figure = table_example("light", slides=True)
+trace = figure.data[0]
+math_labels = {"f₀₁": r"\(f_{01}\)", "T₁": r"\(T_1\)", "T₂*": r"\(T_2^*\)"}
+headers = []
+for value in trace.header.values:
+    label, _, unit = value.replace("<b>", "").replace("</b>", "").partition("<br>")
+    headers.append((math_labels.get(label, escape(label)), escape(unit)))
+
+print('```{=html}')
+print('<div class="embla-coherence-slide-surface"><table class="embla-coherence-slide-table" aria-label="Qubit frequency and coherence metrics">')
+print('<thead><tr>')
+for label, unit in headers:
+    unit_html = f'<span class="embla-table-unit">{unit}</span>' if unit else ""
+    print(f'<th scope="col"><span class="embla-table-label">{label}</span>{unit_html}</th>')
+print('</tr></thead><tbody>')
+for row in zip(*trace.cells.values):
+    print("<tr>" + "".join(f"<td>{escape(str(value))}</td>" for value in row) + "</tr>")
+print('</tbody></table></div>')
+print('```')
 ```
 
 ## Calibration review {#status}
@@ -55,7 +75,7 @@ show_chart("yield-table", "slides")
 ## Compare the article
 
 [Customize the pass-rate colors](table-docs.qmd#customize-pass-rate-colors) ·
-[Colors](table-colors.qmd)
+[Styles](table-styles.qmd)
 
 ```{=html}
 <style>
@@ -63,6 +83,52 @@ show_chart("yield-table", "slides")
     border-radius: 16px;
     overflow: clip;
   }
+  .reveal .embla-coherence-slide-surface {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin-inline: auto;
+    padding: 0.65em 0.8em;
+    border-radius: 16px;
+    background: var(--askr-slide-surface);
+  }
+  .reveal .embla-coherence-slide-table {
+    width: min(100%, 1080px);
+    border-collapse: collapse;
+    color: var(--embla-table-text);
+    font: inherit;
+    font-size: 1.12em;
+    table-layout: fixed;
+  }
+  .reveal .embla-coherence-slide-table th,
+  .reveal .embla-coherence-slide-table td {
+    box-sizing: border-box;
+    padding: 0.72em 0.8em;
+    border: 1px solid var(--embla-table-rule);
+    text-align: center;
+    vertical-align: middle;
+  }
+  .reveal .embla-coherence-slide-table th {
+    background: var(--embla-table-header);
+    font-weight: 700;
+  }
+  .reveal .embla-coherence-slide-table tbody tr:nth-child(odd) {
+    background: var(--embla-table-row);
+  }
+  .reveal .embla-coherence-slide-table tbody tr:nth-child(even) {
+    background: var(--embla-table-stripe);
+  }
+  .reveal .embla-table-label { display: block; }
+  .reveal .embla-table-unit {
+    display: block;
+    margin-top: 0.12em;
+    font-size: 0.72em;
+    font-weight: 400;
+    opacity: 0.78;
+  }
 </style>
 <script type="module" src="chart-contexts.mjs"></script>
+<script type="module" src="table-slides.mjs"></script>
 ```

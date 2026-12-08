@@ -1,8 +1,15 @@
 ---
-title: "Line colors"
-subtitle: "5-, 10-, and 20-color sequences in Light and Dark"
+title: "Line styles and colors"
+subtitle: "Dashes, markers, and 5-, 10-, and 20-color sequences"
+aliases:
+  - themes.html
 jupyter: python3
 ---
+
+Line appearance has two independent controls: use `line.dash` to vary strokes
+and `marker.symbol` to vary points. The examples below hold color to one Embla
+sequence color so the style differences stay clear. The color section shows
+the 5-, 10-, and 20-color sequences in Light and Dark.
 
 Three sequences follow the same indigo, cyan, green, yellow, orange, and red
 family in light and dark appearances. Light mode keeps bright greens and yellows
@@ -12,8 +19,8 @@ and yellow; the longer sequences include more neighboring transitions.
 
 Switch the page appearance to compare treatments. Choose the sequence with
 `apply_layout(fig, appearance, colors=5)`. Plotly cycles from the first color
-when there are more series than colors. These remain **CONVERGING** appearance
-candidates. All analytical curves are illustrative, not measurements.
+when there are more series than colors. All analytical curves are illustrative,
+not measurements.
 
 ```{python}
 #| include: false
@@ -51,6 +58,44 @@ def cycling(appearance, size, count):
                       xaxis_title="Illustrative parameter",
                       yaxis_title="Illustrative offset + cosine", height=433)
     return apply_layout(fig, appearance, colors=size, kind="cartesian")
+
+
+LINE_DASHES = ("solid", "dash", "dot", "dashdot")
+MARKER_SYMBOLS = ("circle", "square", "diamond", "x")
+
+
+def line_dash_styles(appearance):
+    x = [index / 10 for index in range(101)]
+    color = SEQUENCES[appearance][5][0]
+    fig = go.Figure()
+    for index, dash in enumerate(LINE_DASHES):
+        fig.add_trace(go.Scatter(
+            x=x,
+            y=[index * .8 + .28 * math.sin(value) for value in x],
+            mode="lines", name=dash,
+            line=dict(color=color, dash=dash, width=2.5),
+        ))
+    fig.update_layout(title="Line dash styles", height=350, legend=dict(orientation="h", y=-.28))
+    fig.update_xaxes(title="Illustrative parameter")
+    fig.update_yaxes(title="Offset + sine")
+    return apply_layout(fig, appearance, colors=5)
+
+
+def marker_styles(appearance):
+    x = list(range(7))
+    color = SEQUENCES[appearance][5][0]
+    fig = go.Figure()
+    for index, symbol in enumerate(MARKER_SYMBOLS):
+        fig.add_trace(go.Scatter(
+            x=x,
+            y=[index * .8 + .28 * math.sin(value) for value in x],
+            mode="markers", name=symbol,
+            marker=dict(color=color, symbol=symbol, size=11),
+        ))
+    fig.update_layout(title="Marker symbols", height=350, legend=dict(orientation="h", y=-.28))
+    fig.update_xaxes(title="Illustrative parameter")
+    fig.update_yaxes(title="Offset + sine")
+    return apply_layout(fig, appearance, colors=5)
 
 
 def linear_rgb(hex_color):
@@ -110,13 +155,63 @@ def swatch_metrics(sequence, background):
 
 ```
 
-## 5 colors
+## Line dashes {#line-dashes}
 
-The review compares line-to-background contrast against 3:1 and the nearest
-pair against 6 on the Oklab distance scale (×100). Distances cover every pair in
-each row and include simulated deuteranopia and protanopia at full severity.
-These are palette diagnostics. Markers, line styles, and direct labels can
-provide additional cues in a chart. [Review criteria](https://github.com/arfiligol/embla/issues/13) · [Oklab](https://bottosson.github.io/posts/oklab/) · [Color vision simulation](https://pubmed.ncbi.nlm.nih.gov/19834201/)
+Each trace uses the same color and geometry offset. Only `line.dash` changes:
+`solid`, `dash`, `dot`, or `dashdot`.
+
+```{python}
+#| renderings: [light, dark]
+for appearance in ("light", "dark"):
+    display_figure(line_dash_styles(appearance), config=CONFIG)
+```
+
+## Marker symbols {#marker-symbols}
+
+Each trace samples the same curve and uses the same color. `marker.symbol`
+changes among `circle`, `square`, `diamond`, and `x`.
+
+```{python}
+#| renderings: [light, dark]
+for appearance in ("light", "dark"):
+    display_figure(marker_styles(appearance), config=CONFIG)
+```
+
+## Plotly style syntax {#plotly-style-syntax}
+
+Set the style on each Plotly trace. Use line dashes for strokes and marker
+symbols for points; keep the Embla color sequence configured separately.
+
+````{python}
+#| echo: false
+#| output: asis
+from IPython.display import HTML, display
+
+display(HTML('''<pre><code>go.Scatter(
+    x=x, y=y, mode="lines",
+    line=dict(color=series_color, dash="dashdot"),
+    name="Dashed series",
+)
+
+go.Scatter(
+    x=x, y=y, mode="markers",
+    marker=dict(color=series_color, symbol="diamond", size=9),
+    name="Diamond markers",
+)</code></pre>'''))
+````
+
+## Colors {#colors}
+
+The 5-, 10-, and 20-color sequences are available for different line counts.
+Their diagnostics compare line-to-background contrast against 3:1 and nearest
+pair separation against 6 on the Oklab distance scale (×100). Distances cover
+every pair in each row and include simulated deuteranopia and protanopia at full
+severity. These are palette diagnostics, not color-vision accessibility
+guarantees. [Review criteria](https://github.com/arfiligol/embla/issues/13) ·
+[Oklab](https://bottosson.github.io/posts/oklab/) ·
+[Color vision simulation](https://pubmed.ncbi.nlm.nih.gov/19834201/)
+
+### 5 colors {#5-colors}
 
 Seven curves: series 6 and 7 reuse colors 1 and 2. The swatches list the current
 hexadecimal values.
@@ -134,7 +229,7 @@ for appearance in ("light", "dark"):
     display_figure(cycling(appearance, size=5, count=7), config=CONFIG)
 ```
 
-## 10 colors
+### 10 colors {#10-colors}
 
 Twelve curves: series 11 and 12 reuse colors 1 and 2.
 
@@ -151,12 +246,11 @@ for appearance in ("light", "dark"):
     display_figure(cycling(appearance, size=10, count=12), config=CONFIG)
 ```
 
-## 20 colors {#colors-2}
+### 20 colors {#20-colors}
 
-Cycling stress test: 22 analytical series, where series 21 and 22
-reuse colors 1 and 2. Neighboring colors are closer together, so use native
-hover and legend toggles to identify a series. This stress test is not a
-recommendation to encode 22 traces with color alone.
+Twenty-two curves: series 21 and 22 reuse colors 1 and 2. Neighboring colors
+are closer in dense figures; use native hover and legend toggles to identify
+series. The figure author should explicitly define any semantic line styles.
 
 ```{python}
 #| echo: false

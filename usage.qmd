@@ -88,7 +88,7 @@ The three categorical sequences follow an indigo-to-red family. Light mode uses
 bright purple, cyan, green, yellow, and warm orange-red. The recipe samples linear
 RGB interpolation between six reference colors at equal intervals. A sequence
 need not include every reference color: the five-color midpoint falls between
-green and yellow. See [Colors](outputs/themes.qmd) for swatches and cycling
+green and yellow. See [Line styles](outputs/lines-styles.qmd#colors) for swatches and cycling
 examples with 7, 12, and 22 curves.
 
 ```{python}

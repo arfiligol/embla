@@ -10,6 +10,7 @@ project:
     - outputs/bloch-controls.mjs
     - outputs/field-slice.mjs
     - outputs/table-slide-palettes.json
+    - outputs/table-slides.mjs
   render:
     - "*.qmd"
     - "outputs/*.qmd"
@@ -46,8 +47,8 @@ website:
           contents:
             - text: "Examples"
               href: outputs/lines.qmd
-            - text: "Colors"
-              href: outputs/themes.qmd
+            - text: "Styles"
+              href: outputs/lines-styles.qmd
             - text: "Documentation"
               href: outputs/lines-docs.qmd
             - text: "Slides"
@@ -58,8 +59,8 @@ website:
           contents:
             - text: "Examples"
               href: outputs/bars.qmd
-            - text: "Colors"
-              href: outputs/bars-colors.qmd
+            - text: "Styles"
+              href: outputs/bars-styles.qmd
             - text: "Documentation"
               href: outputs/bars-docs.qmd
             - text: "Slides"
@@ -78,8 +79,8 @@ website:
           contents:
             - text: "Examples"
               href: outputs/table.qmd
-            - text: "Colors"
-              href: outputs/table-colors.qmd
+            - text: "Styles"
+              href: outputs/table-styles.qmd
             - text: "Documentation"
               href: outputs/table-docs.qmd
             - text: "Slides"

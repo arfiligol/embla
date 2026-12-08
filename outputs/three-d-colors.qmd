@@ -1,41 +1,119 @@
 ---
 title: "3D colors"
-subtitle: "Material roles and field color scales"
+subtitle: "Materials, mesh, fields, and state vectors"
 jupyter: python3
 ---
 
-3D color has two jobs: distinguish geometry parts and encode a continuous field.
-Geometry colors are categorical and follow the appearance palette. The field
-view uses a sequential scale for a nonnegative normalized magnitude. These
-choices describe the illustrations, not materials or solver conventions.
+Use categorical colors to identify parts, a neutral edge and node pairing to
+read a mesh, and one continuous scale for a scalar field. In a Bloch view,
+reserve separate colors for the ideal and damped state paths. These roles are
+customizable: the colors below are the current Embla defaults, not fixed
+material meanings.
 
-## Geometry roles
+## Geometry and packaging · categorical roles
 
-The same CPW figure uses a small set of related categorical colors for the
-substrate, center trace, grounds, and airbridge.
+The CPW and package examples use the first five values in Embla's 10-color
+sequence. Light and Dark each have their own sequence. These are role pairings,
+not fixed material meanings:
 
-```{python}
-#| echo: false
-#| output: asis
-from chart_contexts import show_chart
+| Sequence index | CPW role | Package role |
+|---|---|---|
+| 0 | Substrate | Carrier |
+| 1 | Center trace | Chip |
+| 2 | Ground planes | Enclosure walls |
+| 3 | Airbridge and stems | Bump contacts |
+| 4 | Ground landings and ports | Lid |
 
-show_chart("chip-geometry", "colors")
+`Mesh3d` parts expose `color` and `opacity`. Use opacity sparingly: too many
+transparent overlapping shells hide their depth order. Change the existing CPW
+traces by semantic name:
+
+```python
+from design import SEQUENCES
+
+appearance = "light"  # choose "dark" for a dark figure
+palette = SEQUENCES[appearance][10]
+fig.update_traces(color=palette[0], opacity=0.32,
+                  selector=dict(type="mesh3d", name="Substrate"))
+fig.update_traces(color=palette[3], opacity=1.0,
+                  selector=dict(type="mesh3d", name="Airbridge"))
 ```
 
-## Continuous field
+For a package, use the same selector with `name="Carrier"`, `"Chip"`,
+`"Enclosure walls"`, or `"Lid · exploded"`. `appearance` is `"light"` or
+`"dark"`; use `SEQUENCES[appearance][5]`, `[10]`, or `[20]` when the number of
+distinct roles calls for a different Embla sequence.
 
-The 3D isosurfaces and heatmap share a sequential color axis. Change the slice
-normal or sweep the offset to compare normalized magnitudes across the volume.
+## Mesh · boundary, edges, and nodes
 
-```{python}
-#| echo: false
-#| output: asis
-show_chart("electric-field", "colors")
+The mesh is not colored as a scalar field: its translucent `Mesh3d` boundary,
+`Scatter3d` element edges, and node markers are separate traces. Keep the edge
+contrast high enough to read connectivity while leaving the boundary quiet.
+
+```python
+from design import CHROME, SEQUENCES
+
+appearance = "light"  # choose "dark" for a dark figure
+palette = SEQUENCES[appearance][10]
+ink = CHROME[appearance]["text"]
+fig.update_traces(color=palette[0], opacity=0.16,
+                  selector=dict(type="mesh3d", name="Mesh boundary"))
+fig.update_traces(line=dict(color=ink, width=2.5),
+                  selector=dict(type="scatter3d", name="Unique element edges"))
+fig.update_traces(marker=dict(color=palette[3], size=4),
+                  selector=dict(type="scatter3d", name="Nodes · 324"))
 ```
 
-[Examples](three-d.qmd) · [Documentation](three-d-docs.qmd) ·
+Use the actual node trace name from the figure if the mesh resolution changes.
+These names are Plotly `trace.name` values, not legend labels guessed from the
+visualization.
+
+## Field · one continuous scale across views
+
+The 3D isosurfaces, selected slice, and 2D heatmap all reference
+`layout.coloraxis`. Keeping `cmin` and `cmax` fixed makes values comparable as
+the slice normal or offset changes. Use a sequential scale for this nonnegative
+magnitude; use a diverging scale centered at zero for signed components.
+
+```python
+from design import SCALES
+
+fig.update_layout(coloraxis=dict(
+    colorscale=SCALES["colorful"]["sequential"],
+    cmin=0, cmax=1,
+    colorbar=dict(title="|E| / E₀"),
+))
+```
+
+In a new figure, assign `coloraxis="coloraxis"` to each `Isosurface`,
+`Mesh3d`, or `Heatmap` trace that should share the same numeric mapping.
+Choose physical bounds and units from the data; the normalized bounds above
+belong to the illustrative field only.
+
+## Bloch paths · distinguish physical cases
+
+Keep the no-decay path and the $T_1/T_2$ path visibly distinct. The animation
+uses those exact names on its `Scatter3d` trajectory and vector-shaft traces.
+Changing the line color by name updates both traces for each path:
+
+```python
+from design import SEQUENCES
+
+appearance = "light"  # choose "dark" for a dark figure
+palette = SEQUENCES[appearance][10]
+path_colors = {"No decay": palette[0], "With T₁/T₂": palette[8]}
+for name, color in path_colors.items():
+    fig.update_traces(line=dict(color=color),
+                      selector=dict(type="scatter3d", name=name))
+
+arrowheads = [trace for trace in fig.data if trace.type == "cone"]
+for arrowhead, color in zip(arrowheads, path_colors.values()):
+    arrowhead.colorscale = [[0, color], [1, color]]
+```
+
+The animation appends its `Cone` arrowheads in path order: no decay, then
+$T_1/T_2$. Keep the translucent sphere and axis wire neutral so they do not
+compete with the state trajectory.
+
+[3D Examples](three-d.qmd) · [Documentation](three-d-docs.qmd) ·
 [Slides](three-d-slides.qmd#/chip-geometry)
-
-```{=html}
-<script type="module" src="chart-contexts.mjs"></script>
-```

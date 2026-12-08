@@ -4,7 +4,7 @@ subtitle: "Screen and print"
 jupyter: python3
 ---
 
-[Colors](table-colors.qmd) compares the shared Light and Dark table recipe with
+[Styles](table-styles.qmd) compares the shared Light and Dark table recipe with
 four theme-specific slide palettes. The examples below cover a metric summary,
 a categorical review, signed changes, and shaded pass rates. Read the same
 patterns in [Documentation](table-docs.qmd) and

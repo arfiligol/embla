@@ -12,7 +12,7 @@ from collections import Counter
 
 import plotly.graph_objects as go
 
-from design import CHROME, SEQUENCES, apply_layout
+from design import CHROME, SEQUENCES, _figure_sizing, apply_layout
 
 
 def _colors(appearance: str) -> tuple[str, ...]:
@@ -172,7 +172,7 @@ def _mesh(appearance: str, slides: bool) -> go.Figure:
             xaxis_range=[-.1, 2.1], yaxis_range=[-.1, 1.1], zaxis_range=[-.1, 1.1],
             aspectmode="data",
         ),
-        meta={"embla_kind": "three-d", "embla_data": "synthetic illustration",
+        meta={**figure.layout.meta, "embla_kind": "three-d", "embla_data": "synthetic illustration",
               "nodes": len(vertices), "tetrahedra": len(tetrahedra),
               "boundary_faces": len(boundary_faces), "unique_edges": len(edges)},
     )
@@ -300,6 +300,7 @@ def _field(appearance: str, slides: bool) -> go.Figure:
                 },
             },
         })
+    _figure_sizing(figure)
     return figure
 
 
