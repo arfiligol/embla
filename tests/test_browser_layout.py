@@ -51,6 +51,19 @@ class BrowserLayoutParity(unittest.TestCase):
                 for high_contrast in (sequential[1], diverging[0], diverging[1]):
                     self.assertGreaterEqual(_contrast(high_contrast, background), 7)
 
+    def test_heatmap_margin_handles_numpy_values(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("NumPy is not installed")
+        values = [[0, 120], [40, 999]]
+        reference = design.apply_layout(go.Figure(go.Heatmap(z=values)), kind="heatmap")
+        for dtype in (np.int64, np.float32):
+            with self.subTest(dtype=dtype):
+                trace = go.Heatmap(z=np.asarray(values, dtype=dtype))
+                actual = design.apply_layout(go.Figure(trace), kind="heatmap")
+                self.assertEqual(actual.layout.margin.r, reference.layout.margin.r)
+
     def test_shared_tokens_config_and_layouts(self):
         fixtures = _fixtures()
         request = {"fixtures": fixtures, "module": (ROOT / "outputs/embla-layout.mjs").as_uri(),
