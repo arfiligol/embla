@@ -34,7 +34,7 @@ website:
     - id: outputs
       title: "Pages"
       style: docked
-      collapse-level: 2
+      collapse-level: 1
       contents:
         - text: "Overview"
           href: outputs/index.qmd
