@@ -248,6 +248,10 @@ for appearance in ("light", "dark"):
 
 ### 20 colors {#20-colors}
 
+```{=html}
+<span id="colors-2" aria-hidden="true"></span>
+```
+
 The cycling stress test draws 22 curves to show that series 21 and 22 reuse
 colors 1 and 2. For a busy figure, use the
 [focus and context example](lines.qmd#dense-lines-and-markers) or add
