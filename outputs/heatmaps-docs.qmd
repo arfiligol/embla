@@ -3,10 +3,11 @@ title: "Heatmaps in documentation"
 jupyter: python3
 ---
 
-Choose a sequential scale for nonnegative values such as population and a
-diverging scale when zero separates two meaningful directions. Embla owns the
-plot surface and color ramp; the documentation theme supplies the surrounding
-figure paper. Hover a cell to inspect its coordinates and value.
+Choose a color scale by what the reader needs to see. Use a sequential ramp
+to follow magnitude and a diverging ramp when a meaningful reference separates
+two directions. In the chevron, $\langle Z\rangle=1-2P_{|1\rangle}$ describes
+the same samples with a different reference. See [Embla scale
+stops](heatmaps-colors.qmd#embla-scale-stops) for ready-to-copy palettes.
 
 ## Rabi population
 

@@ -4,11 +4,9 @@ subtitle: "Population, signed response, and analytical fields"
 jupyter: python3
 ---
 
-Heatmaps use Embla's shared sequential scale for nonnegative quantities and its
-diverging scale for values centered on zero. Light and Dark use the same ramps.
-The plot surface and color scale
-stay Embla-owned in both Light and Dark; the figure surround follows the
-documentation theme. Compare the same examples in [Colors](heatmaps-colors.qmd),
+Heatmaps use Embla scales for sequential and diverging quantities. Light and
+Dark keep the same plot surface and scale; only the figure surround follows the
+documentation theme. Compare available ramps in [Colors](heatmaps-colors.qmd),
 [Documentation](heatmaps-docs.qmd), and [Slides](heatmaps-slides.qmd#/rabi-population).
 
 The driven two-level population is
@@ -21,9 +19,14 @@ $$
 Here $\Omega/(2\pi)=20\,\mathrm{MHz}$; $\langle Z\rangle=1-2P_{|1\rangle}$
 is centered on zero. All data are illustrative, not measurements.
 
-## Rabi population
+## Rabi chevron {#rabi-chevron}
 
-The nonnegative population spans 0 to 1 and uses the sequential Embla scale.
+The population $P_{|1\rangle}$ and its signed transformation
+$\langle Z\rangle=1-2P_{|1\rangle}$ come from the same underlying data. Each
+view fixes its data range and midpoint so the color scale preserves meaning.
+
+::: {.panel-tabset}
+### Blue · P(|1⟩)
 
 ```{python}
 #| echo: false
@@ -33,33 +36,7 @@ from chart_contexts import show_chart
 show_chart("rabi-population", "examples")
 ```
 
-## Signed chevrons
-
-The expectation value $\langle Z\rangle$ spans −1 to +1. Its zero-centered
-diverging scale distinguishes positive and negative response.
-
-```{python}
-#| echo: false
-#| output: asis
-show_chart("signed-chevrons", "examples")
-```
-
-## Analytical field
-
-The field $\sin(x)\cos(y)$ contains both signs and is centered at zero. It is
-an analytical illustration of a continuous diverging scale.
-
-```{python}
-#| echo: false
-#| output: asis
-show_chart("analytical-field", "examples")
-```
-
-## Multicolor chevron {#multicolor-chevron}
-
-Violet, teal, and yellow show a single progression from low to high
-population. The colorbar runs from 0 to 1. Compare the same samples in
-[Colors](heatmaps-colors.qmd#sequential-scale).
+### Multicolor · P(|1⟩)
 
 ```{python}
 #| echo: false
@@ -67,10 +44,49 @@ population. The colorbar runs from 0 to 1. Compare the same samples in
 show_chart("rabi-population", "examples", colorful=True)
 ```
 
-## Multicolor signed field {#multicolor-signed-field}
+### Red–blue · ⟨Z⟩
 
-Purple and green distinguish opposite signs. A pale midpoint marks zero,
-so the location of the boundary stays visible.
+```{python}
+#| echo: false
+#| output: asis
+show_chart("signed-chevrons", "examples")
+```
+
+### Purple–green · ⟨Z⟩
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("signed-chevrons", "examples", colorful=True)
+```
+:::
+
+## Qubit readout assignment matrix {#readout-matrix}
+
+Rows show prepared states and columns show reported states. The diagonal cells
+show correct assignment probability; off-diagonal cells expose confusion.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("readout-matrix", "examples")
+```
+
+## Frequency bias response {#frequency-bias-map}
+
+An analytical response map shows frequency shift across bias and drive offset.
+It is illustrative data, not a device measurement.
+
+```{python}
+#| echo: false
+#| output: asis
+show_chart("frequency-bias-map", "examples")
+```
+
+## Analytical signed field {#analytical-field}
+
+The multicolor diverging ramp shows positive and negative regions of the
+continuous field $\sin(x)\cos(y)$.
 
 ```{python}
 #| echo: false
