@@ -213,6 +213,22 @@ html = paired_fig.to_html(config=CONFIG, include_plotlyjs=True, full_html=True)
 Path("figure.html").write_text(html, encoding="utf-8")
 ```
 
+## Export a figure for print {#print-profiles}
+
+The gallery's Print recipe uses white paper and dark labels in either site
+appearance. Color uses a paper palette and distinguishes the Ramsey series by
+line style as well as hue. Set `print_color=False` for a grayscale copy.
+
+```{python}
+from review import lines, show
+
+_ = show(lines(), reading="print", appearance="light", print_color=True)
+```
+
+Select **Download print-ready SVG** to export at 186.3 mm wide. The export height
+comes from the figure layout. Compare Color and Grayscale on the same data in
+the [Lines print profile](outputs/lines.qmd#print).
+
 ## Use the page palette in Askr Slides
 
 The floating 2Q1C lesson uses a bar chart shared by the audience deck and the
