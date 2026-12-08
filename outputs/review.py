@@ -637,8 +637,24 @@ def display_figure(fig, *, config=CONFIG, print_svg=False):
     graph_id = f"embla-plot-{uuid4().hex}"
     if print_svg and fig.layout.legend.orientation == "h":
         config = {**config, "responsive": False}
+    pause_handler = None
+    if (fig.layout.meta or {}).get("embla_kind") == "bloch":
+        # Plotly rejects an interrupted animation without an error value.
+        fig = go.Figure(fig)
+        for button in fig.layout.updatemenus[0].buttons:
+            button.execute = False
+        pause_handler = """
+const graph = document.getElementById('{plot_id}');
+graph.on('plotly_buttonclicked', ({button}) => {
+    if (button.execute !== false || button.method !== 'animate') return;
+    Plotly.animate(graph, ...button.args).catch(error => {
+        if (error !== undefined) console.error(error);
+    });
+});
+"""
     html = fig.to_html(full_html=False, include_plotlyjs="cdn", div_id=graph_id,
-                       include_mathjax=False, auto_play=False, config=config)
+                       include_mathjax=False, auto_play=False, config=config,
+                       post_script=pause_handler)
     if any(trace.type == "table" for trace in fig.data):
         # Quarto scans column-* classes at startup. Plotly tables use those
         # names inside their SVG, so draw them after Quarto initializes.
