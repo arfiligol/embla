@@ -76,6 +76,10 @@ stay fixed. Pass the new layout through `preserveFigureSize` before
 allocated by the observer. The observer adjusts that space when the container
 or the legend changes.
 
+This example uses the automatic toolbar placement. To reserve a separate row
+at every container width, add `toolbar: "row"` to the `applyLayout` options
+and keep the same observer. See [the toolbar options](../usage.qmd#copy-the-recipe).
+
 ```{ojs}
 //| output: false
 plotController = {
