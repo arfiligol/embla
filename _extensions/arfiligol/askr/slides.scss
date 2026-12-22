@@ -2,7 +2,41 @@
 $askr-slide-body-font: "Helvetica Neue", Arial, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif !default;
 $askr-slide-heading-font: "Helvetica Neue", Arial, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif !default;
 
+// Quarto's own Reveal layer sits under this file; these are the defaults Askr
+// needs from it. A built-in theme such as `simple` would set them too, but each
+// one also imports web fonts, so every deck would ask Google Fonts for typefaces
+// Askr never uses.
+$font-family-sans-serif: $askr-slide-body-font !default;
+$presentation-heading-font: $askr-slide-heading-font !default;
+$body-bg: #fff !default;
+$body-color: #000 !default;
+$link-color: #00008b !default;
+$presentation-heading-color: $body-color !default;
+$presentation-heading-text-shadow: none !default;
+$presentation-heading-text-transform: none !default;
+$selection-bg: rgba(0, 0, 0, 0.99) !default;
+$overlayElementBgColor: 0, 0, 0 !default;
+$overlayElementFgColor: 240, 240, 240 !default;
+$dark-bg-text-color: #fff !default;
+
 /*-- scss:rules --*/
+// Section index (search for "// ----" to jump to a section):
+//   - Slide palette tokens
+//   - Dark palette and dialog backdrop
+//   - Viewport and Reveal base
+//   - Reveal canvas, headings and prose
+//   - Cover slide
+//   - Content slide and slide number
+//   - Section divider and print
+//   - Columns, figures, equations, tables
+//   - Presentation controls toolbar
+//   - Controls: responsive and motion rules
+//   - Slide footer label
+//   - Motion and highlight tokens
+//   - Motion: fragments, step stages and reduced motion
+//   - Motion: time-lapse timeline
+
+// ---- Slide palette tokens ----
 :root {
   --askr-slides-dock-height: 56px;
   --askr-slide-dialog-backdrop: color-mix(in srgb, var(--askr-slide-text) 22%, transparent);
@@ -112,10 +146,15 @@ $askr-slide-heading-font: "Helvetica Neue", Arial, "PingFang TC", "Noto Sans TC"
   --r-heading-color: var(--askr-slide-text);
   --r-link-color: var(--askr-slide-accent-ink);
   --r-link-color-hover: var(--askr-slide-accent);
+  /* <mark> tint: each palette's accent mixed into its own background; text keeps the palette text color. */
+  --askr-slide-mark: color-mix(in srgb, var(--askr-slide-accent) 55%, var(--askr-slide-bg));
+  --askr-slide-mark-text: var(--askr-slide-text);
 }
 
+// ---- Dark palette and dialog backdrop ----
 :root[data-askr-theme="dark"] {
   --askr-slide-dialog-backdrop: color-mix(in srgb, var(--askr-slide-bg) 62%, transparent);
+  --askr-slide-mark: color-mix(in srgb, var(--askr-slide-accent) 45%, var(--askr-slide-bg));
 }
 
 :is(#askr-slides-contents, #askr-slides-help-dialog)::backdrop {
@@ -123,6 +162,7 @@ $askr-slide-heading-font: "Helvetica Neue", Arial, "PingFang TC", "Noto Sans TC"
   backdrop-filter: blur(5px);
 }
 
+// ---- Viewport and Reveal base ----
 .reveal-viewport { background: var(--askr-slide-bg); color-scheme: inherit; transition: background-color .18s ease; }
 html[data-askr-slides-toolbar="true"] body.reveal-viewport { height: calc(100vh - var(--askr-slides-dock-height)); }
 html[data-askr-slides-receiver="true"] body.reveal-viewport,
@@ -132,6 +172,7 @@ html.print-pdf body.reveal-viewport { height: 100vh; }
   html[data-askr-slides-receiver="true"] body.reveal-viewport,
   html.print-pdf body.reveal-viewport { height: 100dvh; }
 }
+// ---- Reveal canvas, headings and prose ----
 .reveal {
   background: var(--askr-slide-bg);
   color: var(--askr-slide-text);
@@ -173,10 +214,21 @@ html.print-pdf body.reveal-viewport { height: 100vh; }
 .reveal p, .reveal li { color: var(--askr-slide-text); line-height: 1.38; }
 .reveal p { margin: .35em 0 .5em; }
 .reveal strong { color: var(--askr-slide-text); }
+.reveal mark {
+  background: var(--askr-slide-mark);
+  border-radius: .14em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  box-shadow: inset 0 -.12em 0 var(--askr-slide-accent-ink);
+  color: var(--askr-slide-mark-text);
+  font-weight: 650;
+  padding: .02em .28em;
+}
 .reveal a { color: var(--askr-slide-accent-ink); text-decoration-thickness: .06em; text-underline-offset: .12em; }
 .reveal a:hover { color: var(--askr-slide-accent); }
 .reveal hr { border: 0; border-top: 1px solid var(--askr-slide-line); margin: .6em 0; }
 
+// ---- Cover slide ----
 /* Cover follows the shared 16:9 master anchors without inserting a raster master. */
 .reveal .slides section#title-slide {
   --askr-slide-master-padding: 245px 3.7% 0;
@@ -215,6 +267,7 @@ html.print-pdf body.reveal-viewport { height: 100vh; }
 }
 .reveal #title-slide .date { bottom: 5%; color: var(--askr-slide-muted); }
 
+// ---- Content slide and slide number ----
 /* The PPTX content master uses a 48px band and a 48px inset on a 1280 × 720 canvas. */
 .reveal .slides section.slide:not(.askr-section):not(#title-slide) {
   --askr-slide-content-inset: 3.75%;
@@ -253,6 +306,7 @@ html.print-pdf body.reveal-viewport { height: 100vh; }
 .reveal:has(.slides section.askr-section.present) .slide-number { display: none; }
 .reveal .progress { color: var(--askr-slide-accent); }
 
+// ---- Section divider and print ----
 /* Section divider: plain palette canvas, centered kicker/title and a fine rule. */
 .reveal .slides section.slide.askr-section {
   --askr-slide-master-padding: 0 8%;
@@ -305,6 +359,7 @@ html.reveal-print .reveal .slides section:is(#title-slide, .askr-section) {
 }
 .reveal .askr-section .askr-slide-kicker p { color: inherit; margin: 0; }
 
+// ---- Columns, figures, equations, tables ----
 .reveal .columns { align-items: center; column-gap: 1.1em; display: flex; }
 .reveal .column { min-width: 0; }
 .reveal .column > :first-child { margin-top: 0; }
@@ -347,6 +402,7 @@ html.reveal-print .reveal .slides section:is(#title-slide, .askr-section) {
 .reveal .askr-soft-bands table { --bs-table-striped-bg: var(--askr-slide-surface); }
 .reveal .askr-soft-bands tbody tr:nth-child(odd) { background-color: var(--askr-slide-surface); }
 
+// ---- Presentation controls toolbar ----
 .askr-slides-controls {
   align-items: center;
   background: var(--askr-slide-bg);
@@ -473,6 +529,7 @@ html[data-askr-slides-receiver="true"] .askr-slides-controls { display: none !im
 html.print-pdf .askr-slides-controls,
 body.print-pdf .askr-slides-controls { display: none !important; }
 @media print { .askr-slides-controls { display: none !important; } }
+// ---- Controls: responsive and motion rules ----
 @media (max-width: 1100px) {
   .askr-slides-controls { grid-template-columns: minmax(0, 1fr) auto auto; }
 }
@@ -540,6 +597,7 @@ body.print-pdf .askr-slides-controls { display: none !important; }
   .askr-slides-controls :is(select, button, a) { transition: none; }
 }
 
+// ---- Slide footer label ----
 /* The PPTX label starts at 27px and its short rule sits along the foot of the band. */
 .reveal .slides section.slide:not(.askr-section):not(#title-slide) > .askr-slide-chapter {
   color: var(--askr-slide-accent);
@@ -561,6 +619,17 @@ body.print-pdf .askr-slides-controls { display: none !important; }
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* One or two lines fit in the existing band at the same font size. */
+.reveal .slides section.slide[data-askr-contents-group]:not(.askr-section):not(#title-slide) > .askr-slide-chapter > span {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  bottom: 5px;
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+  position: absolute;
+  text-transform: none;
+  white-space: normal;
 }
 .reveal .slides section.slide:not(.askr-section):not(#title-slide) > .askr-slide-chapter::after {
   background: var(--askr-slide-accent);
@@ -596,8 +665,221 @@ body.print-pdf .askr-slides-controls { display: none !important; }
 .reveal .askr-slide-footer-label :is(p, a) { color: inherit; margin: 0; }
 .reveal .askr-slide-page-number { flex: none; margin-left: auto; }
 .reveal .askr-slide-footer-label a { pointer-events: auto; }
+.reveal[data-askr-slide-chrome-applied="true"] .slides section.slide:not(.askr-section):not(#title-slide) > .footer,
 .reveal[data-askr-slide-footer-copied="true"] > .footer,
 .reveal[data-askr-slide-numbers-copied="true"] > .slide-number { display: none !important; }
 @media (max-width: 700px) {
   .reveal .slides section.slide:not(.askr-section):not(#title-slide) > .askr-slide-footer { bottom: 10px; font-size: 12px; }
 }
+
+// ---- Motion and highlight tokens ----
+/* Motion tokens: fast for fragments (Reveal's own 0.2 s), base for step stages, slow for figure morphs. */
+/* Print and reduced motion set them to 0 ms. */
+/* Highlight tokens link a quantity across an equation and a figure. Each stays at least 4.5:1 against */
+/* --askr-slide-bg, and is chosen away from the palette accent. */
+:root {
+  --askr-motion-fast: 200ms;
+  --askr-motion-base: 450ms;
+  --askr-motion-slow: 900ms;
+  --askr-motion-ease: cubic-bezier(.2, .7, .2, 1);
+  --askr-slide-hl-1: #1F6CB0;
+  --askr-slide-hl-2: #945F0E;
+  --askr-slide-hl-3: #902559;
+  --askr-slide-hl-4: #5A3D96;
+}
+:root[data-askr-palette="spring-glass"][data-askr-theme="dark"] {
+  --askr-slide-hl-1: #72B8F2;
+  --askr-slide-hl-2: #F5C076;
+  --askr-slide-hl-3: #EB8A99;
+  --askr-slide-hl-4: #D9C6FE;
+}
+:root[data-askr-palette="tech-slate"][data-askr-theme="light"] {
+  --askr-slide-hl-1: #147874;
+  --askr-slide-hl-2: #9D580C;
+  --askr-slide-hl-3: #902559;
+  --askr-slide-hl-4: #65398F;
+}
+:root[data-askr-palette="tech-slate"][data-askr-theme="dark"] {
+  --askr-slide-hl-1: #4DC8BA;
+  --askr-slide-hl-2: #F9BE78;
+  --askr-slide-hl-3: #EC8A92;
+  --askr-slide-hl-4: #DDC4FC;
+}
+:root[data-askr-palette="nordic-calm"][data-askr-theme="light"] {
+  --askr-slide-hl-1: #0D70A4;
+  --askr-slide-hl-2: #985B0B;
+  --askr-slide-hl-3: #902559;
+  --askr-slide-hl-4: #5A3D96;
+}
+:root[data-askr-palette="nordic-calm"][data-askr-theme="dark"] {
+  --askr-slide-hl-1: #7CC58C;
+  --askr-slide-hl-2: #F9BE78;
+  --askr-slide-hl-3: #E68AAF;
+  --askr-slide-hl-4: #D9C6FE;
+}
+:root[data-askr-palette="coffee-terminal"][data-askr-theme="light"] {
+  --askr-slide-hl-1: #256EA4;
+  --askr-slide-hl-2: #4A7A3F;
+  --askr-slide-hl-3: #893059;
+  --askr-slide-hl-4: #5D4089;
+}
+:root[data-askr-palette="coffee-terminal"][data-askr-theme="dark"] {
+  --askr-slide-hl-1: #78B9E7;
+  --askr-slide-hl-2: #B0D99B;
+  --askr-slide-hl-3: #DE90AE;
+  --askr-slide-hl-4: #D7C8F8;
+}
+.reveal .askr-hl-1 { color: var(--askr-slide-hl-1); }
+.reveal .askr-hl-2 { color: var(--askr-slide-hl-2); }
+.reveal .askr-hl-3 { color: var(--askr-slide-hl-3); }
+.reveal .askr-hl-4 { color: var(--askr-slide-hl-4); }
+
+// ---- Motion: fragments, step stages and reduced motion ----
+/* Fragments keep Reveal's fade and 0.2 s through --askr-motion-fast, which print and reduced motion set to 0. */
+/* Slide changes keep transition: none. */
+.reveal .slides section .fragment {
+  transition-duration: var(--askr-motion-fast);
+}
+/* A cue fragment only advances the step of the [data-askr-steps] stages on its slide. */
+.reveal .slides section .fragment.askr-cue { display: none; }
+.reveal [data-askr-steps] [data-askr-from] {
+  transition: opacity var(--askr-motion-base) var(--askr-motion-ease), visibility 0s linear;
+}
+.reveal [data-askr-steps] [data-askr-from]:not([data-askr-reached]) {
+  opacity: 0;
+  transition: opacity var(--askr-motion-base) var(--askr-motion-ease), visibility 0s linear var(--askr-motion-base);
+  visibility: hidden;
+}
+html:is(.print-pdf, .reveal-print) {
+  --askr-motion-fast: 0ms;
+  --askr-motion-base: 0ms;
+  --askr-motion-slow: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --askr-motion-fast: 0ms;
+    --askr-motion-base: 0ms;
+    --askr-motion-slow: 0ms;
+  }
+}
+
+// ---- Motion: time-lapse timeline ----
+/* The askr-timeline figure (slides-timeline.html): plot and controls, then counters and milestones. */
+.reveal .askr-timeline-layout {
+  align-items: start;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 270px;
+}
+.reveal .askr-timeline svg {
+  display: block;
+  height: auto;
+  overflow: visible;
+  touch-action: none;
+  width: 100%;
+}
+.reveal .askr-timeline svg text { font-family: inherit; }
+.reveal .askr-timeline svg [data-hidden] { visibility: hidden; }
+.reveal .askr-timeline .tl-label { fill: currentColor; font-size: 16px; font-weight: 600; }
+.reveal .askr-timeline .tl-small { fill: currentColor; font-size: 13px; }
+.reveal .askr-timeline .tl-row-name { font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+.reveal .askr-timeline .tl-tag { font-size: 13px; }
+.reveal .askr-timeline .tl-text { color: var(--askr-slide-text); }
+.reveal .askr-timeline .tl-muted { color: var(--askr-slide-muted); }
+.reveal .askr-timeline .tl-line { color: var(--askr-slide-line); }
+.reveal .askr-timeline .tl-accent { color: var(--askr-slide-accent); }
+.reveal .askr-timeline .tl-fill,
+.reveal .askr-timeline .tl-check { fill: currentColor; }
+.reveal .askr-timeline .tl-soft { fill-opacity: .3; }
+.reveal .askr-timeline .tl-hollow { fill: none; stroke: currentColor; stroke-width: 1.2; }
+.reveal .askr-timeline .tl-stroke { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.reveal .askr-timeline .tl-dot { stroke: var(--askr-slide-bg); stroke-width: .3; }
+.reveal .askr-timeline .tl-ring { fill: var(--askr-slide-bg); stroke: currentColor; stroke-width: .4; }
+.reveal .askr-timeline .tl-tick { fill: none; opacity: .75; stroke: currentColor; stroke-width: .2; }
+.reveal .askr-timeline .tl-playhead .tl-stroke { stroke-width: 2; }
+.reveal .askr-timeline a:hover text { text-decoration: underline; }
+.reveal .askr-timeline-controls {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+  margin-top: 4px;
+}
+.reveal .askr-timeline-play {
+  background: var(--askr-slide-surface);
+  border: 1px solid var(--askr-slide-line);
+  border-radius: 4px;
+  color: var(--askr-slide-text);
+  cursor: pointer;
+  font: 500 16px/1 inherit;
+  height: 34px;
+  padding: 0 12px;
+}
+.reveal .askr-timeline-play[hidden] { display: none; }
+.reveal .askr-timeline-play:hover { border-color: var(--askr-slide-accent); }
+.reveal .askr-timeline :is(button, a):focus-visible { outline: 3px solid var(--askr-slide-accent-ink); outline-offset: 1px; }
+.reveal .askr-timeline-legend {
+  color: var(--askr-slide-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 4px 14px;
+}
+.reveal .askr-timeline-legend span { align-items: center; display: inline-flex; gap: 6px; white-space: nowrap; }
+.reveal .askr-timeline-legend i { border-radius: 2px; display: inline-block; height: 10px; width: 16px; }
+.reveal .askr-timeline-key-work { background: var(--askr-slide-accent); }
+.reveal .askr-timeline-key-wait { background: color-mix(in srgb, var(--askr-slide-accent) 30%, transparent); }
+.reveal .askr-timeline-key-success { background: var(--askr-slide-hl-1); width: 5px !important; }
+.reveal .askr-timeline-key-failure { background: var(--askr-slide-hl-3); width: 5px !important; }
+.reveal .askr-timeline-key-cancelled { border: 1.2px solid var(--askr-slide-muted); width: 5px !important; }
+.reveal .askr-timeline-key-review { background: var(--askr-slide-hl-2); height: 6px !important; }
+.reveal .askr-timeline-key-findings { background: var(--askr-slide-hl-3); height: 8px !important; transform: rotate(45deg); width: 8px !important; }
+.reveal .askr-timeline-key-deploy { background: var(--askr-slide-hl-4); }
+.reveal .askr-timeline-caption { color: var(--askr-slide-muted); font-size: 14px; line-height: 1.35; margin: 6px 0 0; }
+.reveal .askr-timeline-counters {
+  display: grid;
+  gap: 8px 14px;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+}
+.reveal .askr-timeline-counters dd {
+  color: var(--askr-slide-text);
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  line-height: 1.1;
+  margin: 0;
+}
+.reveal .askr-timeline-counters dt { color: var(--askr-slide-muted); font-size: 14px; font-weight: 500; line-height: 1.2; }
+.reveal .askr-timeline-speed { color: var(--askr-slide-muted); font-size: 14px; margin: 8px 0 6px; }
+.reveal .askr-timeline-milestones {
+  border-top: 1px solid var(--askr-slide-line);
+  list-style: none;
+  margin: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 6px 0 0;
+}
+.reveal .askr-timeline-milestones li { margin: 0; }
+.reveal .askr-timeline-milestones button {
+  background: transparent;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0 3px 3px 0;
+  color: var(--askr-slide-muted);
+  cursor: pointer;
+  display: flex;
+  font: 400 15px/1.25 inherit;
+  gap: 10px;
+  padding: 3px 6px;
+  text-align: left;
+  width: 100%;
+}
+.reveal .askr-timeline-milestones [data-state="past"] button { color: var(--askr-slide-text); }
+.reveal .askr-timeline-milestones [data-state="current"] button {
+  background: var(--askr-slide-surface);
+  border-left-color: var(--askr-slide-accent);
+  color: var(--askr-slide-text);
+  font-weight: 600;
+}
+.reveal .askr-timeline-milestones button:hover { background: var(--askr-slide-surface); }
+.reveal .askr-timeline-time { flex: none; font-variant-numeric: tabular-nums; }

@@ -4,7 +4,17 @@ local function escape_html(text)
   return (text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;"))
 end
 
+-- Reveal keeps a text copy of the current slide in its `.aria-status` live region and
+-- rewrites it on every slide change. MathJax would typeset that copy too; when the
+-- rewrite lands mid-typeset (a presenter preview opened on any slide but the first,
+-- where the page is still loading) the first pass throws and the slide keeps its raw
+-- TeX. Skipping the region leaves the slides and the screen-reader text untouched.
+local MATHJAX_OPTIONS = '<script>window.MathJax=window.MathJax||{};'
+  .. 'window.MathJax.options=Object.assign({ignoreHtmlClass:"tex2jax_ignore|aria-status"},'
+  .. 'window.MathJax.options);</script>'
+
 function Meta(_meta)
+  quarto.doc.include_text("in-header", MATHJAX_OPTIONS)
   quarto.doc.include_text("in-header", '<script defer src="' .. MATHJAX_V4 .. '"></script>')
 end
 

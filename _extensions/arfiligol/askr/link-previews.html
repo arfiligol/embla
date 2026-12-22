@@ -168,11 +168,27 @@
     window.MathJax?.typesetClear?.([card]);
   }
 
+  function samePage(url) {
+    const path = value => value.replace(/\/index\.html$/, '/');
+    return url.origin === location.origin && path(url.pathname) === path(location.pathname);
+  }
+
+  function localSummary(url) {
+    if (!url.hash || !samePage(url) || url.search !== location.search) return null;
+    try {
+      const target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+      return target?.matches('#quarto-document-content .askr-link-summary') ? target : null;
+    } catch {
+      return null;
+    }
+  }
+
   function destination(link) {
     if (!link || !HTMLElement.prototype.showPopover) return null;
-    const url = new URL(link.href);
+    const raw = link.getAttribute('href')?.trim();
+    const url = new URL(raw?.startsWith('#') ? raw : link.href, location.href);
     if (!['http:', 'https:'].includes(url.protocol) || url.origin !== location.origin ||
-        url.pathname === location.pathname || link.hasAttribute('download') ||
+        (samePage(url) && !localSummary(url)) || link.hasAttribute('download') ||
         (link.target && link.target !== '_self')) return null;
     return url;
   }
@@ -211,7 +227,10 @@
     const data = source.dataset.askrMathTex;
     if (!data) return true;
     const formulas = JSON.parse(data);
-    const rendered = source.querySelectorAll('span.math, math, img.math, eq');
+    // A live KaTeX span also contains assistive MathML for the same formula.
+    const selector = 'span.math, math, img.math, eq';
+    const rendered = [...source.querySelectorAll(selector)].filter(node =>
+      !node.parentElement.closest(selector));
     if (!Array.isArray(formulas) || rendered.length !== formulas.length) return false;
 
     // Replace the rendered math in the inert document before running the allowlist.
@@ -224,7 +243,27 @@
     return true;
   }
 
+  function prepareSummary(source, key) {
+    if (!source || !restoreSummaryMath(source)) return null;
+    const summary = document.createDocumentFragment();
+    for (const child of source.childNodes) {
+      const safe = copySummary(child, key);
+      if (safe) summary.append(safe);
+    }
+    const mathCount = Number(source.dataset.askrMathCount);
+    if (mathCount && summary.querySelectorAll('span.math').length !== mathCount) return null;
+    return summary.textContent.trim() ? summary : null;
+  }
+
   function loadSummary(url) {
+    const local = localSummary(url);
+    if (local) {
+      try {
+        return prepareSummary(local.cloneNode(true), location.href);
+      } catch {
+        return null;
+      }
+    }
     const resource = new URL(url);
     resource.hash = '';
     const key = resource.href;
@@ -234,15 +273,7 @@
         const template = document.createElement('template');
         template.innerHTML = await response.text();
         const source = template.content.querySelector('#quarto-document-content .askr-link-summary');
-        if (!source || !restoreSummaryMath(source)) return null;
-        const summary = document.createDocumentFragment();
-        for (const child of source.childNodes) {
-          const safe = copySummary(child, key);
-          if (safe) summary.append(safe);
-        }
-        const mathCount = Number(source.dataset.askrMathCount);
-        if (mathCount && summary.querySelectorAll('span.math').length !== mathCount) return null;
-        return summary.textContent.trim() ? summary : null;
+        return prepareSummary(source, key);
       }).catch(() => null));
     }
     return cache.get(key);
@@ -293,10 +324,16 @@
     card.setAttribute('aria-label', chinese ? '連結摘要' : 'Link preview');
     const title = document.createElement('p');
     title.className = 'askr-preview-card-title';
-    title.textContent = link.textContent.trim();
+    // A typeset trigger can contain both visible and assistive math.
+    const local = samePage(url);
+    title.textContent = local && link.querySelector('.math, math, mjx-container')
+      ? (link.getAttribute('aria-label') || (chinese ? '定義' : 'Definition'))
+      : link.textContent.trim();
     const more = document.createElement('a');
     more.href = url.href;
-    more.textContent = chinese ? '開啟完整頁面 →' : 'Open full page →';
+    more.textContent = local
+      ? (chinese ? '前往定義 →' : 'Go to definition →')
+      : chinese ? '開啟完整頁面 →' : 'Open full page →';
     card.append(title, summary.cloneNode(true), more);
     link.after(card);
     link.setAttribute('aria-expanded', 'true');
