@@ -29,7 +29,7 @@ function Pandoc(doc)
       if #formulas == 0 then return nil end
 
       div.attributes['data-askr-math-count'] = tostring(#formulas)
-      if method ~= 'mathjax' then
+      if method ~= 'mathjax' or div.identifier ~= '' then
         div.attributes['data-askr-math-tex'] = pandoc.json.encode(formulas)
       end
       return div, false

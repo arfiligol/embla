@@ -1,33 +1,45 @@
 /*
  * Runtime for an exported, single-file Askr presentation.
  * The build step embeds the two Quarto documents and the native Reveal notes
- * shell in JSON script elements. This code uses a DOM bootstrap, not edits to
+ * shell in JSON script elements. What both languages repeat (fonts, MathJax, the
+ * theme, the deck's scripts) is stored once: a document is a list of its own text
+ * and indexes into that shared list. This code uses a DOM bootstrap, not edits to
  * compiled scripts or CSS strings.
  */
 (() => {
-  const payload = JSON.parse(document.getElementById("askr-slides-locale-documents").textContent);
+  const embedded = (id) => JSON.parse(document.getElementById(id).textContent);
+  const shared = embedded("askr-slides-shared-content");
+  const documents = embedded("askr-slides-locale-documents");
+  const deckDocument = (locale) =>
+    documents[locale].map((part) => (typeof part === "number" ? shared[part] : part)).join("");
   const printQuery = new URLSearchParams(location.search);
   if (printQuery.has("print-pdf")) {
     const locale = printQuery.get("locale");
-    if (payload[locale]) {
+    if (documents[locale]) {
       addEventListener("DOMContentLoaded", () => {
         document.open();
-        document.write(payload[locale]);
+        document.write(deckDocument(locale));
         document.close();
       }, { once: true });
       return;
     }
   }
-  const shell = JSON.parse(document.getElementById("askr-slides-speaker-shell").textContent);
+  const shell = embedded("askr-slides-speaker-shell");
   const host = document.getElementById("askr-slides-audience");
   const deckId = document.documentElement.dataset.askrSlidesDeckId;
-  const locales = Object.keys(payload);
+  const locales = Object.keys(documents);
+  // The packager writes the author's first-open look on the root element. It
+  // only seeds the session; later choices are read back from the audience.
+  const startingValue = (name, allowed, fallback) => {
+    const value = document.documentElement.dataset[name];
+    return allowed.includes(value) ? value : fallback;
+  };
 
   const session = {
     deckId,
     locale: locales.includes(document.documentElement.lang) ? document.documentElement.lang : locales[0],
-    palette: "spring-glass",
-    mode: "light",
+    palette: startingValue("askrStartingPalette", ["spring-glass", "tech-slate", "nordic-calm", "coffee-terminal"], "spring-glass"),
+    mode: startingValue("askrStartingMode", ["light", "dark"], "light"),
     audience: null,
     presenter: null,
     currentFrame: null,
@@ -50,8 +62,19 @@
     return url;
   };
 
+  // The audience document holds the viewer's current choice. Read it before
+  // building any deck so a later reload never falls back to the author default.
+  const adoptAudienceTheme = () => {
+    try {
+      const root = session.audience?.contentDocument?.documentElement;
+      if (root?.dataset.askrPalette) session.palette = root.dataset.askrPalette;
+      if (root?.dataset.askrTheme) session.mode = root.dataset.askrTheme;
+    } catch { /* A closed or navigating frame keeps the last known choice. */ }
+  };
+
   const parseDeck = (locale, role, slideId = "") => {
-    const doc = new DOMParser().parseFromString(payload[locale], "text/html");
+    adoptAudienceTheme();
+    const doc = new DOMParser().parseFromString(deckDocument(locale), "text/html");
     const root = doc.documentElement;
     root.dataset.askrSlidesStandalone = "true";
     root.dataset.askrSlidesDeckId = deckId;
@@ -258,8 +281,61 @@
     if (session.presenter && !session.presenter.closed) refreshPresenter();
   };
 
+  // Sandboxed viewers (an artifact gallery) refuse pop-ups: window.open returns
+  // null or throws. The deck stays usable and says why Presenter View is absent.
+  const showPresenterNotice = (audienceWindow) => {
+    const doc = audienceWindow.document;
+    let dialog = doc.getElementById("askr-slides-presenter-notice");
+    if (!dialog) {
+      const style = doc.createElement("style");
+      style.id = "askr-slides-presenter-notice-style";
+      style.textContent = `
+        #askr-slides-presenter-notice { box-sizing: border-box; width: min(32rem, calc(100vw - 2rem)); max-width: none; padding: 0;
+          color: var(--askr-slide-text, #202522); background: var(--askr-slide-bg, #fff);
+          border: 1px solid var(--askr-slide-line, rgba(80, 110, 90, .22)); border-radius: 1rem;
+          box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, .28);
+          font-family: "Helvetica Neue", Arial, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+        #askr-slides-presenter-notice .askr-notice-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+          padding: .65rem 1.25rem; border-bottom: 1px solid var(--askr-slide-line, rgba(80, 110, 90, .22)); }
+        #askr-slides-presenter-notice h2 { margin: 0; font-size: 1.25rem; line-height: 1.25; color: inherit; }
+        #askr-slides-presenter-notice .askr-notice-body { padding: .35rem 1.25rem 1rem; }
+        #askr-slides-presenter-notice p { margin: .7rem 0 0; line-height: 1.55; font-size: .95rem; }
+        #askr-slides-presenter-notice .askr-notice-close { flex: none; min-width: 2.5rem; min-height: 2.5rem; display: grid; place-items: center;
+          border: 1px solid var(--askr-slide-line, rgba(80, 110, 90, .22)); border-radius: .65rem; color: inherit; background: transparent; font: inherit; cursor: pointer; }
+        #askr-slides-presenter-notice .askr-notice-close:focus-visible { outline: 3px solid var(--askr-slide-accent-ink, currentColor); outline-offset: 3px; }`;
+      doc.head.append(style);
+      dialog = doc.createElement("dialog");
+      dialog.id = "askr-slides-presenter-notice";
+      dialog.setAttribute("aria-labelledby", "askr-slides-presenter-notice-title");
+      dialog.innerHTML = `
+        <header class="askr-notice-head">
+          <h2 id="askr-slides-presenter-notice-title">Presenter View is not available here</h2>
+          <button class="askr-notice-close" type="button" aria-label="Close">OK</button>
+        </header>
+        <div class="askr-notice-body">
+          <p lang="en">This viewer does not allow pop-up windows. Open this file directly in a browser to use Presenter View. The presentation itself works here.</p>
+          <p lang="zh-TW">此檢視器不允許彈出視窗，無法開啟講者檢視。請直接用瀏覽器開啟這個檔案以使用講者檢視。簡報本身可以正常放映。</p>
+        </div>`;
+      const close = dialog.querySelector(".askr-notice-close");
+      close.addEventListener("click", () => dialog.close());
+      dialog.addEventListener("keydown", (event) => {
+        event.stopPropagation();
+        if (event.key === "Escape") {
+          event.preventDefault();
+          dialog.close();
+        }
+      });
+      doc.body.append(dialog);
+    }
+    if (!dialog.open) dialog.showModal();
+    dialog.querySelector(".askr-notice-close").focus();
+  };
+
   const createPresenterShell = () => {
-    const popup = window.open("about:blank", "_blank", "popup,width=1100,height=700");
+    let popup = null;
+    try {
+      popup = window.open("about:blank", "_blank", "popup,width=1100,height=700");
+    } catch { /* A sandbox without allow-popups throws; treat it like a blocked pop-up. */ }
     if (!popup) return null;
     popup.document.open();
     popup.document.write(shell);
@@ -288,11 +364,10 @@
     session.currentFrame = currentFrame.frame;
     session.upcomingFrame = upcomingFrame.frame;
     const generation = session.generation;
-    const [currentWritten, upcomingWritten] = await Promise.all([
-      writeAfterFrameNavigation(currentFrame.frame, currentFrame.html, () => session.currentFrame === currentFrame.frame && session.generation === generation),
-      writeAfterFrameNavigation(upcomingFrame.frame, upcomingFrame.html, () => session.upcomingFrame === upcomingFrame.frame && session.generation === generation)
-    ]);
-    if (!currentWritten || !upcomingWritten) return;
+    // Initialize both blank previews in the task that attached them. Deferring
+    // the write can break native range dragging in a retained presenter window.
+    writeIntoBlankFrame(currentFrame.frame, currentFrame.html);
+    writeIntoBlankFrame(upcomingFrame.frame, upcomingFrame.html);
     const [currentReady, upcomingReady] = await Promise.all([
       waitForReveal(currentFrame.frame),
       waitForReveal(upcomingFrame.frame)
@@ -385,11 +460,13 @@
     }
     clearMemoWarning();
     session.presenter = createPresenterShell();
-    if (session.presenter) { session.timerStartedAt = Date.now(); refreshPresenter(); }
+    if (!session.presenter) return showPresenterNotice(source);
+    session.timerStartedAt = Date.now();
+    refreshPresenter();
   };
 
   const switchLocale = (source, locale) => {
-    if (source !== session.audience?.contentWindow || !payload[locale] || locale === session.locale) return;
+    if (source !== session.audience?.contentWindow || !documents[locale] || locale === session.locale) return;
     session.palette = source.document.documentElement.dataset.askrPalette || session.palette;
     session.mode = source.document.documentElement.dataset.askrTheme || session.mode;
     const id = activeId(source);

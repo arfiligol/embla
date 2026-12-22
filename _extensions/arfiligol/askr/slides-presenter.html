@@ -23,8 +23,10 @@
     try { return JSON.parse(value); } catch { return null; }
   };
   const sourceStyleLinks = () => Array.from(document.querySelectorAll('link[rel~="stylesheet"][href]'))
-    .filter((link) => link.href.includes("/dist/theme/") || /\/assets\/slides\.css(?:[?#]|$)/i.test(link.href) ||
-      (root.hasAttribute("data-askr-slides-standalone") && link.hasAttribute("data-askr-slides-theme")));
+    .filter((link) => link.href.includes("/dist/theme/") || /\/assets\/slides\.css(?:[?#]|$)/i.test(link.href));
+  // An exported single file inlines the theme as a <style> (sandboxed viewers block data: stylesheet links).
+  const portableThemeStyle = () => root.hasAttribute("data-askr-slides-standalone")
+    ? document.querySelector("style[data-askr-slides-theme]") : null;
   const notesScript = Array.from(document.scripts).find((script) => /\/plugin\/notes\/notes(?:\.esm)?\.js(?:[?#]|$)/.test(script.src));
   const speakerPage = notesScript && new URL("speaker-view.html", notesScript.src);
   const isSpeakerPage = (popup) => popup.location.pathname.endsWith("/plugin/notes/speaker-view.html");
@@ -785,6 +787,7 @@
         presenterDocument.head.append(copy);
       }
       for (const sourceStyle of [
+        portableThemeStyle(),
         document.getElementById("askr-slides-contents-style"),
         document.getElementById("askr-slides-help-style")
       ]) {

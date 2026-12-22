@@ -272,13 +272,18 @@
     const reveal = window.Reveal;
     if (!reveal?.isReady()) return [];
     const groups = [];
+    let defaultGroup = text.slides;
     reveal.getSlides().forEach((slide, index) => {
       const { h, v = 0 } = reveal.getIndices(slide);
       const record = { h, v, title: getHeading(slide), number: index + 1 };
       const isCover = slide.id === "title-slide";
       const isChapter = slide.classList.contains("askr-section");
-      if (isCover || isChapter || groups.length === 0) {
-        groups.push({ title: isCover ? text.opening : isChapter ? record.title : text.slides, records: [] });
+      if (isCover) defaultGroup = text.opening;
+      if (isChapter) defaultGroup = record.title;
+      const category = slide.dataset.askrContentsGroup;
+      const title = category || defaultGroup;
+      if (groups.at(-1)?.title !== title || (!category && (isCover || isChapter))) {
+        groups.push({ title, records: [] });
       }
       groups.at(-1).records.push(record);
     });

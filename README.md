@@ -16,9 +16,10 @@ This repository is at the beginning of a **CONVERGING** V1. The Python API, prof
 
 Development checkpoints are delivered on `develop`; promotion to `main` is a separate decision. Personal-Presentations records an exact child commit as a submodule pin when its root owner integrates one.
 
-The documentation site uses Askr v0.18.2 through the native `askr-html` format.
-To install the same version, run `quarto add arfiligol/askr@v0.18.2`.
-[Askr v0.18.2 release](https://github.com/arfiligol/askr/releases/tag/v0.18.2)
+The documentation site uses [Askr](https://github.com/arfiligol/askr/releases) through
+the native `askr-html` format. `_extensions/arfiligol/askr/_extension.yml` states the
+installed version, and `.github/workflows/update-askr.yml` opens a pull request when a
+newer release is out.
 
 ## Contributor planning and delivery
 
