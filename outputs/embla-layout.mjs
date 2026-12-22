@@ -12,10 +12,13 @@ const {font, metrics, spacing} = tokens;
 
 /** Return a new layout, preserving authored geometry and coordinate ranges. */
 export function applyLayout(data, layout = {}, {
-  appearance = 'light', colors = 5, kind = 'cartesian', chrome: chromeOverrides, sequence,
+  appearance = 'light', colors = 5, kind = 'cartesian', chrome: chromeOverrides, sequence, toolbar = 'auto',
 } = {}) {
   if (!['cartesian', 'complex-plane'].includes(kind)) {
     throw new RangeError(`Unsupported Embla browser layout kind: ${kind}`);
+  }
+  if (!['auto', 'row'].includes(toolbar)) {
+    throw new RangeError(`Unsupported Embla toolbar setting: ${toolbar}`);
   }
   const overrides = Object.fromEntries(
     Object.entries(chromeOverrides ?? {}).filter(([, value]) => value != null),
@@ -51,6 +54,7 @@ export function applyLayout(data, layout = {}, {
     }
   }
   frame(data, result);
+  if (toolbar === 'row') result.meta.embla_sizing.reserveToolbar = true;
   return result;
 }
 

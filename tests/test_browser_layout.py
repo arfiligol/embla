@@ -235,6 +235,13 @@ def _fixtures():
         "layout": {"height": 360, "yaxis": {"side": "right"}, "yaxis2": {"side": "left"}},
         "options": {"kind": "cartesian"},
     })
+    for toolbar in ("auto", "row"):
+        fixtures.append({
+            "label": "toolbar policy",
+            "data": [{"x": [0, 1], "y": [0, 1], "name": "Series"}],
+            "layout": {"height": 360, "title": {"text": "Short title"}},
+            "options": {"kind": "cartesian", "toolbar": toolbar},
+        })
     return fixtures
 
 

@@ -30,6 +30,12 @@ Text estimates and native axis `automargin` help allocate consistent padding
 around visible ink. Exact figure margins can vary to accommodate legends,
 colorbars, and controls. Below a 540 px container width, the observer reserves a toolbar row above
 the title and plotted data.
+When a figure needs a dedicated toolbar row at any width, pass
+`toolbar="row"` to `apply_layout` or `{toolbar: "row"}` to `applyLayout`.
+The default `auto` shares the title row where it fits and reserves space
+when the toolbar would intersect chart content. The responsive observer
+applies both settings to interactive figures.
+
 The default legend is horizontal below the plot;
 the pulse example uses its container-specific rule described below.
 

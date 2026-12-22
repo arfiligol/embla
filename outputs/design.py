@@ -284,13 +284,15 @@ def _title_inside(fig: go.Figure, *, size: int, color: str | None = None) -> Non
 
 
 def apply_layout(fig, appearance="light", colors=5, kind="cartesian", *,
-                 chrome=None, sequence=None):
+                 chrome=None, sequence=None, toolbar="auto"):
     """Apply one presentation layout after setting figure data, titles and geometry.
 
     Text-based margins differ by content so the intended outer ink padding stays
     16 px. Native automargin accommodates actual font metrics and wrapped legends.
     Pulse breakpoint layouts travel with the figure for the HTML observer.
     """
+    if toolbar not in ("auto", "row"):
+        raise ValueError(f"Unsupported Embla toolbar setting: {toolbar}")
     chrome_overrides = chrome
     chrome = _effective_chrome(appearance, chrome_overrides)
     fig.update_layout(template=template(appearance, colors, chrome=chrome_overrides, sequence=sequence),
@@ -314,6 +316,8 @@ def apply_layout(fig, appearance="light", colors=5, kind="cartesian", *,
      "heatmap": _cartesian_layout,
      "pulse": _pulse_layout, "three-d": _three_d_layout,
      "diagram": _diagram_layout, "table": _table_layout}[kind](fig, chrome)
+    if toolbar == "row":
+        fig.layout.meta["embla_sizing"]["reserveToolbar"] = True
     return fig
 
 
